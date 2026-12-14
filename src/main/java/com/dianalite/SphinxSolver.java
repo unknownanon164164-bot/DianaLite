@@ -36,10 +36,7 @@ public class SphinxSolver {
             if (lower.contains(entry.getKey())) {
                 pendingAnswer = entry.getValue();
                 pendingCommand = null;
-                Minecraft mc = Minecraft.getInstance();
-                if (mc.player != null) {
-                    mc.player.displayClientMessage(Component.literal("§6[DianaLite] §aSphinx Answer: §l" + pendingAnswer), false);
-                }
+                DianaLiteMod.chatMsg("§6[DianaLite] §aSphinx Answer: §l" + pendingAnswer);
                 return;
             }
         }
@@ -66,11 +63,11 @@ public class SphinxSolver {
         if (mc.player == null || mc.getConnection() == null) return;
         if (pendingCommand != null) {
             mc.getConnection().sendCommand(pendingCommand);
-            mc.player.displayClientMessage(Component.literal("§a[DianaLite] Answered Sphinx: §f" + pendingAnswer), false);
+            DianaLiteMod.chatMsg("§a[DianaLite] Answered Sphinx: §f" + pendingAnswer);
             pendingAnswer = null;
             pendingCommand = null;
         } else {
-            mc.player.displayClientMessage(Component.literal("§c[DianaLite] No active Sphinx riddle found."), false);
+            DianaLiteMod.chatMsg("§c[DianaLite] No active Sphinx riddle found.");
         }
     }
 }

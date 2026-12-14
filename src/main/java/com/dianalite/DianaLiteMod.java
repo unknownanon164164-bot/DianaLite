@@ -5,14 +5,16 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
+import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionResult;
 import org.lwjgl.glfw.GLFW;
 
@@ -20,16 +22,23 @@ public class DianaLiteMod implements ClientModInitializer {
     public static KeyMapping clearWaypointsKey;
     public static KeyMapping sphinxAnswerKey;
 
+    public static void chatMsg(String text) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.gui != null) {
+            mc.gui.getChat().addClientMessage(Component.literal(text));
+        }
+    }
+
     @Override
     public void onInitializeClient() {
-        clearWaypointsKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+        clearWaypointsKey = KeyMappingHelper.registerKeyBinding(new KeyMapping(
                 "key.dianalite.clear_waypoints",
                 InputConstants.Type.KEYSYM,
                 GLFW.GLFW_KEY_UNKNOWN,
                 KeyMapping.Category.MISC
         ));
 
-        sphinxAnswerKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+        sphinxAnswerKey = KeyMappingHelper.registerKeyBinding(new KeyMapping(
                 "key.dianalite.sphinx_answer",
                 InputConstants.Type.KEYSYM,
                 GLFW.GLFW_KEY_UNKNOWN,
@@ -54,9 +63,7 @@ public class DianaLiteMod implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (clearWaypointsKey.consumeClick()) {
                 WaypointManager.clearAll();
-                if (client.player != null) {
-                    client.player.displayClientMessage(Component.literal("§a[DianaLite] Cleared all waypoints."), false);
-                }
+                chatMsg("§a[DianaLite] Cleared all waypoints.");
             }
             while (sphinxAnswerKey.consumeClick()) {
                 SphinxSolver.triggerAnswer(client);
@@ -65,8 +72,12 @@ public class DianaLiteMod implements ClientModInitializer {
             LootshareTracker.tick(client);
         });
 
-        WorldRenderEvents.AFTER_TRANSLUCENT.register(WaypointManager::render);
-        HudRenderCallback.EVENT.register(LootshareTracker::renderHud);
+        WorldRenderEvents.END_MAIN.register(WaypointManager::render);
+        HudElementRegistry.attachElementBefore(
+                VanillaHudElements.CHAT,
+                Identifier.fromNamespaceAndPath("dianalite", "lootshare_hud"),
+                LootshareTracker::renderHud
+        );
 
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {
             dispatcher.register(ClientCommandManager.literal("dlclear")

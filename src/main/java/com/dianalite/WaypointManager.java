@@ -1,17 +1,12 @@
 package com.dianalite;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Matrix4f;
 import java.util.*;
 import java.util.regex.*;
 
@@ -89,29 +84,22 @@ public class WaypointManager {
     public static void render(WorldRenderContext context) {
         if (WAYPOINTS.isEmpty()) return;
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || context.matrixStack() == null || context.consumers() == null) return;
-        PoseStack pose = context.matrixStack();
-        Vec3 cam = context.camera().getPosition();
+        if (mc.player == null || context.matrices() == null || context.consumers() == null) return;
+        PoseStack pose = context.matrices();
+        Vec3 cam = mc.gameRenderer.getMainCamera().position();
         MultiBufferSource consumers = context.consumers();
         for (Waypoint wp : WAYPOINTS) {
-            pose.pushPose();
-            pose.translate(-cam.x, -cam.y, -cam.z);
-            float r = ((wp.color >> 16) & 0xFF) / 255f, g = ((wp.color >> 8) & 0xFF) / 255f, b = (wp.color & 0xFF) / 255f;
-            VertexConsumer lines = consumers.getBuffer(RenderType.lines());
-            LevelRenderer.renderLineBox(pose, lines, new AABB(wp.pos), r, g, b, 1.0f);
-            LevelRenderer.renderLineBox(pose, lines, new AABB(wp.pos.getX() + 0.35, wp.pos.getY(), wp.pos.getZ() + 0.35, wp.pos.getX() + 0.65, wp.pos.getY() + 120, wp.pos.getZ() + 0.65), r, g, b, 0.6f);
-            pose.popPose();
             double dist = Math.sqrt(mc.player.blockPosition().distSqr(wp.pos));
             double wx = wp.pos.getX() + 0.5 - cam.x, wy = wp.pos.getY() + 1.6 - cam.y, wz = wp.pos.getZ() + 0.5 - cam.z;
             double actual = Math.sqrt(wx * wx + wy * wy + wz * wz);
             if (actual > 40.0) { double ratio = 40.0 / actual; wx *= ratio; wy *= ratio; wz *= ratio; }
-            float scale = (float) (0.025 * Math.max(1.0, Math.min(actual, 40.0) / 8.0));
+            float scale = (float) (0.03 * Math.max(1.0, Math.min(actual, 40.0) / 8.0));
             pose.pushPose();
             pose.translate(wx, wy, wz);
-            pose.mulPose(context.camera().rotation());
+            pose.mulPose(mc.gameRenderer.getMainCamera().rotation());
             pose.scale(scale, -scale, scale);
-            String text = wp.label + " §e[" + (int) dist + "m]";
-            mc.font.drawInBatch(text, -mc.font.width(text) / 2f, 0, wp.color, true, pose.last().pose(), consumers, Font.DisplayMode.SEE_THROUGH, 0x80000000, 15728880);
+            String text = "▼ " + wp.label + " §e[" + (int) dist + "m]";
+            mc.font.drawInBatch(text, -mc.font.width(text) / 2f, 0, wp.color | 0xFF000000, true, pose.last().pose(), consumers, Font.DisplayMode.SEE_THROUGH, 0x80000000, 15728880);
             pose.popPose();
         }
     }

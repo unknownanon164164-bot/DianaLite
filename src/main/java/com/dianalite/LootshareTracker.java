@@ -2,7 +2,7 @@ package com.dianalite;
 
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.entity.Entity;
 import java.util.LinkedHashSet;
 import java.util.Set;
@@ -80,19 +80,19 @@ public class LootshareTracker {
         }
     }
 
-    public static void renderHud(GuiGraphics graphics, DeltaTracker deltaTracker) {
+    public static void renderHud(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
         if (activeMob == null) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.options.hideGui) return;
         int x = 10, y = 40, lineHeight = 11;
-        graphics.drawString(mc.font, "§6§lLootshare: §e" + activeMob, x, y, 0xFFFFFF, true);
+        graphics.text(mc.font, "§6§lLootshare: §e" + activeMob, x, y, 0xFFFFFFFF, true);
         y += lineHeight;
-        graphics.drawString(mc.font, "§7Spawner: §f" + (spawner != null ? spawner : "Unknown"), x, y, 0xFFFFFF, true);
+        graphics.text(mc.font, "§7Spawner: §f" + (spawner != null ? spawner : "Unknown"), x, y, 0xFFFFFFFF, true);
         y += lineHeight;
-        graphics.drawString(mc.font, "§aReady (" + lootsharedPlayers.size() + "):", x, y, 0xFFFFFF, true);
+        graphics.text(mc.font, "§aReady (" + lootsharedPlayers.size() + "):", x, y, 0xFFFFFFFF, true);
         y += lineHeight;
         for (String member : lootsharedPlayers) {
-            graphics.drawString(mc.font, " §8- §a" + member, x, y, 0xFFFFFF, true);
+            graphics.text(mc.font, " §8- §a" + member, x, y, 0xFFFFFFFF, true);
             y += lineHeight;
         }
     }
