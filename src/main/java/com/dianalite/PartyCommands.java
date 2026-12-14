@@ -1,6 +1,8 @@
 package com.dianalite;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.client.multiplayer.PlayerInfo;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
@@ -144,7 +146,13 @@ public class PartyCommands {
                     reply("Session Playtime: " + (mins / 60) + "h " + (mins % 60) + "m");
                 }
             }
-            case "!mf", "!magicfind" -> { if (DianaConfig.pcStats) reply("Highest MF: +" + highestMf + "%"); }
+            case "!mf", "!magicfind" -> {
+                if (DianaConfig.pcStats) {
+                    String liveMf = readTabMagicFind(mc);
+                    if (liveMf != null) reply("Magic Find: " + liveMf + " (Peak Drop: +" + highestMf + "%)");
+                    else reply("Highest Drop MF: +" + highestMf + "%");
+                }
+            }
             case "!burrow", "!burrows" -> { if (DianaConfig.pcStats) reply("Burrows: " + get("burrows")); }
             case "!mob", "!mobs" -> { if (DianaConfig.pcStats) reply("Mobs: " + get("mobs")); }
             case "!coin", "!coins" -> { if (DianaConfig.pcStats) reply("Coins Dug: " + get("coins")); }
@@ -206,6 +214,20 @@ public class PartyCommands {
         }
     }
 
+    private static String readTabMagicFind(Minecraft mc) {
+        if (mc.getConnection() == null) return null;
+        for (PlayerInfo info : mc.getConnection().getOnlinePlayers()) {
+            if (info.getTabListDisplayName() != null) {
+                String line = info.getTabListDisplayName().getString().replaceAll("§.", "").trim();
+                if (line.toLowerCase().contains("magic find")) {
+                    return line.replace("✯", "").replaceAll("(?i)magic find:?", "").trim();
+                }
+            }
+        }
+        return null;
+    }
+
+    private static String readTabMagicFind(Minecraft mc) { if (mc.getConnection() == null) return null; for (PlayerInfo info : mc.getConnection().getOnlinePlayers()) { if (info.getTabListDisplayName() != null) { String line = info.getTabListDisplayName().getString().replaceAll("§.", "").trim(); if (line.toLowerCase().contains("magic find")) { return line.replace("✯", "").replaceAll("(?i)magic find:?", "").trim(); } } } return null; }
     private static void reply(String text) { sendCmd("pc " + text); }
 
     private static void sendCmd(String command) {
