@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "dianalite",
+  "version": "${version}",
+  "name": "DianaLite",
+  "description": "Lightweight SBO port: Chat/Rare Mob Waypoints, Lootshare Overlay & Message, and Sphinx Solver.",
+  "authors": ["CustomPort"],
+  "license": "Apache-2.0",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "com.dianalite.DianaLiteMod"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.19.0",
+    "minecraft": "26.2",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}
