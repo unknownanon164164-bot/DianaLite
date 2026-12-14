@@ -3,6 +3,7 @@ package com.dianalite;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Display;
@@ -27,16 +28,32 @@ public class SafariHighlighter {
     private record Target(Vec3 pos, String label, int color) {}
     private static final List<Target> TARGETS = new ArrayList<>();
     private static final Set<Integer> ALERTED_SPARKLING_IDS = new HashSet<>();
+    private static Vec3 lastSparklePos = null;
+    private static long lastSparkleTime = 0L;
+
+    public static void onSparkleParticle(double x, double y, double z) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null) return;
+        Vec3 pos = new Vec3(x, y, z);
+        if (Double.compare(pos.distanceToSqr(mc.player.position()), MAX_DIST_SQR) == 1) return;
+        lastSparklePos = pos;
+        lastSparkleTime = System.currentTimeMillis();
+    }
 
     public static void tick(Minecraft mc) {
         TARGETS.clear();
         if (mc.level == null || mc.player == null) {
             ALERTED_SPARKLING_IDS.clear();
+            lastSparklePos = null;
             return;
         }
 
         if (ALERTED_SPARKLING_IDS.size() > 64) {
             ALERTED_SPARKLING_IDS.clear();
+        }
+
+        if (lastSparklePos != null && (System.currentTimeMillis() - lastSparkleTime) < 3000L) {
+            TARGETS.add(new Target(lastSparklePos.add(0, 0.8, 0), "Sparkling Critter", 0xFFFF55FF));
         }
 
         boolean checkFloor = DianaConfig.hideonfloorHighlight;
@@ -49,13 +66,13 @@ public class SafariHighlighter {
             if (entity == mc.player || !entity.isAlive()) continue;
 
             double distSqr = entity.distanceToSqr(mc.player);
-            if (distSqr > MAX_DIST_SQR) continue;
+            if (Double.compare(distSqr, MAX_DIST_SQR) == 1) continue;
 
             Vec3 pos = entity.position();
             String rawName = extractCleanName(entity);
             String lowerName = rawName != null ? rawName.toLowerCase() : "";
 
-            // Sparkling Critter alert via CustomName (always active)
+            // Sparkling Critter alert via CustomName
             if (lowerName.contains("sparkling")) {
                 String cleanLabel = rawName.isEmpty() ? "Sparkling Critter" : rawName;
                 TARGETS.add(new Target(pos.add(0, entity.getBbHeight() + 0.65, 0), cleanLabel, 0xFFFF55FF));
@@ -69,7 +86,7 @@ public class SafariHighlighter {
             }
 
             // Safari Floor Drops (String ItemEntity within 32 blocks)
-            if (distSqr <= DROP_DIST_SQR && entity instanceof ItemEntity itemEntity) {
+            if (Double.compare(distSqr, DROP_DIST_SQR) != 1 && entity instanceof ItemEntity itemEntity) {
                 if (itemEntity.getItem().is(Items.STRING)) {
                     TARGETS.add(new Target(pos.add(0, 0.55, 0), "Drop", 0xFF55FFFF));
                 }
@@ -109,6 +126,10 @@ public class SafariHighlighter {
                 TARGETS.add(new Target(pos.add(0, entity.getBbHeight() + 0.4, 0), "Duplico", 0xFFFFAA00));
             }
         }
+    }
+
+    public static void render(LevelRenderContext context) {
+        renderWorld(context);
     }
 
     public static void renderWorld(LevelRenderContext context) {
@@ -156,7 +177,7 @@ public class SafariHighlighter {
 
     private static boolean isNearAny(Vec3 pos, List<Vec3> list, double threshSqr) {
         for (Vec3 other : list) {
-            if (other.distanceToSqr(pos) <= threshSqr) return true;
+            if (Double.compare(other.distanceToSqr(pos), threshSqr) != 1) return true;
         }
         return false;
     }
@@ -169,9 +190,8 @@ public class SafariHighlighter {
     }
 
     private static boolean isIgnoredGoldBlock(BlockState state) {
-        return state.is(Blocks.GOLD_BLOCK)
-                || state.is(Blocks.RAW_GOLD_BLOCK)
-                || state.is(Blocks.YELLOW_CONCRETE)
-                || state.is(Blocks.YELLOW_TERRACOTTA);
+        if (state.is(Blocks.GOLD_BLOCK) || state.is(Blocks.RAW_GOLD_BLOCK)) return true;
+        String path = BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath();
+        return path.contains("yellow");
     }
 }
