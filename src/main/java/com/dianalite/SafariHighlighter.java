@@ -41,7 +41,6 @@ public class SafariHighlighter {
 
         boolean checkFloor = DianaConfig.hideonfloorHighlight;
         boolean checkDuplico = DianaConfig.duplicoFinder;
-        Vec3 playerPos = mc.player.position();
 
         List<Vec3> floorSeen = checkFloor ? new ArrayList<>() : null;
         List<Vec3> duplicoSeen = checkDuplico ? new ArrayList<>() : null;
@@ -56,7 +55,7 @@ public class SafariHighlighter {
             String rawName = extractCleanName(entity);
             String lowerName = rawName != null ? rawName.toLowerCase() : "";
 
-            // Sparkling Critter alert via CustomName OR TextDisplay (always active)
+            // Sparkling Critter alert via CustomName (always active)
             if (lowerName.contains("sparkling")) {
                 String cleanLabel = rawName.isEmpty() ? "Sparkling Critter" : rawName;
                 TARGETS.add(new Target(pos.add(0, entity.getBbHeight() + 0.65, 0), cleanLabel, 0xFFFF55FF));
@@ -149,12 +148,8 @@ public class SafariHighlighter {
     }
 
     private static String extractCleanName(Entity entity) {
-        Component raw = null;
-        if (entity.hasCustomName() && entity.getCustomName() != null) {
-            raw = entity.getCustomName();
-        } else if (entity instanceof Display.TextDisplay textDisplay && textDisplay.getText() != null) {
-            raw = textDisplay.getText();
-        }
+        if (!entity.hasCustomName()) return null;
+        Component raw = entity.getCustomName();
         if (raw == null) return null;
         return raw.getString().replaceAll("§.", "").trim();
     }
