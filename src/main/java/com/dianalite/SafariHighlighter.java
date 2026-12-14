@@ -65,7 +65,7 @@ public class SafariHighlighter {
             if (entity instanceof Display.BlockDisplay blockDisplay) {
                 BlockState state = blockDisplay.getBlockState();
                 if (state == null || state.isAir()) continue;
-                if (state.is(Blocks.GOLD_BLOCK) || state.is(Blocks.PURPLE_SHULKER_BOX)) continue; // Ignore Gimmiegold / Hideonwall
+                if (state.is(Blocks.GOLD_BLOCK)) continue; // Ignore Gimmiegold / Hideonwall
 
                 boolean isFloorBlock = state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.MOSS_BLOCK) || state.is(Blocks.DIRT) || state.is(Blocks.PODZOL);
                 if (DianaConfig.hideonfloorHighlight && isFloorBlock) {
