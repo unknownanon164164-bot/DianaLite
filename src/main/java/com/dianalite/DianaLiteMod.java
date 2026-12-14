@@ -70,9 +70,10 @@ public class DianaLiteMod implements ClientModInitializer {
             }
             WaypointManager.tick(client);
             LootshareTracker.tick(client);
+            SafariHighlighter.tick(client);
         });
 
-        LevelRenderEvents.COLLECT_SUBMITS.register(WaypointManager::render);
+        LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> { WaypointManager.render(ctx); SafariHighlighter.render(ctx); });
         HudElementRegistry.attachElementBefore(
                 VanillaHudElements.CHAT,
                 Identifier.fromNamespaceAndPath("dianalite", "lootshare_hud"),
