@@ -3,6 +3,7 @@ package com.dianalite;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
+import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
@@ -15,6 +16,9 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.scores.DisplaySlot;
+import net.minecraft.world.scores.Objective;
+import net.minecraft.world.scores.Scoreboard;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -22,8 +26,8 @@ import java.util.List;
 import java.util.Set;
 
 public class SafariHighlighter {
-    private static final double MAX_DIST_SQR = 3600.0; // 60 blocks
-    private static final double DROP_DIST_SQR = 1024.0; // 32 blocks
+    private static final double MAX_DIST_SQR = 3600.0;
+    private static final double DROP_DIST_SQR = 1024.0;
 
     private record Target(Vec3 pos, String label, int color) {}
     private static final List<Target> TARGETS = new ArrayList<>();
@@ -31,7 +35,39 @@ public class SafariHighlighter {
     private static Vec3 lastSparklePos = null;
     private static long lastSparkleTime = 0L;
 
+    private static boolean inCritterSafari = false;
+    private static int areaCheckTicks = 0;
+
+    private static boolean updateSafariLocation(Minecraft mc) {
+        if (mc.level == null || mc.player == null) return false;
+        Scoreboard sb = mc.level.getScoreboard();
+        Objective sidebar = sb.getDisplayObjective(DisplaySlot.SIDEBAR);
+        if (sidebar != null) {
+            if (sidebar.getDisplayName().getString().toLowerCase().contains("safari")) return true;
+            for (var score : sb.listPlayerScores(sidebar)) {
+                String owner = score.owner().replaceAll("§.", "").toLowerCase();
+                if (owner.contains("critter safari") || owner.contains("safari")) return true;
+                var team = sb.getPlayersTeam(score.owner());
+                if (team != null) {
+                    String line = (team.getPlayerPrefix().getString() + owner + team.getPlayerSuffix().getString())
+                            .replaceAll("§.", "").toLowerCase();
+                    if (line.contains("critter safari") || line.contains("safari")) return true;
+                }
+            }
+        }
+        if (mc.getConnection() != null) {
+            for (PlayerInfo info : mc.getConnection().getOnlinePlayers()) {
+                if (info.getTabListDisplayName() != null) {
+                    String tab = info.getTabListDisplayName().getString().replaceAll("§.", "").toLowerCase();
+                    if (tab.contains("critter safari")) return true;
+                }
+            }
+        }
+        return false;
+    }
+
     public static void onSparkleParticle(double x, double y, double z) {
+        if (!inCritterSafari || !DianaConfig.sparklingCritterAlert) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
         Vec3 pos = new Vec3(x, y, z);
@@ -39,10 +75,21 @@ public class SafariHighlighter {
         lastSparklePos = pos;
         lastSparkleTime = System.currentTimeMillis();
     }
-
     public static void tick(Minecraft mc) {
         TARGETS.clear();
         if (mc.level == null || mc.player == null) {
+            ALERTED_SPARKLING_IDS.clear();
+            lastSparklePos = null;
+            inCritterSafari = false;
+            return;
+        }
+
+        if (++areaCheckTicks >= 10) {
+            areaCheckTicks = 0;
+            inCritterSafari = updateSafariLocation(mc);
+        }
+
+        if (!inCritterSafari) {
             ALERTED_SPARKLING_IDS.clear();
             lastSparklePos = null;
             return;
@@ -52,7 +99,7 @@ public class SafariHighlighter {
             ALERTED_SPARKLING_IDS.clear();
         }
 
-        if (lastSparklePos != null && (System.currentTimeMillis() - lastSparkleTime) < 3000L) {
+        if (DianaConfig.sparklingCritterAlert && lastSparklePos != null && (System.currentTimeMillis() - lastSparkleTime) < 3000L) {
             TARGETS.add(new Target(lastSparklePos.add(0, 0.8, 0), "Sparkling Critter", 0xFFFF55FF));
         }
 
@@ -72,8 +119,7 @@ public class SafariHighlighter {
             String rawName = extractCleanName(entity);
             String lowerName = rawName != null ? rawName.toLowerCase() : "";
 
-            // Sparkling Critter alert via CustomName
-            if (lowerName.contains("sparkling")) {
+            if (DianaConfig.sparklingCritterAlert && lowerName.contains("sparkling")) {
                 String cleanLabel = rawName.isEmpty() ? "Sparkling Critter" : rawName;
                 TARGETS.add(new Target(pos.add(0, entity.getBbHeight() + 0.65, 0), cleanLabel, 0xFFFF55FF));
                 if (ALERTED_SPARKLING_IDS.add(entity.getId())) {
@@ -85,8 +131,7 @@ public class SafariHighlighter {
                 continue;
             }
 
-            // Safari Floor Drops (String ItemEntity within 32 blocks)
-            if (Double.compare(distSqr, DROP_DIST_SQR) != 1 && entity instanceof ItemEntity itemEntity) {
+            if (DianaConfig.safariDropHighlight && Double.compare(distSqr, DROP_DIST_SQR) != 1 && entity instanceof ItemEntity itemEntity) {
                 if (itemEntity.getItem().is(Items.STRING)) {
                     TARGETS.add(new Target(pos.add(0, 0.55, 0), "Drop", 0xFF55FFFF));
                 }
@@ -133,7 +178,7 @@ public class SafariHighlighter {
     }
 
     public static void renderWorld(LevelRenderContext context) {
-        if (TARGETS.isEmpty()) return;
+        if (!inCritterSafari || TARGETS.isEmpty()) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
 
