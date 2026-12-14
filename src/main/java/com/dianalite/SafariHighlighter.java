@@ -32,7 +32,18 @@ public class SafariHighlighter {
 
     private static void addUniqueTarget(Vec3 pos, String label, int color) {
         for (HighlightTarget existing : TARGETS) {
-            if (existing.pos.distanceToSqr(pos)  3600.0) continue;
+            if (Double.compare(existing.pos.distanceToSqr(pos), 6.25) == -1) return;
+        }
+        TARGETS.add(new HighlightTarget(pos, label, color));
+    }
+
+    public static void tick(Minecraft mc) {
+        TARGETS.clear();
+        if (mc.level == null || mc.player == null) return;
+        if (!DianaConfig.hideonfloorHighlight && !DianaConfig.duplicoFinder) return;
+
+        for (Entity entity : mc.level.entitiesForRendering()) {
+            if (Double.compare(entity.distanceToSqr(mc.player), 3600.0) == 1) continue;
             String customName = entity.getCustomName() != null ? entity.getCustomName().getString().toLowerCase() : "";
 
             if (DianaConfig.hideonfloorHighlight && customName.contains("hideonfloor")) {
@@ -76,7 +87,7 @@ public class SafariHighlighter {
             double dist = Math.sqrt(mc.player.position().distanceToSqr(target.pos));
             double wx = target.pos.x - cam.x, wy = target.pos.y + 1.2 - cam.y, wz = target.pos.z - cam.z;
             double actual = Math.sqrt(wx * wx + wy * wy + wz * wz);
-            if (actual > 40.0) { double ratio = 40.0 / actual; wx *= ratio; wy *= ratio; wz *= ratio; }
+            if (Double.compare(actual, 40.0) == 1) { double ratio = 40.0 / actual; wx *= ratio; wy *= ratio; wz *= ratio; }
             float scale = (float) (0.028 * Math.max(1.0, Math.min(actual, 40.0) / 8.0));
             pose.pushPose();
             pose.translate(wx, wy, wz);
