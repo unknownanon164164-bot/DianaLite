@@ -11,8 +11,11 @@ import java.util.*;
 import java.util.regex.*;
 
 public class WaypointManager {
+    private static final Pattern SENDER_PATTERN = Pattern.compile(
+            "^(?:Party > |Co-op > |Guild > |From )?(?:\\[[^\\]]+\\] )*([A-Za-z0-9_]{1,16}):"
+    );
     private static final Pattern COORD_PATTERN = Pattern.compile(
-            "(?:Party > |Co-op > |From )?(?:\\[.*?\\] )?([A-Za-z0-9_]{1,16})?:?.*?x:\\s*(-?\\d+),?\\s*y:\\s*(-?\\d+),?\\s*z:\\s*(-?\\d+)(.*)",
+            "x:\\s*(-?\\d+),?\\s*y:\\s*(-?\\d+),?\\s*z:\\s*(-?\\d+)(.*)",
             Pattern.CASE_INSENSITIVE
     );
 
@@ -34,22 +37,29 @@ public class WaypointManager {
 
     public static void onChatMessage(String raw) {
         String clean = raw.replaceAll("§.", "");
-        Matcher m = COORD_PATTERN.matcher(clean);
-        if (!m.find()) return;
-        String sender = m.group(1) != null ? m.group(1) : "Chat";
-        int x = Integer.parseInt(m.group(2));
-        int y = Integer.parseInt(m.group(3));
-        int z = Integer.parseInt(m.group(4));
-        String tail = m.group(5) != null ? m.group(5).toLowerCase() : "";
+        Matcher cm = COORD_PATTERN.matcher(clean);
+        if (!cm.find()) return;
+
+        Matcher sm = SENDER_PATTERN.matcher(clean);
+        String sender = sm.find() ? sm.group(1) : "Chat";
+
+        int x = Integer.parseInt(cm.group(1));
+        int y = Integer.parseInt(cm.group(2));
+        int z = Integer.parseInt(cm.group(3));
+        String tail = cm.group(4) != null ? cm.group(4).toLowerCase() : "";
+
         Minecraft mc = Minecraft.getInstance();
         if (mc.player != null && sender.equalsIgnoreCase(mc.player.getName().getString())) return;
+
         BlockPos pos = new BlockPos(x, y, z);
         String mobName = detectRareMob(clean.toLowerCase() + " " + tail);
         if (mobName != null) {
+            if (!DianaConfig.rareMobWaypoints) return;
             WAYPOINTS.removeIf(e -> e.pos.distSqr(pos) < 9);
             WAYPOINTS.add(new Waypoint(pos, mobName + " (" + sender + ")", getMobColor(mobName)));
             LootshareTracker.startTrackingMob(mobName, sender);
         } else {
+            if (!DianaConfig.chatWaypoints) return;
             WAYPOINTS.removeIf(e -> e.pos.distSqr(pos) < 9);
             WAYPOINTS.add(new Waypoint(pos, sender + " (" + x + ", " + y + ", " + z + ")", 0x55FFFF));
         }
