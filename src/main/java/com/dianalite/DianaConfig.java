@@ -13,6 +13,25 @@ public class DianaConfig {
     public static boolean sphinxSolver = true;
     public static boolean hideonfloorHighlight = true;
     public static boolean duplicoFinder = true;
+    public static boolean dropAnnouncer = true;
+
+    public static boolean announceChimera = true;
+    public static boolean announceDaedalusStick = true;
+    public static boolean announceMinosRelic = true;
+    public static boolean announceManticore = true;
+    public static boolean announceFatedStinger = true;
+    public static boolean announceShimmeringWool = true;
+    public static boolean announceBrainFood = true;
+    public static boolean announceMythologicalDye = true;
+    public static boolean announceShelmet = false;
+    public static boolean announcePlushie = false;
+    public static boolean announceRemedies = false;
+    public static boolean announceCrownOfGreed = false;
+    public static boolean announceSouvenir = false;
+    public static boolean announceCretanUrn = false;
+    public static boolean announceHilt = false;
+    public static boolean announceMythTheFish = false;
+
     public static int hudX = 10;
     public static int hudY = 40;
 
@@ -20,38 +39,73 @@ public class DianaConfig {
 
     public static void load() {
         File file = CONFIG_PATH.toFile();
-        if (!file.exists()) {
-            save();
-            return;
-        }
+        if (!file.exists()) { save(); return; }
         try (InputStream in = new FileInputStream(file)) {
-            Properties props = new Properties();
-            props.load(in);
-            chatWaypoints = Boolean.parseBoolean(props.getProperty("chatWaypoints", "true"));
-            rareMobWaypoints = Boolean.parseBoolean(props.getProperty("rareMobWaypoints", "true"));
-            lootshareMessage = Boolean.parseBoolean(props.getProperty("lootshareMessage", "true"));
-            lootshareOverlay = Boolean.parseBoolean(props.getProperty("lootshareOverlay", "true"));
-            sphinxSolver = Boolean.parseBoolean(props.getProperty("sphinxSolver", "true"));
-            hideonfloorHighlight = Boolean.parseBoolean(props.getProperty("hideonfloorHighlight", "true"));
-            duplicoFinder = Boolean.parseBoolean(props.getProperty("duplicoFinder", "true"));
-            hudX = Integer.parseInt(props.getProperty("hudX", "10"));
-            hudY = Integer.parseInt(props.getProperty("hudY", "40"));
+            Properties p = new Properties();
+            p.load(in);
+            chatWaypoints = Boolean.parseBoolean(p.getProperty("chatWaypoints", "true"));
+            rareMobWaypoints = Boolean.parseBoolean(p.getProperty("rareMobWaypoints", "true"));
+            lootshareMessage = Boolean.parseBoolean(p.getProperty("lootshareMessage", "true"));
+            lootshareOverlay = Boolean.parseBoolean(p.getProperty("lootshareOverlay", "true"));
+            sphinxSolver = Boolean.parseBoolean(p.getProperty("sphinxSolver", "true"));
+            hideonfloorHighlight = Boolean.parseBoolean(p.getProperty("hideonfloorHighlight", "true"));
+            duplicoFinder = Boolean.parseBoolean(p.getProperty("duplicoFinder", "true"));
+            dropAnnouncer = Boolean.parseBoolean(p.getProperty("dropAnnouncer", "true"));
+
+            announceChimera = Boolean.parseBoolean(p.getProperty("announceChimera", "true"));
+            announceDaedalusStick = Boolean.parseBoolean(p.getProperty("announceDaedalusStick", "true"));
+            announceMinosRelic = Boolean.parseBoolean(p.getProperty("announceMinosRelic", "true"));
+            announceManticore = Boolean.parseBoolean(p.getProperty("announceManticore", "true"));
+            announceFatedStinger = Boolean.parseBoolean(p.getProperty("announceFatedStinger", "true"));
+            announceShimmeringWool = Boolean.parseBoolean(p.getProperty("announceShimmeringWool", "true"));
+            announceBrainFood = Boolean.parseBoolean(p.getProperty("announceBrainFood", "true"));
+            announceMythologicalDye = Boolean.parseBoolean(p.getProperty("announceMythologicalDye", "true"));
+            announceShelmet = Boolean.parseBoolean(p.getProperty("announceShelmet", "false"));
+            announcePlushie = Boolean.parseBoolean(p.getProperty("announcePlushie", "false"));
+            announceRemedies = Boolean.parseBoolean(p.getProperty("announceRemedies", "false"));
+            announceCrownOfGreed = Boolean.parseBoolean(p.getProperty("announceCrownOfGreed", "false"));
+            announceSouvenir = Boolean.parseBoolean(p.getProperty("announceSouvenir", "false"));
+            announceCretanUrn = Boolean.parseBoolean(p.getProperty("announceCretanUrn", "false"));
+            announceHilt = Boolean.parseBoolean(p.getProperty("announceHilt", "false"));
+            announceMythTheFish = Boolean.parseBoolean(p.getProperty("announceMythTheFish", "false"));
+
+            hudX = Integer.parseInt(p.getProperty("hudX", "10"));
+            hudY = Integer.parseInt(p.getProperty("hudY", "40"));
         } catch (Exception ignored) {}
     }
 
     public static void save() {
         try (OutputStream out = new FileOutputStream(CONFIG_PATH.toFile())) {
-            Properties props = new Properties();
-            props.setProperty("chatWaypoints", String.valueOf(chatWaypoints));
-            props.setProperty("rareMobWaypoints", String.valueOf(rareMobWaypoints));
-            props.setProperty("lootshareMessage", String.valueOf(lootshareMessage));
-            props.setProperty("lootshareOverlay", String.valueOf(lootshareOverlay));
-            props.setProperty("sphinxSolver", String.valueOf(sphinxSolver));
-            props.setProperty("hideonfloorHighlight", String.valueOf(hideonfloorHighlight));
-            props.setProperty("duplicoFinder", String.valueOf(duplicoFinder));
-            props.setProperty("hudX", String.valueOf(hudX));
-            props.setProperty("hudY", String.valueOf(hudY));
-            props.store(out, "DianaLite Settings");
+            Properties p = new Properties();
+            p.setProperty("chatWaypoints", String.valueOf(chatWaypoints));
+            p.setProperty("rareMobWaypoints", String.valueOf(rareMobWaypoints));
+            p.setProperty("lootshareMessage", String.valueOf(lootshareMessage));
+            p.setProperty("lootshareOverlay", String.valueOf(lootshareOverlay));
+            p.setProperty("sphinxSolver", String.valueOf(sphinxSolver));
+            p.setProperty("hideonfloorHighlight", String.valueOf(hideonfloorHighlight));
+            p.setProperty("duplicoFinder", String.valueOf(duplicoFinder));
+            p.setProperty("dropAnnouncer", String.valueOf(dropAnnouncer));
+
+            p.setProperty("announceChimera", String.valueOf(announceChimera));
+            p.setProperty("announceDaedalusStick", String.valueOf(announceDaedalusStick));
+            p.setProperty("announceMinosRelic", String.valueOf(announceMinosRelic));
+            p.setProperty("announceManticore", String.valueOf(announceManticore));
+            p.setProperty("announceFatedStinger", String.valueOf(announceFatedStinger));
+            p.setProperty("announceShimmeringWool", String.valueOf(announceShimmeringWool));
+            p.setProperty("announceBrainFood", String.valueOf(announceBrainFood));
+            p.setProperty("announceMythologicalDye", String.valueOf(announceMythologicalDye));
+            p.setProperty("announceShelmet", String.valueOf(announceShelmet));
+            p.setProperty("announcePlushie", String.valueOf(announcePlushie));
+            p.setProperty("announceRemedies", String.valueOf(announceRemedies));
+            p.setProperty("announceCrownOfGreed", String.valueOf(announceCrownOfGreed));
+            p.setProperty("announceSouvenir", String.valueOf(announceSouvenir));
+            p.setProperty("announceCretanUrn", String.valueOf(announceCretanUrn));
+            p.setProperty("announceHilt", String.valueOf(announceHilt));
+            p.setProperty("announceMythTheFish", String.valueOf(announceMythTheFish));
+
+            p.setProperty("hudX", String.valueOf(hudX));
+            p.setProperty("hudY", String.valueOf(hudY));
+            p.store(out, "DianaLite Settings");
         } catch (Exception ignored) {}
     }
 }

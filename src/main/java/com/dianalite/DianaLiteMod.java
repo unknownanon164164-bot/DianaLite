@@ -34,6 +34,7 @@ public class DianaLiteMod implements ClientModInitializer {
         WaypointManager.onChatMessage(raw);
         LootshareTracker.onChatMessage(raw);
         SphinxSolver.onChatMessage(message, raw);
+        RareDropAnnouncer.onChatMessage(raw);
     }
 
     @Override
