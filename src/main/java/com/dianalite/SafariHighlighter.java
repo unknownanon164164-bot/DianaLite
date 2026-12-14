@@ -30,48 +30,36 @@ public class SafariHighlighter {
 
     private static final List<HighlightTarget> TARGETS = new ArrayList<>();
 
-    public static void tick(Minecraft mc) {
-        TARGETS.clear();
-        if (mc.level == null || mc.player == null) return;
-        if (!DianaConfig.hideonfloorHighlight && !DianaConfig.duplicoFinder) return;
-
-        for (Entity entity : mc.level.entitiesForRendering()) {
-            if (entity.distanceToSqr(mc.player) > 3600.0) continue; // 60-block scan radius
-
+    private static void addUniqueTarget(Vec3 pos, String label, int color) {
+        for (HighlightTarget existing : TARGETS) {
+            if (existing.pos.distanceToSqr(pos)  3600.0) continue;
             String customName = entity.getCustomName() != null ? entity.getCustomName().getString().toLowerCase() : "";
 
-            // 1. Direct name match (if server exposes entity name tag)
             if (DianaConfig.hideonfloorHighlight && customName.contains("hideonfloor")) {
-                TARGETS.add(new HighlightTarget(entity.position(), "Hideonfloor", 0x55FF55));
+                addUniqueTarget(entity.position(), "Hideonfloor", 0x55FF55);
                 continue;
             }
             if (DianaConfig.duplicoFinder && customName.contains("duplico")) {
-                TARGETS.add(new HighlightTarget(entity.position(), "Duplico", 0xFFAA00));
+                addUniqueTarget(entity.position(), "Duplico", 0xFFAA00);
                 continue;
             }
-
-            // 2. Disguised Shulker critters (Hideonfloor = Green/Lime Shulker; Duplico = non-purple/non-yellow Shulker)
             if (entity instanceof Shulker shulker && !shulker.isInvisible()) {
                 DyeColor color = shulker.getColor();
                 if (DianaConfig.hideonfloorHighlight && (color == DyeColor.GREEN || color == DyeColor.LIME)) {
-                    TARGETS.add(new HighlightTarget(entity.position(), "Hideonfloor", 0x55FF55));
+                    addUniqueTarget(entity.position(), "Hideonfloor", 0x55FF55);
                 } else if (DianaConfig.duplicoFinder && color != DyeColor.PURPLE && color != DyeColor.YELLOW && color != DyeColor.GREEN && color != DyeColor.LIME) {
-                    TARGETS.add(new HighlightTarget(entity.position(), "Duplico", 0xFFAA00));
+                    addUniqueTarget(entity.position(), "Duplico", 0xFFAA00);
                 }
                 continue;
             }
-
-            // 3. Disguised BlockDisplay critters (Hideonfloor mimics grass/moss/dirt; Duplico mimics Haunted biome blocks)
             if (entity instanceof Display.BlockDisplay blockDisplay) {
                 BlockState state = blockDisplay.getBlockState();
-                if (state == null || state.isAir()) continue;
-                if (state.is(Blocks.GOLD_BLOCK)) continue; // Ignore Gimmiegold / Hideonwall
-
+                if (state == null || state.isAir() || state.is(Blocks.GOLD_BLOCK)) continue;
                 boolean isFloorBlock = state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.MOSS_BLOCK) || state.is(Blocks.DIRT) || state.is(Blocks.PODZOL);
                 if (DianaConfig.hideonfloorHighlight && isFloorBlock) {
-                    TARGETS.add(new HighlightTarget(entity.position(), "Hideonfloor", 0x55FF55));
+                    addUniqueTarget(entity.position(), "Hideonfloor", 0x55FF55);
                 } else if (DianaConfig.duplicoFinder && !isFloorBlock) {
-                    TARGETS.add(new HighlightTarget(entity.position(), "Duplico", 0xFFAA00));
+                    addUniqueTarget(entity.position(), "Duplico", 0xFFAA00);
                 }
             }
         }
@@ -86,34 +74,16 @@ public class SafariHighlighter {
 
         for (HighlightTarget target : TARGETS) {
             double dist = Math.sqrt(mc.player.position().distanceToSqr(target.pos));
-            double wx = target.pos.x - cam.x;
-            double wy = target.pos.y + 1.2 - cam.y;
-            double wz = target.pos.z - cam.z;
+            double wx = target.pos.x - cam.x, wy = target.pos.y + 1.2 - cam.y, wz = target.pos.z - cam.z;
             double actual = Math.sqrt(wx * wx + wy * wy + wz * wz);
-            if (actual > 40.0) {
-                double ratio = 40.0 / actual;
-                wx *= ratio;
-                wy *= ratio;
-                wz *= ratio;
-            }
+            if (actual > 40.0) { double ratio = 40.0 / actual; wx *= ratio; wy *= ratio; wz *= ratio; }
             float scale = (float) (0.028 * Math.max(1.0, Math.min(actual, 40.0) / 8.0));
             pose.pushPose();
             pose.translate(wx, wy, wz);
             pose.mulPose(mc.gameRenderer.mainCamera().rotation());
             pose.scale(scale, -scale, scale);
             Component text = Component.literal("▼ " + target.label + " §e[" + (int) dist + "m]");
-            context.submitNodeCollector().submitText(
-                    pose,
-                    -mc.font.width(text) / 2f,
-                    0f,
-                    text.getVisualOrderText(),
-                    true,
-                    Font.DisplayMode.SEE_THROUGH,
-                    15728880,
-                    target.color | 0xFF000000,
-                    0x80000000,
-                    0
-            );
+            context.submitNodeCollector().submitText(pose, -mc.font.width(text) / 2f, 0f, text.getVisualOrderText(), true, Font.DisplayMode.SEE_THROUGH, 15728880, target.color | 0xFF000000, 0x80000000, 0);
             pose.popPose();
         }
     }

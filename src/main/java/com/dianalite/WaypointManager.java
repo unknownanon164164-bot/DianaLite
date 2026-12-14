@@ -11,13 +11,8 @@ import java.util.*;
 import java.util.regex.*;
 
 public class WaypointManager {
-    private static final Pattern SENDER_PATTERN = Pattern.compile(
-            "^(?:Party > |Co-op > |Guild > |From )?(?:\\[[^\\]]+\\] )*([A-Za-z0-9_]{1,16}):"
-    );
-    private static final Pattern COORD_PATTERN = Pattern.compile(
-            "x:\\s*(-?\\d+),?\\s*y:\\s*(-?\\d+),?\\s*z:\\s*(-?\\d+)(.*)",
-            Pattern.CASE_INSENSITIVE
-    );
+    private static final Pattern SENDER_PATTERN = Pattern.compile("^(?:Party > |Co-op > |Guild > |From )?(?:\\[[^\\]]+\\] )*([A-Za-z0-9_]{1,16}):");
+    private static final Pattern COORD_PATTERN = Pattern.compile("x:\\s*(-?\\d+),?\\s*y:\\s*(-?\\d+),?\\s*z:\\s*(-?\\d+)(.*)", Pattern.CASE_INSENSITIVE);
 
     public static class Waypoint {
         public final BlockPos pos;
@@ -39,18 +34,12 @@ public class WaypointManager {
         String clean = raw.replaceAll("§.", "");
         Matcher cm = COORD_PATTERN.matcher(clean);
         if (!cm.find()) return;
-
         Matcher sm = SENDER_PATTERN.matcher(clean);
         String sender = sm.find() ? sm.group(1) : "Chat";
-
-        int x = Integer.parseInt(cm.group(1));
-        int y = Integer.parseInt(cm.group(2));
-        int z = Integer.parseInt(cm.group(3));
+        int x = Integer.parseInt(cm.group(1)), y = Integer.parseInt(cm.group(2)), z = Integer.parseInt(cm.group(3));
         String tail = cm.group(4) != null ? cm.group(4).toLowerCase() : "";
-
         Minecraft mc = Minecraft.getInstance();
         if (mc.player != null && sender.equalsIgnoreCase(mc.player.getName().getString())) return;
-
         BlockPos pos = new BlockPos(x, y, z);
         String mobName = detectRareMob(clean.toLowerCase() + " " + tail);
         if (mobName != null) {
@@ -108,18 +97,7 @@ public class WaypointManager {
             pose.mulPose(mc.gameRenderer.mainCamera().rotation());
             pose.scale(scale, -scale, scale);
             Component text = Component.literal("▼ " + wp.label + " §e[" + (int) dist + "m]");
-            context.submitNodeCollector().submitText(
-                    pose,
-                    -mc.font.width(text) / 2f,
-                    0f,
-                    text.getVisualOrderText(),
-                    true,
-                    Font.DisplayMode.SEE_THROUGH,
-                    15728880,
-                    wp.color | 0xFF000000,
-                    0x80000000,
-                    0
-            );
+            context.submitNodeCollector().submitText(pose, -mc.font.width(text) / 2f, 0f, text.getVisualOrderText(), true, Font.DisplayMode.SEE_THROUGH, 15728880, wp.color | 0xFF000000, 0x80000000, 0);
             pose.popPose();
         }
     }

@@ -21,77 +21,66 @@ import org.lwjgl.glfw.GLFW;
 public class DianaLiteMod implements ClientModInitializer {
     public static KeyMapping clearWaypointsKey;
     public static KeyMapping sphinxAnswerKey;
+    public static KeyMapping openMenuKey;
+    private static boolean openSettingsNextTick = false;
 
     public static void chatMsg(String text) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player != null) {
-            mc.player.sendSystemMessage(Component.literal(text));
-        }
+        if (mc.player != null) mc.player.sendSystemMessage(Component.literal(text));
+    }
+
+    private static void handleIncoming(Component message) {
+        String raw = message.getString();
+        WaypointManager.onChatMessage(raw);
+        LootshareTracker.onChatMessage(raw);
+        SphinxSolver.onChatMessage(message, raw);
     }
 
     @Override
     public void onInitializeClient() {
-        clearWaypointsKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
-                "key.dianalite.clear_waypoints",
-                InputConstants.Type.KEYSYM,
-                GLFW.GLFW_KEY_UNKNOWN,
-                KeyMapping.Category.MISC
-        ));
+        DianaConfig.load();
+        openMenuKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.dianalite.open_menu", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, KeyMapping.Category.MISC));
+        clearWaypointsKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.dianalite.clear_waypoints", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, KeyMapping.Category.MISC));
+        sphinxAnswerKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.dianalite.sphinx_answer", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, KeyMapping.Category.MISC));
 
-        sphinxAnswerKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
-                "key.dianalite.sphinx_answer",
-                InputConstants.Type.KEYSYM,
-                GLFW.GLFW_KEY_UNKNOWN,
-                KeyMapping.Category.MISC
-        ));
+        ClientReceiveMessageEvents.GAME.register((message, overlay) -> { if (!overlay) handleIncoming(message); });
+        ClientReceiveMessageEvents.CHAT.register((message, signed, sender, params, ts) -> handleIncoming(message));
 
-        ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
-            if (overlay) return;
-            String raw = message.getString();
-            WaypointManager.onChatMessage(raw);
-            LootshareTracker.onChatMessage(raw);
-            SphinxSolver.onChatMessage(message, raw);
-        });
-
-        AttackEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
-            if (world.isClientSide() && entity != null) {
-                LootshareTracker.onPlayerAttack(entity);
-            }
+        AttackEntityCallback.EVENT.register((player, world, hand, entity, hit) -> {
+            if (world.isClientSide() && entity != null) LootshareTracker.onPlayerAttack(entity);
             return InteractionResult.PASS;
         });
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            while (clearWaypointsKey.consumeClick()) {
-                WaypointManager.clearAll();
-                chatMsg("§a[DianaLite] Cleared all waypoints.");
-            }
-            while (sphinxAnswerKey.consumeClick()) {
-                SphinxSolver.triggerAnswer(client);
-            }
+            if (openSettingsNextTick) { openSettingsNextTick = false; client.gui.setScreen(new DianaSettingsScreen()); }
+            while (openMenuKey.consumeClick()) client.gui.setScreen(new DianaSettingsScreen());
+            while (clearWaypointsKey.consumeClick()) { WaypointManager.clearAll(); chatMsg("§a[DianaLite] Cleared all waypoints."); }
+            while (sphinxAnswerKey.consumeClick()) SphinxSolver.triggerAnswer(client);
             WaypointManager.tick(client);
             LootshareTracker.tick(client);
             SafariHighlighter.tick(client);
         });
 
         LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> { WaypointManager.render(ctx); SafariHighlighter.render(ctx); });
-        HudElementRegistry.attachElementBefore(
-                VanillaHudElements.CHAT,
-                Identifier.fromNamespaceAndPath("dianalite", "lootshare_hud"),
-                LootshareTracker::renderHud
-        );
+        HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, Identifier.fromNamespaceAndPath("dianalite", "lootshare_hud"), LootshareTracker::renderHud);
 
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {
-            dispatcher.register(ClientCommands.literal("dlclear")
-                    .executes(ctx -> {
-                        WaypointManager.clearAll();
-                        ctx.getSource().sendFeedback(Component.literal("§a[DianaLite] Cleared all waypoints."));
-                        return 1;
-                    }));
-            dispatcher.register(ClientCommands.literal("dlsphinx")
-                    .executes(ctx -> {
-                        SphinxSolver.triggerAnswer(Minecraft.getInstance());
-                        return 1;
-                    }));
+            dispatcher.register(ClientCommands.literal("dianalite").executes(ctx -> { openSettingsNextTick = true; return 1; }));
+            dispatcher.register(ClientCommands.literal("dl").executes(ctx -> { openSettingsNextTick = true; return 1; }));
+            dispatcher.register(ClientCommands.literal("dlclear").executes(ctx -> { WaypointManager.clearAll(); ctx.getSource().sendFeedback(Component.literal("§a[DianaLite] Cleared all waypoints.")); return 1; }));
+            dispatcher.register(ClientCommands.literal("dlsphinx").executes(ctx -> { SphinxSolver.triggerAnswer(Minecraft.getInstance()); return 1; }));
+            dispatcher.register(ClientCommands.literal("dltest").executes(ctx -> {
+                Minecraft mc = Minecraft.getInstance();
+                if (mc.player != null) {
+                    int x = (int) mc.player.getX() + 12, y = (int) mc.player.getY() + 1, z = (int) mc.player.getZ() + 12;
+                    String fakeSpawn = "Party > [MVP+] TestPlayer: [SBO] x: " + x + ", y: " + y + ", z: " + z + " | Minos Inquisitor";
+                    WaypointManager.onChatMessage(fakeSpawn);
+                    LootshareTracker.onChatMessage(fakeSpawn);
+                    LootshareTracker.onChatMessage("Party > [MVP+] Teammate1: Lootshare Secured");
+                    chatMsg("§a[DianaLite] Simulated [SBO] Inquisitor waypoint + Lootshare HUD!");
+                }
+                return 1;
+            }));
         });
     }
 }
