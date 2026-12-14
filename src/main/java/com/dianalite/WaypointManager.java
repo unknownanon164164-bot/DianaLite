@@ -1,11 +1,11 @@
 package com.dianalite;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.phys.Vec3;
 import java.util.*;
 import java.util.regex.*;
@@ -81,13 +81,12 @@ public class WaypointManager {
         WAYPOINTS.removeIf(wp -> now - wp.createdAt > 60_000L || Math.sqrt(mc.player.blockPosition().distSqr(wp.pos)) < 4.5);
     }
 
-    public static void render(WorldRenderContext context) {
+    public static void render(LevelRenderContext context) {
         if (WAYPOINTS.isEmpty()) return;
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || context.matrices() == null || context.consumers() == null) return;
-        PoseStack pose = context.matrices();
-        Vec3 cam = mc.gameRenderer.getMainCamera().position();
-        MultiBufferSource consumers = context.consumers();
+        if (mc.player == null) return;
+        PoseStack pose = context.poseStack();
+        Vec3 cam = mc.gameRenderer.mainCamera().position();
         for (Waypoint wp : WAYPOINTS) {
             double dist = Math.sqrt(mc.player.blockPosition().distSqr(wp.pos));
             double wx = wp.pos.getX() + 0.5 - cam.x, wy = wp.pos.getY() + 1.6 - cam.y, wz = wp.pos.getZ() + 0.5 - cam.z;
@@ -96,10 +95,21 @@ public class WaypointManager {
             float scale = (float) (0.03 * Math.max(1.0, Math.min(actual, 40.0) / 8.0));
             pose.pushPose();
             pose.translate(wx, wy, wz);
-            pose.mulPose(mc.gameRenderer.getMainCamera().rotation());
+            pose.mulPose(mc.gameRenderer.mainCamera().rotation());
             pose.scale(scale, -scale, scale);
-            String text = "▼ " + wp.label + " §e[" + (int) dist + "m]";
-            mc.font.drawInBatch(text, -mc.font.width(text) / 2f, 0, wp.color | 0xFF000000, true, pose.last().pose(), consumers, Font.DisplayMode.SEE_THROUGH, 0x80000000, 15728880);
+            Component text = Component.literal("▼ " + wp.label + " §e[" + (int) dist + "m]");
+            context.submitNodeStorage().submitText(
+                    pose,
+                    -mc.font.width(text) / 2f,
+                    0f,
+                    text.getVisualOrderText(),
+                    true,
+                    Font.DisplayMode.SEE_THROUGH,
+                    15728880,
+                    wp.color | 0xFF000000,
+                    0x80000000,
+                    0
+            );
             pose.popPose();
         }
     }

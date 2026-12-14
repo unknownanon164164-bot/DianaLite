@@ -9,7 +9,7 @@ import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
-import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -24,21 +24,21 @@ public class DianaLiteMod implements ClientModInitializer {
 
     public static void chatMsg(String text) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.gui != null) {
-            mc.gui.getChat().addClientMessage(Component.literal(text));
+        if (mc.player != null) {
+            mc.player.sendSystemMessage(Component.literal(text));
         }
     }
 
     @Override
     public void onInitializeClient() {
-        clearWaypointsKey = KeyMappingHelper.registerKeyBinding(new KeyMapping(
+        clearWaypointsKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.dianalite.clear_waypoints",
                 InputConstants.Type.KEYSYM,
                 GLFW.GLFW_KEY_UNKNOWN,
                 KeyMapping.Category.MISC
         ));
 
-        sphinxAnswerKey = KeyMappingHelper.registerKeyBinding(new KeyMapping(
+        sphinxAnswerKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.dianalite.sphinx_answer",
                 InputConstants.Type.KEYSYM,
                 GLFW.GLFW_KEY_UNKNOWN,
@@ -72,7 +72,7 @@ public class DianaLiteMod implements ClientModInitializer {
             LootshareTracker.tick(client);
         });
 
-        WorldRenderEvents.END_MAIN.register(WaypointManager::render);
+        LevelRenderEvents.COLLECT_SUBMITS.register(WaypointManager::render);
         HudElementRegistry.attachElementBefore(
                 VanillaHudElements.CHAT,
                 Identifier.fromNamespaceAndPath("dianalite", "lootshare_hud"),
