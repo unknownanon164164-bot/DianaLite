@@ -2,7 +2,7 @@ package com.dianalite;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
@@ -80,13 +80,13 @@ public class DianaLiteMod implements ClientModInitializer {
         );
 
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {
-            dispatcher.register(ClientCommandManager.literal("dlclear")
+            dispatcher.register(ClientCommands.literal("dlclear")
                     .executes(ctx -> {
                         WaypointManager.clearAll();
                         ctx.getSource().sendFeedback(Component.literal("§a[DianaLite] Cleared all waypoints."));
                         return 1;
                     }));
-            dispatcher.register(ClientCommandManager.literal("dlsphinx")
+            dispatcher.register(ClientCommands.literal("dlsphinx")
                     .executes(ctx -> {
                         SphinxSolver.triggerAnswer(Minecraft.getInstance());
                         return 1;

@@ -98,7 +98,7 @@ public class WaypointManager {
             pose.mulPose(mc.gameRenderer.mainCamera().rotation());
             pose.scale(scale, -scale, scale);
             Component text = Component.literal("▼ " + wp.label + " §e[" + (int) dist + "m]");
-            context.submitNodeStorage().submitText(
+            context.submitNodeCollector().submitText(
                     pose,
                     -mc.font.width(text) / 2f,
                     0f,
