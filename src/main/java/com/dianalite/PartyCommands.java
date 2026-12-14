@@ -214,7 +214,6 @@ public class PartyCommands {
         }
     }
 
-    private static String readTabMagicFind(Minecraft mc) {
         if (mc.getConnection() == null) return null;
         for (PlayerInfo info : mc.getConnection().getOnlinePlayers()) {
             if (info.getTabListDisplayName() != null) {
