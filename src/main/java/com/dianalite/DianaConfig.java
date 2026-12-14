@@ -14,6 +14,14 @@ public class DianaConfig {
     public static boolean hideonfloorHighlight = true;
     public static boolean duplicoFinder = true;
     public static boolean dropAnnouncer = true;
+    public static boolean partyCommands = true;
+
+    public static boolean pcManagement = true;
+    public static boolean pcStats = true;
+    public static boolean pcMobs = true;
+    public static boolean pcDrops = true;
+    public static boolean pcSince = true;
+    public static boolean pcUtility = true;
 
     public static boolean announceChimera = true;
     public static boolean announceDaedalusStick = true;
@@ -51,6 +59,14 @@ public class DianaConfig {
             hideonfloorHighlight = Boolean.parseBoolean(p.getProperty("hideonfloorHighlight", "true"));
             duplicoFinder = Boolean.parseBoolean(p.getProperty("duplicoFinder", "true"));
             dropAnnouncer = Boolean.parseBoolean(p.getProperty("dropAnnouncer", "true"));
+            partyCommands = Boolean.parseBoolean(p.getProperty("partyCommands", "true"));
+
+            pcManagement = Boolean.parseBoolean(p.getProperty("pcManagement", "true"));
+            pcStats = Boolean.parseBoolean(p.getProperty("pcStats", "true"));
+            pcMobs = Boolean.parseBoolean(p.getProperty("pcMobs", "true"));
+            pcDrops = Boolean.parseBoolean(p.getProperty("pcDrops", "true"));
+            pcSince = Boolean.parseBoolean(p.getProperty("pcSince", "true"));
+            pcUtility = Boolean.parseBoolean(p.getProperty("pcUtility", "true"));
 
             announceChimera = Boolean.parseBoolean(p.getProperty("announceChimera", "true"));
             announceDaedalusStick = Boolean.parseBoolean(p.getProperty("announceDaedalusStick", "true"));
@@ -85,6 +101,14 @@ public class DianaConfig {
             p.setProperty("hideonfloorHighlight", String.valueOf(hideonfloorHighlight));
             p.setProperty("duplicoFinder", String.valueOf(duplicoFinder));
             p.setProperty("dropAnnouncer", String.valueOf(dropAnnouncer));
+            p.setProperty("partyCommands", String.valueOf(partyCommands));
+
+            p.setProperty("pcManagement", String.valueOf(pcManagement));
+            p.setProperty("pcStats", String.valueOf(pcStats));
+            p.setProperty("pcMobs", String.valueOf(pcMobs));
+            p.setProperty("pcDrops", String.valueOf(pcDrops));
+            p.setProperty("pcSince", String.valueOf(pcSince));
+            p.setProperty("pcUtility", String.valueOf(pcUtility));
 
             p.setProperty("announceChimera", String.valueOf(announceChimera));
             p.setProperty("announceDaedalusStick", String.valueOf(announceDaedalusStick));

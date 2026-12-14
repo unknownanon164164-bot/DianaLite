@@ -35,6 +35,7 @@ public class DianaLiteMod implements ClientModInitializer {
         LootshareTracker.onChatMessage(raw);
         SphinxSolver.onChatMessage(message, raw);
         RareDropAnnouncer.onChatMessage(raw);
+        PartyCommands.onChatMessage(raw);
     }
 
     @Override
@@ -60,6 +61,7 @@ public class DianaLiteMod implements ClientModInitializer {
             WaypointManager.tick(client);
             LootshareTracker.tick(client);
             SafariHighlighter.tick(client);
+            PartyCommands.tick(client);
         });
 
         LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> { WaypointManager.render(ctx); SafariHighlighter.render(ctx); });

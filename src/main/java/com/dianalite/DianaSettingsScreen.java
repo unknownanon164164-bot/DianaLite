@@ -13,10 +13,10 @@ public class DianaSettingsScreen extends Screen {
     @Override
     protected void init() {
         int cx = this.width / 2;
-        int y = 26;
+        int y = 22;
         int w = 220;
-        int h = 17;
-        int gap = 19;
+        int h = 16;
+        int gap = 18;
 
         addRenderableWidget(Button.builder(toggleText("Chat Waypoints", DianaConfig.chatWaypoints), btn -> {
             DianaConfig.chatWaypoints = !DianaConfig.chatWaypoints;
@@ -76,14 +76,25 @@ public class DianaSettingsScreen extends Screen {
         addRenderableWidget(Button.builder(Component.literal("§eAdvanced..."), btn -> {
             if (this.minecraft != null) this.minecraft.gui.setScreen(new DianaDropSettingsScreen(this));
         }).bounds(cx - w / 2 + 152, y, 68, h).build());
-        y += gap + 3;
+        y += gap;
+
+        addRenderableWidget(Button.builder(toggleText("Party Commands", DianaConfig.partyCommands), btn -> {
+            DianaConfig.partyCommands = !DianaConfig.partyCommands;
+            btn.setMessage(toggleText("Party Commands", DianaConfig.partyCommands));
+            DianaConfig.save();
+        }).bounds(cx - w / 2, y, 148, h).build());
+
+        addRenderableWidget(Button.builder(Component.literal("§eAdvanced..."), btn -> {
+            if (this.minecraft != null) this.minecraft.gui.setScreen(new DianaPartySettingsScreen(this));
+        }).bounds(cx - w / 2 + 152, y, 68, h).build());
+        y += gap + 2;
 
         int smallW = 52;
         addRenderableWidget(Button.builder(Component.literal("X -10"), btn -> { DianaConfig.hudX = Math.max(0, DianaConfig.hudX - 10); DianaConfig.save(); }).bounds(cx - 110, y, smallW, h).build());
         addRenderableWidget(Button.builder(Component.literal("X +10"), btn -> { DianaConfig.hudX += 10; DianaConfig.save(); }).bounds(cx - 54, y, smallW, h).build());
         addRenderableWidget(Button.builder(Component.literal("Y -10"), btn -> { DianaConfig.hudY = Math.max(0, DianaConfig.hudY - 10); DianaConfig.save(); }).bounds(cx + 2, y, smallW, h).build());
         addRenderableWidget(Button.builder(Component.literal("Y +10"), btn -> { DianaConfig.hudY += 10; DianaConfig.save(); }).bounds(cx + 58, y, smallW, h).build());
-        y += gap + 3;
+        y += gap + 2;
 
         addRenderableWidget(Button.builder(Component.literal("Done"), btn -> this.onClose()).bounds(cx - 50, y, 100, h).build());
     }
@@ -95,8 +106,8 @@ public class DianaSettingsScreen extends Screen {
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         super.extractRenderState(graphics, mouseX, mouseY, delta);
-        graphics.centeredText(this.font, "§6§lDianaLite Settings", this.width / 2, 10, 0xFFFFFFFF);
-        graphics.centeredText(this.font, "§7Overlay Pos: X=" + DianaConfig.hudX + ", Y=" + DianaConfig.hudY, this.width / 2, this.height - 14, 0xFFAAAAAA);
+        graphics.centeredText(this.font, "§6§lDianaLite Settings", this.width / 2, 8, 0xFFFFFFFF);
+        graphics.centeredText(this.font, "§7Overlay Pos: X=" + DianaConfig.hudX + ", Y=" + DianaConfig.hudY, this.width / 2, this.height - 12, 0xFFAAAAAA);
 
         int x = DianaConfig.hudX, y = DianaConfig.hudY;
         graphics.text(this.font, "§6§lLootshare: §eMinos Inquisitor", x, y, 0xFFFFFFFF, true);
