@@ -214,10 +214,26 @@ public class PartyCommands {
         }
     }
 
+    private static String readTabMagicFind(Minecraft mc) {
+        if (mc.getConnection() == null) return null;
+        for (PlayerInfo info : mc.getConnection().getOnlinePlayers()) {
+            if (info.getTabListDisplayName() != null) {
+                String line = info.getTabListDisplayName().getString().replaceAll("§.", "").trim();
+                if (line.toLowerCase().contains("magic find")) {
+                    return line.replace("✯", "").replaceAll("(?i)magic find:?", "").trim();
+                }
             }
         }
         return null;
     }
 
+    private static void reply(String text) { sendCmd("pc " + text); }
+
+    private static void sendCmd(String command) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.getConnection() != null) {
+            lastCommandTime = System.currentTimeMillis();
+            mc.getConnection().sendCommand(command);
+        }
     }
 }
