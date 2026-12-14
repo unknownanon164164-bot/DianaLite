@@ -7,8 +7,10 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Shulker;
 import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -43,7 +45,16 @@ public class SafariHighlighter {
         if (!DianaConfig.hideonfloorHighlight && !DianaConfig.duplicoFinder) return;
 
         for (Entity entity : mc.level.entitiesForRendering()) {
-            if (Double.compare(entity.distanceToSqr(mc.player), 3600.0) == 1) continue;
+            double distSqr = entity.distanceToSqr(mc.player);
+            if (Double.compare(distSqr, 3600.0) == 1) continue;
+
+            if (entity instanceof ItemEntity item) {
+                if (Double.compare(distSqr, 1024.0) == -1 && item.getItem().is(Items.STRING)) {
+                    TARGETS.add(new HighlightTarget(entity.position(), "Drop", 0x55FFFF));
+                }
+                continue;
+            }
+
             String customName = entity.getCustomName() != null ? entity.getCustomName().getString().toLowerCase() : "";
 
             if (DianaConfig.hideonfloorHighlight && customName.contains("hideonfloor")) {
