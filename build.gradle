@@ -1,6 +1,14 @@
-plugins {
-    id 'net.fabricmc.fabric-loom' version '1.17.20'
+buildscript {
+    repositories {
+        maven { url = 'https://fabricmc.net' }
+        mavenCentral()
+    }
+    dependencies {
+        classpath 'net.fabricmc:fabric-loom:1.18.2'
+    }
 }
+
+apply plugin: 'net.fabricmc.fabric-loom'
 
 version = project.mod_version
 group = project.maven_group
