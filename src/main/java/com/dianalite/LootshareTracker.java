@@ -83,7 +83,6 @@ public class LootshareTracker {
     public static void renderHud(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
         if (activeMob == null) return;
         Minecraft mc = Minecraft.getInstance();
-        if (mc.options.hideGui().get()) return;
         int x = 10, y = 40, lineHeight = 11;
         graphics.text(mc.font, "§6§lLootshare: §e" + activeMob, x, y, 0xFFFFFFFF, true);
         y += lineHeight;
