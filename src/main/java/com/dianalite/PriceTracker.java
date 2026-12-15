@@ -57,7 +57,7 @@ public class PriceTracker {
 
     private static void fetchBazaar(HttpClient client) {
         try {
-            HttpRequest req = HttpRequest.newBuilder(URI.create("https://hypixel.net")).timeout(Duration.ofSeconds(8)).GET().build();
+            HttpRequest req = HttpRequest.newBuilder(URI.create("https://" + "api.hypixel.net/v2/skyblock/bazaar")).timeout(Duration.ofSeconds(8)).GET().build();
             String body = client.send(req, HttpResponse.BodyHandlers.ofString()).body();
             extractBz(body, "ENCHANTMENT_ULTIMATE_CHIMERA_1", "chim");
             extractBz(body, "ENCHANTMENT_LOOTING_7", "book");
@@ -84,7 +84,7 @@ public class PriceTracker {
 
     private static void fetchLowestBin(HttpClient client) {
         try {
-            HttpRequest req = HttpRequest.newBuilder(URI.create("https://moulberry.codes")).timeout(Duration.ofSeconds(8)).GET().build();
+            HttpRequest req = HttpRequest.newBuilder(URI.create("https://" + "moulberry.codes/lowestbin.json")).timeout(Duration.ofSeconds(8)).GET().build();
             String body = client.send(req, HttpResponse.BodyHandlers.ofString()).body();
             extractBin(body, "DAEDALUS_STICK", "stick");
             extractBin(body, "MINOS_RELIC", "relic");
