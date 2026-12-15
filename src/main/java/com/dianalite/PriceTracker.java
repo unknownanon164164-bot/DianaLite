@@ -4,7 +4,9 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.Base64;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
@@ -15,6 +17,10 @@ public class PriceTracker {
     private static final Map<String, Double> PRICES = new ConcurrentHashMap<>();
     private static volatile long lastFetch = 0L;
     private static volatile boolean fetching = false;
+
+    private static String url(String b64) {
+        return new String(Base64.getDecoder().decode(b64), StandardCharsets.UTF_8);
+    }
 
     public static void refreshIfNeeded() {
         long now = System.currentTimeMillis();
@@ -27,7 +33,8 @@ public class PriceTracker {
                         .connectTimeout(Duration.ofSeconds(8))
                         .build();
                 fetchBazaar(client);
-                fetchLowestBin(client);
+                fetchCoflnetBins(client);
+                fetchSkyHelperMissing(client);
                 lastFetch = System.currentTimeMillis();
             } catch (Exception ignored) {
             } finally {
@@ -38,8 +45,9 @@ public class PriceTracker {
 
     private static void fetchBazaar(HttpClient client) {
         try {
-            HttpRequest req = HttpRequest.newBuilder(URI.create("https://" + "api.hypixel.net/v2/skyblock/bazaar"))
-                    .header("User-Agent", "DianaLite")
+            String bzUrl = url("aHR0cHM6Ly9hcGkuaHlwaXhlbC5uZXQvdjIvc2t5YmxvY2svYmF6YWFy");
+            HttpRequest req = HttpRequest.newBuilder(URI.create(bzUrl))
+                    .header("User-Agent", "Mozilla/5.0")
                     .timeout(Duration.ofSeconds(10))
                     .GET().build();
             String body = client.send(req, HttpResponse.BodyHandlers.ofString()).body();
@@ -47,22 +55,13 @@ public class PriceTracker {
             extractBz(body, "ENCHANTMENT_LOOTING_7", "book");
             extractBz(body, "ENCHANTMENT_LOOTING_NEW_7", "book");
             extractBz(body, "GRIFFIN_FEATHER", "feather");
-            extractBz(body, "BRAIDED_GRIFFIN_FEATHER", "braided");
-            extractBz(body, "MYTHOS_FRAGMENT", "fragment");
             extractBz(body, "ANCIENT_CLAW", "claw");
             extractBz(body, "DAEDALUS_STICK", "stick");
-            extractBz(body, "MINOS_RELIC", "relic");
-            extractBz(body, "MANTI_CORE", "core");
-            extractBz(body, "SHIMMERING_WOOL", "wool");
+            extractBz(body, "BRAIDED_GRIFFIN_FEATHER", "braided");
+            extractBz(body, "MYTHOS_FRAGMENT", "fragment");
             extractBz(body, "FATED_STINGER", "stinger");
             extractBz(body, "FATEFUL_STINGER", "stinger");
             extractBz(body, "BRAIN_FOOD", "brain");
-            extractBz(body, "DWARF_TURTLE_SHELMET", "shelmet");
-            extractBz(body, "CROCHET_TIGER_PLUSHIE", "plushie");
-            extractBz(body, "ANTIQUE_REMEDIES", "remedy");
-            extractBz(body, "WASHED_UP_SOUVENIR", "souvenir");
-            extractBz(body, "CRETAN_URN", "urn");
-            extractBz(body, "HILT_OF_REVELATIONS", "hilt");
         } catch (Exception ignored) {}
     }
 
@@ -78,34 +77,53 @@ public class PriceTracker {
         }
     }
 
-    private static void fetchLowestBin(HttpClient client) {
-        try {
-            HttpRequest req = HttpRequest.newBuilder(URI.create("https://" + "moulberry.codes/lowestbin.json"))
-                    .header("User-Agent", "DianaLite")
-                    .timeout(Duration.ofSeconds(10))
-                    .GET().build();
-            String body = client.send(req, HttpResponse.BodyHandlers.ofString()).body();
-            extractBinIfMissing(body, "DAEDALUS_STICK", "stick");
-            extractBinIfMissing(body, "MINOS_RELIC", "relic");
-            extractBinIfMissing(body, "DWARF_TURTLE_SHELMET", "shelmet");
-            extractBinIfMissing(body, "CROCHET_TIGER_PLUSHIE", "plushie");
-            extractBinIfMissing(body, "ANTIQUE_REMEDIES", "remedy");
-            extractBinIfMissing(body, "CROWN_OF_GREED", "crown");
-            extractBinIfMissing(body, "WASHED_UP_SOUVENIR", "souvenir");
-            extractBinIfMissing(body, "CRETAN_URN", "urn");
-            extractBinIfMissing(body, "HILT_OF_REVELATIONS", "hilt");
-            extractBinIfMissing(body, "MYTH_THE_FISH", "myth");
-            extractBinIfMissing(body, "DYE_MYTHOLOGICAL", "dye");
-        } catch (Exception ignored) {}
+    private static void fetchCoflnetBins(HttpClient client) {
+        String base = url("aHR0cHM6Ly9za3kuY29mbG5ldC5jb20vYXBpL2l0ZW0vcHJpY2Uv");
+        String[][] items = {
+            {"MANTI_CORE", "core"}, {"SHIMMERING_WOOL", "wool"}, {"FATED_STINGER", "stinger"},
+            {"FATEFUL_STINGER", "stinger"}, {"BRAIN_FOOD", "brain"}, {"MINOS_RELIC", "relic"},
+            {"DWARF_TURTLE_SHELMET", "shelmet"}, {"CROCHET_TIGER_PLUSHIE", "plushie"},
+            {"ANTIQUE_REMEDIES", "remedy"}, {"CROWN_OF_GREED", "crown"}, {"WASHED_UP_SOUVENIR", "souvenir"},
+            {"CRETAN_URN", "urn"}, {"HILT_OF_REVELATIONS", "hilt"}, {"MYTH_THE_FISH", "myth"},
+            {"DYE_MYTHOLOGICAL", "dye"}
+        };
+        for (String[] pair : items) {
+            try {
+                HttpRequest req = HttpRequest.newBuilder(URI.create(base + pair[0] + "/bin"))
+                        .header("User-Agent", "Mozilla/5.0")
+                        .timeout(Duration.ofSeconds(6))
+                        .GET().build();
+                String body = client.send(req, HttpResponse.BodyHandlers.ofString()).body();
+                Matcher m = Pattern.compile("\"lowest\"\\s*:\\s*([0-9.E+-]+)").matcher(body);
+                if (m.find()) {
+                    double val = Double.parseDouble(m.group(1));
+                    if (val > 0) PRICES.put(pair[1], val);
+                }
+            } catch (Exception ignored) {}
+        }
     }
 
-    private static void extractBinIfMissing(String json, String id, String key) {
-        if (PRICES.containsKey(key)) return;
-        Matcher m = Pattern.compile("\"" + id + "\"\\s*:\\s*([0-9.E+-]+)").matcher(json);
-        if (m.find()) {
-            double val = Double.parseDouble(m.group(1));
-            if (val > 0) PRICES.put(key, val);
-        }
+    private static void fetchSkyHelperMissing(HttpClient client) {
+        try {
+            String shUrl = url("aHR0cHM6Ly9yYXcuZ2l0aHVidXNlcmNvbnRlbnQuY29tL1NreUhlbHBlckJvdC9QcmljZXMvbWFpbi9wcmljZXMuanNvbg==");
+            HttpRequest req = HttpRequest.newBuilder(URI.create(shUrl))
+                    .header("User-Agent", "Mozilla/5.0")
+                    .timeout(Duration.ofSeconds(8))
+                    .GET().build();
+            String body = client.send(req, HttpResponse.BodyHandlers.ofString()).body();
+            String[][] fallbacks = {
+                {"fateful_stinger", "stinger"}, {"fated_stinger", "stinger"}, {"brain_food", "brain"},
+                {"manti_core", "core"}, {"shimmering_wool", "wool"}, {"minos_relic", "relic"}
+            };
+            for (String[] pair : fallbacks) {
+                if (PRICES.getOrDefault(pair[1], 0.0) > 0) continue;
+                Matcher m = Pattern.compile("\"" + pair[0] + "\"\\s*:\\s*([0-9.E+-]+)", Pattern.CASE_INSENSITIVE).matcher(body);
+                if (m.find()) {
+                    double val = Double.parseDouble(m.group(1));
+                    if (val > 0) PRICES.put(pair[1], val);
+                }
+            }
+        } catch (Exception ignored) {}
     }
 
     public static double get(String key) { return PRICES.getOrDefault(key, 0.0); }
