@@ -34,7 +34,7 @@ public class PriceTracker {
                         .build();
                 fetchBazaar(client);
                 fetchCoflnetBins(client);
-                fetchSkyHelperMissing(client);
+                if (PRICES.getOrDefault("stinger", 0.0) == 0.0 || PRICES.getOrDefault("brain", 0.0) == 0.0) fetchSkyHelperMissing(client);
                 lastFetch = System.currentTimeMillis();
             } catch (Exception ignored) {
             } finally {

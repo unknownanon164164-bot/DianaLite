@@ -131,6 +131,7 @@ public class PartyCommands {
         ticksSinceSample++;
         long now = System.currentTimeMillis();
         if (now - lastSaveTime >= 60_000L && !COUNTS.isEmpty()) saveStats();
+        PriceTracker.refreshIfNeeded();
         if (lastTpsSampleTime == 0L) {
             lastTpsSampleTime = now;
         } else if (now - lastTpsSampleTime >= 2000L) {
