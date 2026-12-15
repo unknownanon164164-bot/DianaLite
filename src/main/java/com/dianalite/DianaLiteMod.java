@@ -41,6 +41,7 @@ public class DianaLiteMod implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         DianaConfig.load();
+        PriceTracker.refreshIfNeeded();
         openMenuKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.dianalite.open_menu", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, KeyMapping.Category.MISC));
         clearWaypointsKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.dianalite.clear_waypoints", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, KeyMapping.Category.MISC));
         sphinxAnswerKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.dianalite.sphinx_answer", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, KeyMapping.Category.MISC));
@@ -70,6 +71,7 @@ public class DianaLiteMod implements ClientModInitializer {
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {
             dispatcher.register(ClientCommands.literal("dianalite").executes(ctx -> { openSettingsNextTick = true; return 1; }));
             dispatcher.register(ClientCommands.literal("dl").executes(ctx -> { openSettingsNextTick = true; return 1; }));
+            dispatcher.register(ClientCommands.literal("dlreset").executes(ctx -> { PartyCommands.resetSession(); ctx.getSource().sendFeedback(Component.literal("§a[DianaLite] Reset session stats & profit.")); return 1; }));
             dispatcher.register(ClientCommands.literal("dlclear").executes(ctx -> { WaypointManager.clearAll(); ctx.getSource().sendFeedback(Component.literal("§a[DianaLite] Cleared all waypoints.")); return 1; }));
             dispatcher.register(ClientCommands.literal("dlsphinx").executes(ctx -> { SphinxSolver.triggerAnswer(Minecraft.getInstance()); return 1; }));
             dispatcher.register(ClientCommands.literal("dltest").executes(ctx -> {
