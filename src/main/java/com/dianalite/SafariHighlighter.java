@@ -33,7 +33,7 @@ public class SafariHighlighter {
     private static final double MAX_DIST_SQR = 3600.0;
     private static final double DROP_DIST_SQR = 1024.0;
 
-    private record Target(Vec3 pos, String label, int color, boolean isDrop) {}
+    private record Target(Vec3 pos, String label, int color) {}
     private static final List<Target> TARGETS = new ArrayList<>();
     private static final Set<Integer> ALERTED_SPARKLING_IDS = new HashSet<>();
     private static Vec3 lastSparklePos = null;
@@ -124,7 +124,7 @@ public class SafariHighlighter {
             if (isSafariStringDrop(entity, lowerName)) {
                 if (checkDrops && Double.compare(distSqr, DROP_DIST_SQR) != 1 && !isNearAny(pos, dropSeen, 2.25)) {
                     dropSeen.add(pos);
-                    TARGETS.add(new Target(pos.add(0, 1.35, 0), "✦ STRING DROP ✦", 0xFF00FFFF, true));
+                    TARGETS.add(new Target(pos.add(0, 1.35, 0), "✦ STRING DROP ✦", 0xFF00FFFF));
                 }
                 continue;
             }
@@ -209,7 +209,7 @@ public class SafariHighlighter {
             context.poseStack().pushPose();
             context.poseStack().translate(rel.x, rel.y, rel.z);
             context.poseStack().mulPose(mc.gameRenderer.mainCamera().rotation());
-            float sc = t.isDrop ? 0.044f : 0.028f;
+            float sc = t.label.contains("STRING") ? 0.044f : 0.028f;
             context.poseStack().scale(sc, -sc, sc);
             float xOffset = -font.width(text) / 2.0f;
             context.submitNodeCollector().submitText(context.poseStack(), xOffset, 0.0f, Component.literal(text).getVisualOrderText(), false, Font.DisplayMode.SEE_THROUGH, 15728880, t.color, 0x80000000, 0);
