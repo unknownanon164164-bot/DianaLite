@@ -16,6 +16,9 @@ public class DianaConfig {
     public static boolean duplicoFinder = true;
     public static boolean sparklingCritterAlert = true;
     public static boolean safariDropHighlight = true;
+    public static boolean hideyhoFinder = true;
+    public static boolean hideonwallHighlight = true;
+    public static boolean bloodbatHighlight = true;
     public static boolean dropAnnouncer = true;
     public static boolean partyCommands = true;
 
@@ -65,6 +68,9 @@ public class DianaConfig {
             duplicoFinder = Boolean.parseBoolean(p.getProperty("duplicoFinder", "true"));
             sparklingCritterAlert = Boolean.parseBoolean(p.getProperty("sparklingCritterAlert", "true"));
             safariDropHighlight = Boolean.parseBoolean(p.getProperty("safariDropHighlight", "true"));
+            hideyhoFinder = Boolean.parseBoolean(p.getProperty("hideyhoFinder", "true"));
+            hideonwallHighlight = Boolean.parseBoolean(p.getProperty("hideonwallHighlight", "true"));
+            bloodbatHighlight = Boolean.parseBoolean(p.getProperty("bloodbatHighlight", "true"));
             dropAnnouncer = Boolean.parseBoolean(p.getProperty("dropAnnouncer", "true"));
             partyCommands = Boolean.parseBoolean(p.getProperty("partyCommands", "true"));
 
@@ -110,6 +116,9 @@ public class DianaConfig {
             p.setProperty("duplicoFinder", String.valueOf(duplicoFinder));
             p.setProperty("sparklingCritterAlert", String.valueOf(sparklingCritterAlert));
             p.setProperty("safariDropHighlight", String.valueOf(safariDropHighlight));
+            p.setProperty("hideyhoFinder", String.valueOf(hideyhoFinder));
+            p.setProperty("hideonwallHighlight", String.valueOf(hideonwallHighlight));
+            p.setProperty("bloodbatHighlight", String.valueOf(bloodbatHighlight));
             p.setProperty("dropAnnouncer", String.valueOf(dropAnnouncer));
             p.setProperty("partyCommands", String.valueOf(partyCommands));
 

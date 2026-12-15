@@ -130,7 +130,7 @@ public class SafariHighlighter {
             }
             if (DianaConfig.sparklingCritterAlert && lowerName.contains("sparkling")) {
                 String cleanLabel = rawName.isEmpty() ? "Sparkling Critter" : rawName;
-                TARGETS.add(new Target(pos.add(0, entity.getBbHeight() + 0.65, 0), cleanLabel, 0xFFFF55FF, false));
+                TARGETS.add(new Target(pos.add(0, entity.getBbHeight() + 0.65, 0), cleanLabel, 0xFFFF55FF));
                 if (ALERTED_SPARKLING_IDS.add(entity.getId())) {
                     int dist = (int) Math.round(Math.sqrt(distSqr));
                     mc.player.playSound(SoundEvents.PLAYER_LEVELUP, 1.0f, 1.35f);
@@ -139,11 +139,11 @@ public class SafariHighlighter {
                 continue;
             }
             if (checkHideyho && (lowerName.contains("hideyho") || (entity instanceof RemotePlayer rp && mc.getConnection() != null && mc.getConnection().getPlayerInfo(rp.getUUID()) == null))) {
-                if (!isNearAny(pos, hideyhoSeen, 4.0)) { hideyhoSeen.add(pos); TARGETS.add(new Target(pos.add(0, entity.getBbHeight() + 0.5, 0), "Hideyho", 0xFFFF5555, false)); }
+                if (!isNearAny(pos, hideyhoSeen, 4.0)) { hideyhoSeen.add(pos); TARGETS.add(new Target(pos.add(0, entity.getBbHeight() + 0.5, 0), "Hideyho", 0xFFFF5555)); }
                 continue;
             }
             if (checkBloodbat && (lowerName.contains("bloodbat") || entity instanceof Bat)) {
-                if (!isNearAny(pos, batSeen, 4.0)) { batSeen.add(pos); TARGETS.add(new Target(pos.add(0, entity.getBbHeight() + 0.4, 0), "Bloodbat", 0xFFAA0000, false)); }
+                if (!isNearAny(pos, batSeen, 4.0)) { batSeen.add(pos); TARGETS.add(new Target(pos.add(0, entity.getBbHeight() + 0.4, 0), "Bloodbat", 0xFFAA0000)); }
                 continue;
             }
             boolean isFloor = lowerName.contains("hideonfloor") || lowerName.contains("hideonwall");
@@ -163,15 +163,15 @@ public class SafariHighlighter {
             }
             if (isFloor && checkFloor && !isNearAny(pos, floorSeen, 6.25)) {
                 floorSeen.add(pos);
-                TARGETS.add(new Target(pos.add(0, entity.getBbHeight() + 0.4, 0), (lowerName.contains("hideonwall") ? "Hideonwall" : "Hideonfloor"), 0xFF55FF55, false));
+                TARGETS.add(new Target(pos.add(0, entity.getBbHeight() + 0.4, 0), (lowerName.contains("hideonwall") ? "Hideonwall" : "Hideonfloor"), 0xFF55FF55));
             } else if (isDuplico && checkDuplico && !isNearAny(pos, duplicoSeen, 6.25)) {
                 duplicoSeen.add(pos);
-                TARGETS.add(new Target(pos.add(0, entity.getBbHeight() + 0.4, 0), "Duplico", 0xFFFFAA00, false));
+                TARGETS.add(new Target(pos.add(0, entity.getBbHeight() + 0.4, 0), "Duplico", 0xFFFFAA00));
             }
         }
         if (DianaConfig.sparklingCritterAlert && lastSparklePos != null && (System.currentTimeMillis() - lastSparkleTime) < 3000L) {
             if (!isNearAny(lastSparklePos, dropSeen, 4.0)) {
-                TARGETS.add(new Target(lastSparklePos.add(0, 0.8, 0), "Sparkling Critter", 0xFFFF55FF, false));
+                TARGETS.add(new Target(lastSparklePos.add(0, 0.8, 0), "Sparkling Critter", 0xFFFF55FF));
             }
         }
     }
