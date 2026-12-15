@@ -82,6 +82,7 @@ public class DianaConfig {
             pcUtility = Boolean.parseBoolean(p.getProperty("pcUtility", "true"));
 
             announceChimera = Boolean.parseBoolean(p.getProperty("announceChimera", "true"));
+            announceLooting7 = Boolean.parseBoolean(p.getProperty("announceLooting7", "true"));
             announceDaedalusStick = Boolean.parseBoolean(p.getProperty("announceDaedalusStick", "true"));
             announceMinosRelic = Boolean.parseBoolean(p.getProperty("announceMinosRelic", "true"));
             announceManticore = Boolean.parseBoolean(p.getProperty("announceManticore", "true"));

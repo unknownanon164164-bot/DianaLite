@@ -46,7 +46,7 @@ public class DianaLiteMod implements ClientModInitializer {
             }
         }
         long now = System.currentTimeMillis();
-        if (raw.equals(lastChatRaw) && now - lastChatTime < 1500L) return;
+        if (raw.equals(lastChatRaw) && now - lastChatTime < 120L) return;
         lastChatRaw = raw;
         lastChatTime = now;
         WaypointManager.onChatMessage(raw);
