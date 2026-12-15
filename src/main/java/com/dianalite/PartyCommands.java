@@ -112,6 +112,8 @@ public class PartyCommands {
         sum += (get("brain") + get("lsbrain")) * PriceTracker.get("brain");
         sum += get("dye") * PriceTracker.get("dye");
         sum += get("feather") * PriceTracker.get("feather");
+        sum += get("braided") * PriceTracker.get("braided");
+        sum += get("fragment") * PriceTracker.get("fragment");
         sum += get("claw") * PriceTracker.get("claw");
         sum += get("shelmet") * PriceTracker.get("shelmet");
         sum += get("plushie") * PriceTracker.get("plushie");
@@ -147,7 +149,8 @@ public class PartyCommands {
             inc("burrows");
             incSince("inq"); incSince("king"); incSince("manti"); incSince("sphinx");
         }
-        if (lower.contains("you dug out a")) {
+        if (lower.contains("you dug out a griffin feather")) { inc("feather"); saveStats(); }
+        else if (lower.contains("you dug out a")) {
             inc("mobs");
             if (lower.contains("inquisitor")) { inc("inq"); resetSince("inq"); incSince("chim"); incSince("chimls"); }
             else if (lower.contains("king minos")) { inc("king"); resetSince("king"); incSince("wool"); incSince("woolls"); }
@@ -157,6 +160,20 @@ public class PartyCommands {
             else if (lower.contains("champion")) { incSince("relic"); }
         }
 
+        if (clean.contains("[Sacks]") && clean.contains("+")) {
+            Matcher sm = Pattern.compile("\\+([0-9,]+)\\s+(Griffin Feather|Ancient Claw|Mythos Fragment|Braided Griffin Feather)", Pattern.CASE_INSENSITIVE).matcher(clean);
+            boolean hitSack = false;
+            while (sm.find()) {
+                int qty = Integer.parseInt(sm.group(1).replace(",", ""));
+                String item = sm.group(2).toLowerCase();
+                if (item.contains("braided")) add("braided", qty);
+                else if (item.contains("feather")) add("feather", qty);
+                else if (item.contains("claw")) add("claw", qty);
+                else if (item.contains("fragment")) add("fragment", qty);
+                hitSack = true;
+            }
+            if (hitSack) saveStats();
+        }
         boolean isDrop = clean.startsWith("RARE DROP!") || clean.startsWith("LOOT SHARE!");
         boolean isLs = clean.startsWith("LOOT SHARE!");
         if (lower.contains("you dug out a")) saveStats();
@@ -177,8 +194,10 @@ public class PartyCommands {
             else if (lower.contains("fated stinger") || lower.contains("fateful stinger")) { inc(isLs ? "lsstinger" : "stinger"); }
             else if (lower.contains("brain food")) { inc(isLs ? "lsbrain" : "brain"); }
             else if (lower.contains("mythological dye")) { inc("dye"); }
-            else if (lower.contains("griffin feather")) { inc("feather"); }
-            else if (lower.contains("ancient claw")) { inc("claw"); }
+            else if (lower.contains("braided griffin feather")) { inc("braided"); }
+            else if (lower.contains("mythos fragment")) { inc("fragment"); }
+            else if (lower.contains("griffin feather")) { Matcher qm = Pattern.compile("\\(x([0-9,]+)\\)", Pattern.CASE_INSENSITIVE).matcher(clean); add("feather", qm.find() ? Integer.parseInt(qm.group(1).replace(",", "")) : 1); }
+            else if (lower.contains("ancient claw")) { Matcher qm = Pattern.compile("\\(x([0-9,]+)\\)", Pattern.CASE_INSENSITIVE).matcher(clean); add("claw", qm.find() ? Integer.parseInt(qm.group(1).replace(",", "")) : 1); }
             else if (lower.contains("dwarf turtle shelmet")) { inc("shelmet"); }
             else if (lower.contains("crochet tiger plushie")) { inc("plushie"); }
             else if (lower.contains("antique remedies")) { inc("remedy"); }
@@ -311,6 +330,8 @@ public class PartyCommands {
             case "!stingerls", "!lsstinger" -> { if (DianaConfig.pcDrops) reply("LS Fated Stingers: " + get("lsstinger")); }
             case "!brain", "!brainfood", "!food" -> { if (DianaConfig.pcDrops) reply(dropStats("Brain Food", "brain", "lsbrain", sphinxKills, "Sphinxes", null)); }
             case "!brainfoodls", "!lsbrain", "!foodls" -> { if (DianaConfig.pcDrops) reply("LS Brain Food: " + get("lsbrain")); }
+            case "!frag", "!fragment", "!fragments", "!mythosfragment" -> { if (DianaConfig.pcDrops) reply("Mythos Fragments: " + get("fragment") + " (~" + PriceTracker.formatCoins(get("fragment") * PriceTracker.get("fragment")) + ")"); }
+            case "!braided", "!braidedfeather" -> { if (DianaConfig.pcDrops) reply("Braided Feathers: " + get("braided") + " (~" + PriceTracker.formatCoins(get("braided") * PriceTracker.get("braided")) + ")"); }
             case "!feather", "!feathers" -> { if (DianaConfig.pcDrops) reply("Griffin Feathers: " + get("feather") + " (~" + PriceTracker.formatCoins(get("feather") * PriceTracker.get("feather")) + ")"); }
             case "!claw", "!claws", "!ancientclaw", "!ancientclaws" -> { if (DianaConfig.pcDrops) reply("Ancient Claws: " + get("claw") + " (~" + PriceTracker.formatCoins(get("claw") * PriceTracker.get("claw")) + ")"); }
             case "!dye", "!dyes" -> { if (DianaConfig.pcDrops) reply("Mythological Dyes: " + get("dye")); }

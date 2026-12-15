@@ -14,6 +14,7 @@ import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionResult;
 import org.lwjgl.glfw.GLFW;
@@ -32,6 +33,14 @@ public class DianaLiteMod implements ClientModInitializer {
 
     private static void handleIncoming(Component message) {
         String raw = message.getString();
+        if (raw.contains("[Sacks]")) {
+            StringBuilder sb = new StringBuilder(raw);
+            for (Component sibling : message.toFlatList()) {
+                HoverEvent he = sibling.getStyle().getHoverEvent();
+                if (he instanceof HoverEvent.ShowText st) sb.append(" ").append(st.value().getString().replace("\n", " "));
+            }
+            raw = sb.toString();
+        }
         WaypointManager.onChatMessage(raw);
         LootshareTracker.onChatMessage(raw);
         SphinxSolver.onChatMessage(message, raw);
