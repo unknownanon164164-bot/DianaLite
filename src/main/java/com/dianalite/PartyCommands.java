@@ -345,8 +345,6 @@ public class PartyCommands {
             else if (lower.contains("fated stinger") || lower.contains("fateful stinger")) { inc(isLs ? "lsstinger" : "stinger"); }
             else if (lower.contains("brain food")) { inc(isLs ? "lsbrain" : "brain"); }
             else if (lower.contains("mythological dye")) { inc("dye"); }
-            else if (lower.contains("braided griffin feather")) { inc("braided"); }
-            else if (lower.contains("mythos fragment")) { inc("fragment"); }
             else if (lower.contains("dwarf turtle shelmet")) { inc("shelmet"); }
             else if (lower.contains("crochet tiger plushie")) { inc("plushie"); }
             else if (lower.contains("antique remedies")) { inc("remedy"); }
