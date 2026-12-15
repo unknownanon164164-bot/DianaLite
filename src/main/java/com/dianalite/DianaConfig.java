@@ -26,6 +26,7 @@ public class DianaConfig {
     public static boolean pcUtility = true;
 
     public static boolean announceChimera = true;
+    public static boolean announceLooting7 = true;
     public static boolean announceDaedalusStick = true;
     public static boolean announceMinosRelic = true;
     public static boolean announceManticore = true;
@@ -117,6 +118,7 @@ public class DianaConfig {
             p.setProperty("pcUtility", String.valueOf(pcUtility));
 
             p.setProperty("announceChimera", String.valueOf(announceChimera));
+        p.setProperty("announceLooting7", String.valueOf(announceLooting7));
             p.setProperty("announceDaedalusStick", String.valueOf(announceDaedalusStick));
             p.setProperty("announceMinosRelic", String.valueOf(announceMinosRelic));
             p.setProperty("announceManticore", String.valueOf(announceManticore));

@@ -19,6 +19,7 @@ public class RareDropAnnouncer {
         String matchedDrop = null;
 
         if (lower.contains("chimera") && DianaConfig.announceChimera) matchedDrop = "Chimera";
+        else if ((lower.contains("looting vii") || lower.contains("looting 7")) && DianaConfig.announceLooting7) matchedDrop = "Enchanted Book (Looting VII)";
         else if (lower.contains("daedalus stick") && DianaConfig.announceDaedalusStick) matchedDrop = "Daedalus Stick";
         else if (lower.contains("minos relic") && DianaConfig.announceMinosRelic) matchedDrop = "Minos Relic";
         else if (lower.contains("manti-core") && DianaConfig.announceManticore) matchedDrop = "Manti-core";

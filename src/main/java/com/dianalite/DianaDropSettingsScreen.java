@@ -36,6 +36,7 @@ public class DianaDropSettingsScreen extends Screen {
 
         // Left Column (High-Tier / Mythic Drops)
         addToggle(leftX, startY, colW, h, "Chimera", () -> DianaConfig.announceChimera, v -> DianaConfig.announceChimera = v);
+        addToggle("Looting VII", () -> DianaConfig.announceLooting7, v -> DianaConfig.announceLooting7 = v);
         addToggle(leftX, startY + gap, colW, h, "Daedalus Stick", () -> DianaConfig.announceDaedalusStick, v -> DianaConfig.announceDaedalusStick = v);
         addToggle(leftX, startY + gap * 2, colW, h, "Minos Relic", () -> DianaConfig.announceMinosRelic, v -> DianaConfig.announceMinosRelic = v);
         addToggle(leftX, startY + gap * 3, colW, h, "Manti-core", () -> DianaConfig.announceManticore, v -> DianaConfig.announceManticore = v);

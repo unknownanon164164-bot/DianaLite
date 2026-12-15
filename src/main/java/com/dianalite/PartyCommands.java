@@ -55,13 +55,14 @@ public class PartyCommands {
             incSince("inq");
             incSince("king");
             incSince("manti");
+         incSince("sphinx");
         }
         if (lower.contains("you dug out a")) {
             inc("mobs");
             if (lower.contains("inquisitor")) { inc("inq"); resetSince("inq"); incSince("chim"); incSince("chimls"); }
             else if (lower.contains("king minos")) { inc("king"); resetSince("king"); incSince("wool"); incSince("woolls"); }
             else if (lower.contains("manticore")) { inc("manti"); resetSince("manti"); incSince("core"); incSince("corels"); }
-            else if (lower.contains("sphinx")) { inc("sphinx"); }
+            else if (lower.contains("sphinx")) { inc("sphinx"); resetSince("sphinx"); incSince("looting"); incSince("lootingls"); }
             else if (lower.contains("minotaur")) { incSince("stick"); }
             else if (lower.contains("champion")) { incSince("relic"); }
         }
@@ -83,7 +84,7 @@ public class PartyCommands {
             else if (lower.contains("shimmering wool")) { if (isLs) { inc("lsshimmering"); resetSince("woolls"); } else { inc("wool"); resetSince("wool"); } }
             else if (lower.contains("fated stinger") || lower.contains("fateful stinger")) { inc(isLs ? "lsstinger" : "stinger"); }
             else if (lower.contains("brain food")) { inc(isLs ? "lsbrain" : "brain"); }
-            else if (lower.contains("looting v")) { inc(isLs ? "lsbook" : "book"); }
+            else if (lower.contains("looting vii") || lower.contains("looting 7") || lower.contains("looting v")) { if (isLs) { inc("lsbook"); resetSince("lootingls"); } else { inc("book"); resetSince("looting"); } }
             else if (lower.contains("mythological dye")) { inc("dye"); }
             else if (lower.contains("griffin feather")) { inc("feather"); }
             else if (lower.contains("ancient claw")) { inc("claw"); }
@@ -138,7 +139,7 @@ public class PartyCommands {
             case "!carrot" -> { if (DianaConfig.pcUtility) reply("Give me a carrot!"); }
             case "!time" -> { if (DianaConfig.pcUtility) reply("Time: " + LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm:ss"))); }
             case "!tps" -> { if (DianaConfig.pcUtility) reply(String.format("TPS: %.1f", estimatedTps)); }
-            case "!help" -> { if (DianaConfig.pcUtility) reply("Party Cmds: !w, !allinv, !transfer, !promote, !demote, !time, !tps, !playtime, !stats, !since <type>, !chim, !stick, !relic, !inq, !king, !manti, !core, !wool"); }
+            case "!help" -> { if (DianaConfig.pcUtility) reply("Party Cmds: !w, !allinv, !transfer, !promote, !demote, !time, !tps, !playtime, !stats, !since <type>, !chim, !stick, !relic, !inq, !king, !manti, !sphinx, !core, !wool, !looting"); }
 
             case "!playtime" -> {
                 if (DianaConfig.pcStats) {
@@ -170,11 +171,14 @@ public class PartyCommands {
                     case "inq", "inquisitor" -> reply("Burrows since Inquisitor: " + getSince("inq"));
                     case "king" -> reply("Burrows since King Minos: " + getSince("king"));
                     case "manti", "manticore" -> reply("Burrows since Manticore: " + getSince("manti"));
+                    case "sphinx" -> reply("Burrows since Sphinx: " + getSince("sphinx"));
                     case "core" -> reply("Manticores since Manti-core: " + getSince("core"));
                     case "corels", "lscore" -> reply("Manticores since LS Manti-core: " + getSince("corels"));
                     case "wool" -> reply("King Minos since Shimmering Wool: " + getSince("wool"));
                     case "woolls", "lsshimmering" -> reply("King Minos since LS Shimmering Wool: " + getSince("woolls"));
-                    default -> reply("Usage: !since <chim|chimls|relic|stick|inq|king|manti|core|corels|wool|woolls>");
+                    case "looting", "looting7", "book" -> reply("Sphinxes since Looting VII: " + getSince("looting"));
+                    case "lootingls", "lslooting", "bookls" -> reply("Sphinxes since LS Looting VII: " + getSince("lootingls"));
+                    default -> reply("Usage: !since <chim|chimls|relic|stick|inq|king|manti|sphinx|core|corels|wool|woolls|looting|lootingls>");
                 }
             }
 
@@ -184,7 +188,8 @@ public class PartyCommands {
             case "!kingls", "!kingsls" -> { if (DianaConfig.pcMobs) reply("LS King Minos: " + get("kingls")); }
             case "!manti", "!manticore", "!mantis" -> { if (DianaConfig.pcMobs) reply("Manticores: " + get("manti") + " (LS: " + get("mantils") + ")"); }
             case "!mantils", "!manticorels", "!lsmanticore" -> { if (DianaConfig.pcMobs) reply("LS Manticores: " + get("mantils")); }
-            case "!sphinx", "!sphinxs" -> { if (DianaConfig.pcMobs) reply("Sphinxes: " + get("sphinx")); }
+            case "!sphinx", "!sphinxs" -> { if (DianaConfig.pcMobs) reply("Sphinxes: " + get("sphinx") + " (LS: " + get("sphinxls") + ")"); }
+            case "!sphinxls", "!lssphinx", "!sphinxsls" -> { if (DianaConfig.pcMobs) reply("LS Sphinxes: " + get("sphinxls")); }
 
             case "!chim", "!chimera", "!chims" -> { if (DianaConfig.pcDrops) reply("Chimeras: " + get("chim")); }
             case "!chimls", "!lschim", "!chimerals" -> { if (DianaConfig.pcDrops) reply("LS Chimeras: " + get("lschim")); }
@@ -199,8 +204,8 @@ public class PartyCommands {
             case "!woolls", "!lsshimmering" -> { if (DianaConfig.pcDrops) reply("LS Shimmering Wool: " + get("lsshimmering")); }
             case "!brain", "!brainfood", "!food" -> { if (DianaConfig.pcDrops) reply("Brain Food: " + get("brain")); }
             case "!brainfoodls", "!lsbrain", "!foodls" -> { if (DianaConfig.pcDrops) reply("LS Brain Food: " + get("lsbrain")); }
-            case "!book", "!books", "!looting" -> { if (DianaConfig.pcDrops) reply("Looting V: " + get("book")); }
-            case "!bookls", "!lsbook", "!lootingls" -> { if (DianaConfig.pcDrops) reply("LS Looting V: " + get("lsbook")); }
+            case "!book", "!books", "!looting", "!looting7", "!lootingvii" -> { if (DianaConfig.pcDrops) reply("Looting VII: " + get("book")); }
+            case "!bookls", "!lsbook", "!lootingls", "!looting7ls", "!lslooting", "!lslooting7" -> { if (DianaConfig.pcDrops) reply("LS Looting VII: " + get("lsbook")); }
             case "!dye", "!dyes" -> { if (DianaConfig.pcDrops) reply("Mythological Dyes: " + get("dye")); }
             case "!shelmet", "!dwarf", "!turtle" -> { if (DianaConfig.pcDrops) reply("Dwarf Turtle Shelmets: " + get("shelmet")); }
             case "!plushie", "!tiger" -> { if (DianaConfig.pcDrops) reply("Crochet Tiger Plushies: " + get("plushie")); }
