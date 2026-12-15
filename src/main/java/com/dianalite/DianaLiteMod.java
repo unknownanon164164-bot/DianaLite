@@ -25,6 +25,8 @@ public class DianaLiteMod implements ClientModInitializer {
     public static KeyMapping lootshareKey;
     public static KeyMapping openMenuKey;
     private static boolean openSettingsNextTick = false;
+    private static String lastChatRaw = "";
+    private static long lastChatTime = 0L;
 
     public static void chatMsg(String text) {
         Minecraft mc = Minecraft.getInstance();
@@ -43,6 +45,10 @@ public class DianaLiteMod implements ClientModInitializer {
                 }
             }
         }
+        long now = System.currentTimeMillis();
+        if (raw.equals(lastChatRaw) && now - lastChatTime < 1500L) return;
+        lastChatRaw = raw;
+        lastChatTime = now;
         WaypointManager.onChatMessage(raw);
         LootshareTracker.onChatMessage(raw);
         SphinxSolver.onChatMessage(message, raw);

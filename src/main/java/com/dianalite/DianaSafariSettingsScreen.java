@@ -28,9 +28,9 @@ public class DianaSafariSettingsScreen extends Screen {
     protected void init() {
         int cx = this.width / 2;
         int w = 220;
-        int h = 18;
-        int gap = 22;
-        int y = 36;
+        int h = 16;
+        int gap = 18;
+        int y = 26;
 
         addToggle(cx - w / 2, y, w, h, "Hideonfloor Highlight", () -> DianaConfig.hideonfloorHighlight, v -> DianaConfig.hideonfloorHighlight = v);
         y += gap;
@@ -39,7 +39,12 @@ public class DianaSafariSettingsScreen extends Screen {
         addToggle(cx - w / 2, y, w, h, "Sparkling Critter Alert", () -> DianaConfig.sparklingCritterAlert, v -> DianaConfig.sparklingCritterAlert = v);
         y += gap;
         addToggle(cx - w / 2, y, w, h, "Safari Floor Drop Highlight", () -> DianaConfig.safariDropHighlight, v -> DianaConfig.safariDropHighlight = v);
-        y += gap + 10;
+        addToggle(cx - w / 2, y, w, h, "Hideonwall Highlight", () -> DianaConfig.hideonwallHighlight, v -> DianaConfig.hideonwallHighlight = v);
+        y += gap;
+        addToggle(cx - w / 2, y, w, h, "Hideyho Finder", () -> DianaConfig.hideyhoFinder, v -> DianaConfig.hideyhoFinder = v);
+        y += gap;
+        addToggle(cx - w / 2, y, w, h, "Bloodbat Highlight", () -> DianaConfig.bloodbatHighlight, v -> DianaConfig.bloodbatHighlight = v);
+        y += gap + 6;
 
         addRenderableWidget(Button.builder(Component.literal("Back"), btn -> {
             if (this.minecraft != null) this.minecraft.gui.setScreen(this.parent);

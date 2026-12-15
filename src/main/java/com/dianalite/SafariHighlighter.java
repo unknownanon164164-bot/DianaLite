@@ -4,6 +4,8 @@ import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.client.player.RemotePlayer;
+import net.minecraft.world.entity.ambient.Bat;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
@@ -98,9 +100,15 @@ public class SafariHighlighter {
         if (ALERTED_SPARKLING_IDS.size() > 64) ALERTED_SPARKLING_IDS.clear();
 
         boolean checkFloor = DianaConfig.hideonfloorHighlight;
+        boolean checkWall = DianaConfig.hideonwallHighlight;
+        boolean checkHideyho = DianaConfig.hideyhoFinder;
+        boolean checkBloodbat = DianaConfig.bloodbatHighlight;
         boolean checkDuplico = DianaConfig.duplicoFinder;
         boolean checkDrops = DianaConfig.safariDropHighlight;
-        List<Vec3> floorSeen = checkFloor ? new ArrayList<>() : null;
+        List<Vec3> floorSeen = new ArrayList<>();
+        List<Vec3> wallSeen = new ArrayList<>();
+        List<Vec3> hideyhoSeen = new ArrayList<>();
+        List<Vec3> batSeen = new ArrayList<>();
         List<Vec3> duplicoSeen = checkDuplico ? new ArrayList<>() : null;
         List<Vec3> dropSeen = new ArrayList<>();
 
@@ -130,12 +138,20 @@ public class SafariHighlighter {
                 }
                 continue;
             }
-            boolean isFloor = lowerName.contains("hideonfloor");
+            if (checkHideyho && (lowerName.contains("hideyho") || (entity instanceof RemotePlayer rp && mc.getConnection() != null && mc.getConnection().getPlayerInfo(rp.getUUID()) == null))) {
+                if (!isNearAny(pos, hideyhoSeen, 4.0)) { hideyhoSeen.add(pos); TARGETS.add(new Target(pos.add(0, entity.getBbHeight() + 0.5, 0), "Hideyho", 0xFFFF5555, false)); }
+                continue;
+            }
+            if (checkBloodbat && (lowerName.contains("bloodbat") || entity instanceof Bat)) {
+                if (!isNearAny(pos, batSeen, 4.0)) { batSeen.add(pos); TARGETS.add(new Target(pos.add(0, entity.getBbHeight() + 0.4, 0), "Bloodbat", 0xFFAA0000, false)); }
+                continue;
+            }
+            boolean isFloor = lowerName.contains("hideonfloor") || lowerName.contains("hideonwall");
             boolean isDuplico = lowerName.contains("duplico");
             if (!isFloor && !isDuplico) {
                 if (entity instanceof Shulker shulker && !shulker.isInvisible()) {
                     DyeColor color = shulker.getColor();
-                    if (color == DyeColor.GREEN || color == DyeColor.LIME) isFloor = true;
+                    if (color == DyeColor.GREEN || color == DyeColor.LIME || color == DyeColor.BROWN || color == DyeColor.GRAY || color == DyeColor.LIGHT_GRAY) isFloor = true;
                     else if (color != DyeColor.YELLOW && color != DyeColor.PURPLE) isDuplico = true;
                 } else if (entity instanceof Display.BlockDisplay blockDisplay) {
                     BlockState state = blockDisplay.getBlockState();
@@ -147,7 +163,7 @@ public class SafariHighlighter {
             }
             if (isFloor && checkFloor && !isNearAny(pos, floorSeen, 6.25)) {
                 floorSeen.add(pos);
-                TARGETS.add(new Target(pos.add(0, entity.getBbHeight() + 0.4, 0), "Hideonfloor", 0xFF55FF55, false));
+                TARGETS.add(new Target(pos.add(0, entity.getBbHeight() + 0.4, 0), (lowerName.contains("hideonwall") ? "Hideonwall" : "Hideonfloor"), 0xFF55FF55, false));
             } else if (isDuplico && checkDuplico && !isNearAny(pos, duplicoSeen, 6.25)) {
                 duplicoSeen.add(pos);
                 TARGETS.add(new Target(pos.add(0, entity.getBbHeight() + 0.4, 0), "Duplico", 0xFFFFAA00, false));
