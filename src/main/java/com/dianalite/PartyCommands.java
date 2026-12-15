@@ -23,6 +23,7 @@ public class PartyCommands {
     private static long lastBurrowFeatherTime = 0L;
     private static final Path STATS_PATH = Paths.get("config", "dianalite_stats.properties");
     private static double highestMf = 0.0;
+    private static final java.util.Map<String, Double> DROP_MF = new java.util.LinkedHashMap<>();
     private static long lastCommandTime = 0L;
 
     private static long lastTpsSampleTime = 0L;
@@ -45,9 +46,11 @@ public class PartyCommands {
             try (InputStream in = Files.newInputStream(STATS_PATH)) { p.load(in); }
             COUNTS.clear();
             SINCE.clear();
+            DROP_MF.clear();
             for (String k : p.stringPropertyNames()) {
                 if (k.startsWith("c.")) COUNTS.put(k.substring(2), Integer.parseInt(p.getProperty(k, "0")));
                 else if (k.startsWith("s.")) SINCE.put(k.substring(2), Integer.parseInt(p.getProperty(k, "0")));
+                else if (k.startsWith("mf.")) DROP_MF.put(k.substring(3), Double.parseDouble(p.getProperty(k, "0.0")));
             }
             savedElapsedMs = Long.parseLong(p.getProperty("elapsedMs", "0"));
             highestMf = Double.parseDouble(p.getProperty("highestMf", "0.0"));
@@ -61,6 +64,7 @@ public class PartyCommands {
             Properties p = new Properties();
             for (var e : COUNTS.entrySet()) p.setProperty("c." + e.getKey(), String.valueOf(e.getValue()));
             for (var e : SINCE.entrySet()) p.setProperty("s." + e.getKey(), String.valueOf(e.getValue()));
+            for (var e : DROP_MF.entrySet()) p.setProperty("mf." + e.getKey(), String.valueOf(e.getValue()));
             long totalMs = savedElapsedMs + (System.currentTimeMillis() - sessionStart);
             p.setProperty("elapsedMs", String.valueOf(Math.max(0L, totalMs)));
             p.setProperty("highestMf", String.valueOf(highestMf));
@@ -72,6 +76,7 @@ public class PartyCommands {
     public static void resetSession() {
         COUNTS.clear();
         SINCE.clear();
+        DROP_MF.clear();
         sessionStart = System.currentTimeMillis();
         savedElapsedMs = 0L;
         highestMf = 0.0;
@@ -329,22 +334,23 @@ public class PartyCommands {
         boolean isLs = clean.startsWith("LOOT SHARE!");
         if (lower.contains("you dug out a")) saveStats();
         if (isDrop) {
+            double dropMfVal = 0.0;
             Matcher mf = MF_PATTERN.matcher(clean);
             if (mf.find()) {
                 try {
-                    double val = Double.parseDouble(mf.group(1).replace(",", ""));
-                    if (val > highestMf) highestMf = val;
+                    dropMfVal = Double.parseDouble(mf.group(1).replace(",", ""));
+                    if (dropMfVal > highestMf) highestMf = dropMfVal;
                 } catch (Exception ignored) {}
             }
-            if (lower.contains("chimera")) { if (isLs) { inc("lschim"); resetSince("chimls"); } else { inc("chim"); resetSince("chim"); } }
-            else if (lower.contains("looting vii") || lower.contains("looting 7") || lower.contains("looting v")) { if (isLs) { inc("lsbook"); resetSince("lootingls"); } else { inc("book"); resetSince("looting"); } }
+            if (lower.contains("chimera")) { if (dropMfVal > DROP_MF.getOrDefault("Chimera", 0.0)) DROP_MF.put("Chimera", dropMfVal); if (isLs) { inc("lschim"); resetSince("chimls"); } else { inc("chim"); resetSince("chim"); } }
+            else if (lower.contains("looting vii") || lower.contains("looting 7") || lower.contains("looting v")) { if (dropMfVal > DROP_MF.getOrDefault("Looting VII", 0.0)) DROP_MF.put("Looting VII", dropMfVal); if (isLs) { inc("lsbook"); resetSince("lootingls"); } else { inc("book"); resetSince("looting"); } }
             else if (lower.contains("daedalus stick")) { inc("stick"); resetSince("stick"); }
-            else if (lower.contains("minos relic")) { inc("relic"); resetSince("relic"); }
-            else if (lower.contains("manti-core")) { if (isLs) { inc("lscore"); resetSince("corels"); } else { inc("core"); resetSince("core"); } }
-            else if (lower.contains("shimmering wool")) { if (isLs) { inc("lsshimmering"); resetSince("woolls"); } else { inc("wool"); resetSince("wool"); } }
-            else if (lower.contains("fated stinger") || lower.contains("fateful stinger")) { inc(isLs ? "lsstinger" : "stinger"); }
+            else if (lower.contains("minos relic")) { if (dropMfVal > DROP_MF.getOrDefault("Relic", 0.0)) DROP_MF.put("Relic", dropMfVal); inc("relic"); resetSince("relic"); }
+            else if (lower.contains("manti-core")) { if (dropMfVal > DROP_MF.getOrDefault("Manti-core", 0.0)) DROP_MF.put("Manti-core", dropMfVal); if (isLs) { inc("lscore"); resetSince("corels"); } else { inc("core"); resetSince("core"); } }
+            else if (lower.contains("shimmering wool")) { if (dropMfVal > DROP_MF.getOrDefault("Wool", 0.0)) DROP_MF.put("Wool", dropMfVal); if (isLs) { inc("lsshimmering"); resetSince("woolls"); } else { inc("wool"); resetSince("wool"); } }
+            else if (lower.contains("fated stinger") || lower.contains("fateful stinger")) { if (dropMfVal > DROP_MF.getOrDefault("Stinger", 0.0)) DROP_MF.put("Stinger", dropMfVal); inc(isLs ? "lsstinger" : "stinger"); }
             else if (lower.contains("brain food")) { inc(isLs ? "lsbrain" : "brain"); }
-            else if (lower.contains("mythological dye")) { inc("dye"); }
+            else if (lower.contains("mythological dye")) { if (dropMfVal > DROP_MF.getOrDefault("Dye", 0.0)) DROP_MF.put("Dye", dropMfVal); inc("dye"); }
             else if (lower.contains("dwarf turtle shelmet")) { inc("shelmet"); }
             else if (lower.contains("crochet tiger plushie")) { inc("plushie"); }
             else if (lower.contains("antique remedies")) { inc("remedy"); }
@@ -420,8 +426,20 @@ public class PartyCommands {
             case "!mf", "!magicfind" -> {
                 if (DianaConfig.pcStats) {
                     String liveMf = readTabMagicFind(mc);
-                    if (liveMf != null) reply("Magic Find: " + liveMf + " (Peak Drop: +" + highestMf + "%)");
-                    else reply("Highest Drop MF: +" + highestMf + "%");
+                    StringBuilder sb = new StringBuilder(liveMf != null ? "Magic Find: " + liveMf : "Magic Find");
+                    if (DROP_MF.isEmpty()) {
+                        sb.append(" | Elusive Drops: None yet");
+                    } else {
+                        String[] order = {"Chimera", "Looting VII", "Manti-core", "Wool", "Stinger", "Relic", "Dye"};
+                        for (String k : order) {
+                            Double v = DROP_MF.get(k);
+                            if (v != null && v > 0) {
+                                String fmt = (v == Math.floor(v)) ? String.valueOf(v.intValue()) : String.valueOf(v);
+                                sb.append(" | ").append(k).append(": +").append(fmt).append("%");
+                            }
+                        }
+                    }
+                    reply(sb.toString());
                 }
             }
             case "!burrow", "!burrows" -> { if (DianaConfig.pcStats) reply("Burrows: " + get("burrows") + " (" + (int) (get("burrows") / hrs) + "/hr)"); }
