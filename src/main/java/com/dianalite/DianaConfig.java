@@ -10,6 +10,7 @@ public class DianaConfig {
     public static boolean rareMobWaypoints = true;
     public static boolean lootshareMessage = true;
     public static boolean lootshareOverlay = true;
+    public static boolean profitOverlay = true;
     public static boolean sphinxSolver = true;
     public static boolean hideonfloorHighlight = true;
     public static boolean duplicoFinder = true;
@@ -58,6 +59,7 @@ public class DianaConfig {
             rareMobWaypoints = Boolean.parseBoolean(p.getProperty("rareMobWaypoints", "true"));
             lootshareMessage = Boolean.parseBoolean(p.getProperty("lootshareMessage", "true"));
             lootshareOverlay = Boolean.parseBoolean(p.getProperty("lootshareOverlay", "true"));
+            profitOverlay = Boolean.parseBoolean(p.getProperty("profitOverlay", "true"));
             sphinxSolver = Boolean.parseBoolean(p.getProperty("sphinxSolver", "true"));
             hideonfloorHighlight = Boolean.parseBoolean(p.getProperty("hideonfloorHighlight", "true"));
             duplicoFinder = Boolean.parseBoolean(p.getProperty("duplicoFinder", "true"));
@@ -102,6 +104,7 @@ public class DianaConfig {
             p.setProperty("rareMobWaypoints", String.valueOf(rareMobWaypoints));
             p.setProperty("lootshareMessage", String.valueOf(lootshareMessage));
             p.setProperty("lootshareOverlay", String.valueOf(lootshareOverlay));
+            p.setProperty("profitOverlay", String.valueOf(profitOverlay));
             p.setProperty("sphinxSolver", String.valueOf(sphinxSolver));
             p.setProperty("hideonfloorHighlight", String.valueOf(hideonfloorHighlight));
             p.setProperty("duplicoFinder", String.valueOf(duplicoFinder));

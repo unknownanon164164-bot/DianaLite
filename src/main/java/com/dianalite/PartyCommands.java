@@ -218,6 +218,19 @@ public class PartyCommands {
         return sum;
     }
 
+    public static void renderHud(net.minecraft.client.gui.GuiGraphicsExtractor graphics, net.minecraft.client.DeltaTracker deltaTracker) {
+        if (!DianaConfig.profitOverlay) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null) return;
+        long totalMs = savedElapsedMs + (System.currentTimeMillis() - sessionStart);
+        double hrs = Math.max(1.0 / 60.0, totalMs / 3_600_000.0);
+        double totalCoins = get("coins") + calcDropCoins();
+        double coinsPerHr = totalCoins / hrs;
+        int x = DianaConfig.hudX;
+        int y = DianaConfig.hudY + (LootshareTracker.isOverlayVisible() ? 48 : 0);
+        graphics.text(mc.font, "§6Profit: §e" + PriceTracker.formatCoins(totalCoins) + " §7(§a" + PriceTracker.formatCoins(coinsPerHr) + "/hr§7)", x, y, 0xFFFFFFFF, true);
+    }
+
     public static void tick(Minecraft mc) {
         if (mc.level == null) return;
         ticksSinceSample++;

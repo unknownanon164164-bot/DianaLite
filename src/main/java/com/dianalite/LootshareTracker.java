@@ -211,6 +211,8 @@ public class LootshareTracker {
         if (sawMobEntity && !foundAlive) clearOverlay();
     }
 
+    public static boolean isOverlayVisible() { return DianaConfig.lootshareOverlay && activeMob != null; }
+
     public static void renderHud(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
         if (!DianaConfig.lootshareOverlay || activeMob == null) return;
         Minecraft mc = Minecraft.getInstance();
