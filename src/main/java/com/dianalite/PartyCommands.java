@@ -228,7 +228,50 @@ public class PartyCommands {
         double coinsPerHr = totalCoins / hrs;
         int x = DianaConfig.hudX;
         int y = DianaConfig.hudY + (LootshareTracker.isOverlayVisible() ? 48 : 0);
-        graphics.text(mc.font, "§6Profit: §e" + PriceTracker.formatCoins(totalCoins) + " §7(§a" + PriceTracker.formatCoins(coinsPerHr) + "/hr§7)", x, y, 0xFFFFFFFF, true);
+        graphics.text(mc.font, "§6§lProfit: §e" + PriceTracker.formatCoins(totalCoins) + " §7(§a" + PriceTracker.formatCoins(coinsPerHr) + "/hr§7)", x, y, 0xFFFFFFFF, true);
+        y += 11;
+
+        java.util.List<java.util.Map.Entry<String, Double>> entries = new java.util.ArrayList<>();
+        double dug = get("coins");
+        if (dug > 0) entries.add(java.util.Map.entry("§7Dug Coins: §e" + PriceTracker.formatCoins(dug), dug));
+        Object[][] items = {
+            {"Chims", get("chim") + get("lschim"), PriceTracker.get("chim")},
+            {"Looting VII", get("book") + get("lsbook"), PriceTracker.get("book")},
+            {"Dyes", get("dye"), PriceTracker.get("dye")},
+            {"Braided", get("braided"), PriceTracker.get("braided")},
+            {"Cores", get("core") + get("lscore"), PriceTracker.get("core")},
+            {"Wool", get("wool") + get("lsshimmering"), PriceTracker.get("wool")},
+            {"Relics", get("relic"), PriceTracker.get("relic")},
+            {"Stingers", get("stinger") + get("lsstinger"), PriceTracker.get("stinger")},
+            {"Brain Food", get("brain") + get("lsbrain"), PriceTracker.get("brain")},
+            {"Sticks", get("stick"), PriceTracker.get("stick")},
+            {"Crowns", get("crown"), PriceTracker.get("crown")},
+            {"Myth", get("myth"), PriceTracker.get("myth")},
+            {"Feathers", get("feather"), PriceTracker.get("feather")},
+            {"Shelmets", get("shelmet"), PriceTracker.get("shelmet")},
+            {"Souvenirs", get("souvenir"), PriceTracker.get("souvenir")},
+            {"Urns", get("urn"), PriceTracker.get("urn")},
+            {"Plushies", get("plushie"), PriceTracker.get("plushie")},
+            {"Remedies", get("remedy"), PriceTracker.get("remedy")},
+            {"Hilts", get("hilt"), PriceTracker.get("hilt")},
+            {"Frags", get("fragment"), PriceTracker.get("fragment")},
+            {"E-Gold Blocks", get("egoldblock"), PriceTracker.get("egoldblock")},
+            {"E-Gold", get("egold"), PriceTracker.get("egold")},
+            {"E-Claws", get("eclaw"), PriceTracker.get("eclaw")},
+            {"Claws", get("claw"), PriceTracker.get("claw")}
+        };
+        for (Object[] it : items) {
+            int cnt = (int) it[1];
+            double val = cnt * (double) it[2];
+            if (cnt > 0 && val > 0) {
+                entries.add(java.util.Map.entry("§7" + it[0] + ": §e" + PriceTracker.formatCoins(val) + " §8(" + cnt + ")", val));
+            }
+        }
+        entries.sort((a, b) -> Double.compare(b.getValue(), a.getValue()));
+        for (var e : entries) {
+            graphics.text(mc.font, e.getKey(), x, y, 0xFFFFFFFF, true);
+            y += 10;
+        }
     }
 
     public static void tick(Minecraft mc) {
@@ -267,21 +310,7 @@ public class PartyCommands {
         }
 
         if (clean.startsWith("[Sacks]") && clean.contains("+")) {
-            Matcher sm = Pattern.compile("\\+([0-9,]+)\\s+(Griffin Feather|Ancient Claw|Mythos Fragment|Braided Griffin Feather)", Pattern.CASE_INSENSITIVE).matcher(clean);
-            boolean hitSack = false;
-            while (sm.find()) {
-                int qty = Integer.parseInt(sm.group(1).replace(",", ""));
-                String item = sm.group(2).toLowerCase();
-                if (item.contains("braided")) add("braided", qty);
-                else if (item.contains("feather")) { if (qty == 1 && System.currentTimeMillis() - lastBurrowFeatherTime < 2500L) continue; add("feather", qty); }
-                else if (item.contains("claw")) add("claw", qty);
-                else if (item.contains("fragment")) add("fragment", qty);
-                hitSack = true;
-            }
-            if (hitSack) saveStats();
-        }
-        if (clean.startsWith("[Sacks]") && clean.contains("+")) {
-            Matcher sm = Pattern.compile("\\+([0-9,]+)\\s+(Enchanted Ancient Claw|Ancient Claw|Enchanted Gold Block|Enchanted Gold)", Pattern.CASE_INSENSITIVE).matcher(clean);
+            Matcher sm = Pattern.compile("\\+([0-9,]+)\\s+(Enchanted Ancient Claw|Ancient Claw|Enchanted Gold Block|Enchanted Gold|Mythos Fragment|Braided Griffin Feather)", Pattern.CASE_INSENSITIVE).matcher(clean);
             boolean hitSack = false;
             while (sm.find()) {
                 int qty = Integer.parseInt(sm.group(1).replace(",", ""));
@@ -289,7 +318,9 @@ public class PartyCommands {
                 if (it.contains("gold block")) add("egoldblock", qty);
                 else if (it.contains("enchanted gold")) add("egold", qty);
                 else if (it.contains("enchanted")) add("eclaw", qty);
-                else add("claw", qty);
+                else if (it.contains("claw")) add("claw", qty);
+                else if (it.contains("braided")) add("braided", qty);
+                else if (it.contains("fragment")) add("fragment", qty);
                 hitSack = true;
             }
             if (hitSack) saveStats();
@@ -316,8 +347,6 @@ public class PartyCommands {
             else if (lower.contains("mythological dye")) { inc("dye"); }
             else if (lower.contains("braided griffin feather")) { inc("braided"); }
             else if (lower.contains("mythos fragment")) { inc("fragment"); }
-            else if (lower.contains("griffin feather")) { Matcher qm = Pattern.compile("\\(x([0-9,]+)\\)", Pattern.CASE_INSENSITIVE).matcher(clean); add("feather", qm.find() ? Integer.parseInt(qm.group(1).replace(",", "")) : 1); }
-            else if (lower.contains("ancient claw")) { Matcher qm = Pattern.compile("\\(x([0-9,]+)\\)", Pattern.CASE_INSENSITIVE).matcher(clean); add("claw", qm.find() ? Integer.parseInt(qm.group(1).replace(",", "")) : 1); }
             else if (lower.contains("dwarf turtle shelmet")) { inc("shelmet"); }
             else if (lower.contains("crochet tiger plushie")) { inc("plushie"); }
             else if (lower.contains("antique remedies")) { inc("remedy"); }
