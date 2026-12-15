@@ -2,6 +2,8 @@ package com.dianalite;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.PlayerInfo;
+import java.io.*;
+import java.nio.file.*;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
@@ -16,6 +18,9 @@ public class PartyCommands {
     private static final Map<String, Integer> SINCE = new HashMap<>();
     private static final Set<String> BLOCKED = new HashSet<>();
     private static long sessionStart = System.currentTimeMillis();
+    private static long savedElapsedMs = 0L;
+    private static long lastSaveTime = 0L;
+    private static final Path STATS_PATH = Paths.get("config", "dianalite_stats.properties");
     private static double highestMf = 0.0;
     private static long lastCommandTime = 0L;
 
@@ -31,11 +36,45 @@ public class PartyCommands {
     private static void resetSince(String key) { SINCE.put(key, 0); }
     private static int getSince(String key) { return SINCE.getOrDefault(key, 0); }
 
+
+    public static void loadStats() {
+        try {
+            if (!Files.exists(STATS_PATH)) return;
+            Properties p = new Properties();
+            try (InputStream in = Files.newInputStream(STATS_PATH)) { p.load(in); }
+            COUNTS.clear();
+            SINCE.clear();
+            for (String k : p.stringPropertyNames()) {
+                if (k.startsWith("c.")) COUNTS.put(k.substring(2), Integer.parseInt(p.getProperty(k, "0")));
+                else if (k.startsWith("s.")) SINCE.put(k.substring(2), Integer.parseInt(p.getProperty(k, "0")));
+            }
+            savedElapsedMs = Long.parseLong(p.getProperty("elapsedMs", "0"));
+            highestMf = Double.parseDouble(p.getProperty("highestMf", "0.0"));
+            sessionStart = System.currentTimeMillis();
+        } catch (Exception ignored) {}
+    }
+
+    public static void saveStats() {
+        try {
+            Files.createDirectories(STATS_PATH.getParent());
+            Properties p = new Properties();
+            for (var e : COUNTS.entrySet()) p.setProperty("c." + e.getKey(), String.valueOf(e.getValue()));
+            for (var e : SINCE.entrySet()) p.setProperty("s." + e.getKey(), String.valueOf(e.getValue()));
+            long totalMs = savedElapsedMs + (System.currentTimeMillis() - sessionStart);
+            p.setProperty("elapsedMs", String.valueOf(Math.max(0L, totalMs)));
+            p.setProperty("highestMf", String.valueOf(highestMf));
+            try (OutputStream out = Files.newOutputStream(STATS_PATH)) { p.store(out, "DianaLite Persistent Session Stats"); }
+            lastSaveTime = System.currentTimeMillis();
+        } catch (Exception ignored) {}
+    }
+
     public static void resetSession() {
         COUNTS.clear();
         SINCE.clear();
         sessionStart = System.currentTimeMillis();
+        savedElapsedMs = 0L;
         highestMf = 0.0;
+        saveStats();
         PriceTracker.refreshIfNeeded();
     }
 
@@ -89,6 +128,7 @@ public class PartyCommands {
         if (mc.level == null) return;
         ticksSinceSample++;
         long now = System.currentTimeMillis();
+        if (now - lastSaveTime >= 60_000L && !COUNTS.isEmpty()) saveStats();
         if (lastTpsSampleTime == 0L) {
             lastTpsSampleTime = now;
         } else if (now - lastTpsSampleTime >= 2000L) {
@@ -119,6 +159,7 @@ public class PartyCommands {
 
         boolean isDrop = clean.startsWith("RARE DROP!") || clean.startsWith("LOOT SHARE!");
         boolean isLs = clean.startsWith("LOOT SHARE!");
+        if (lower.contains("you dug out a")) saveStats();
         if (isDrop) {
             Matcher mf = MF_PATTERN.matcher(clean);
             if (mf.find()) {
@@ -147,6 +188,7 @@ public class PartyCommands {
             else if (lower.contains("hilt of revelations")) { inc("hilt"); }
             else if (lower.contains("myth the fish")) { inc("myth"); }
         }
+        if (isDrop) saveStats();
         if (lower.contains("dug out") && lower.contains("coins")) {
             Matcher cm = Pattern.compile("([0-9,]+)\\s*coins", Pattern.CASE_INSENSITIVE).matcher(clean);
             if (cm.find()) {
@@ -179,7 +221,8 @@ public class PartyCommands {
         int kingKills = get("king") + get("kingls");
         int mantiKills = get("manti") + get("mantils");
         int sphinxKills = get("sphinx") + get("sphinxls");
-        double hrs = Math.max(1.0 / 60.0, (now - sessionStart) / 3_600_000.0);
+        long totalMs = savedElapsedMs + (now - sessionStart);
+        double hrs = Math.max(1.0 / 60.0, totalMs / 3_600_000.0);
         double dropCoins = calcDropCoins();
         double totalCoins = get("coins") + dropCoins;
         double coinsPerHr = totalCoins / hrs;
@@ -203,7 +246,7 @@ public class PartyCommands {
 
             case "!playtime" -> {
                 if (DianaConfig.pcStats) {
-                    long mins = (now - sessionStart) / 60000L;
+                    long mins = totalMs / 60000L;
                     int bHr = (int) (get("burrows") / hrs);
                     reply("Playtime: " + (mins / 60) + "h " + (mins % 60) + "m | " + get("burrows") + " Burrows (" + bHr + "/hr)");
                 }

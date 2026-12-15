@@ -41,6 +41,7 @@ public class DianaLiteMod implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         DianaConfig.load();
+        PartyCommands.loadStats();
         PriceTracker.refreshIfNeeded();
         openMenuKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.dianalite.open_menu", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, KeyMapping.Category.MISC));
         clearWaypointsKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.dianalite.clear_waypoints", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, KeyMapping.Category.MISC));
