@@ -100,6 +100,41 @@ public class PartyCommands {
         return base + " | Since: " + getSince(sinceKey) + " Burrows";
     }
 
+    private static String buildProfitSummary(double totalCoins, double coinsPerHr) {
+        StringBuilder sb = new StringBuilder("Profit: " + PriceTracker.formatCoins(totalCoins) + " (" + PriceTracker.formatCoins(coinsPerHr) + "/hr)");
+        Object[][] items = {
+            {"Chims", get("chim") + get("lschim")},
+            {"Looting VII", get("book") + get("lsbook")},
+            {"Dyes", get("dye")},
+            {"Braided", get("braided")},
+            {"Cores", get("core") + get("lscore")},
+            {"Wool", get("wool") + get("lsshimmering")},
+            {"Relics", get("relic")},
+            {"Stingers", get("stinger") + get("lsstinger")},
+            {"Brain Food", get("brain") + get("lsbrain")},
+            {"Sticks", get("stick")},
+            {"Crowns", get("crown")},
+            {"Myth", get("myth")},
+            {"Feathers", get("feather")},
+            {"Shelmets", get("shelmet")},
+            {"Souvenirs", get("souvenir")},
+            {"Urns", get("urn")},
+            {"Plushies", get("plushie")},
+            {"Remedies", get("remedy")},
+            {"Hilts", get("hilt")},
+            {"Frags", get("fragment")},
+            {"Claws", get("claw")}
+        };
+        for (Object[] it : items) {
+            int count = (int) it[1];
+            if (count > 0) {
+                String part = " | " + it[0] + ": " + count;
+                if (sb.length() + part.length() <= 240) sb.append(part);
+            }
+        }
+        return sb.toString();
+    }
+
     private static double calcDropCoins() {
         double sum = 0.0;
         sum += (get("chim") + get("lschim")) * PriceTracker.get("chim");
@@ -280,10 +315,11 @@ public class PartyCommands {
             }
             case "!burrow", "!burrows" -> { if (DianaConfig.pcStats) reply("Burrows: " + get("burrows") + " (" + (int) (get("burrows") / hrs) + "/hr)"); }
             case "!mob", "!mobs" -> { if (DianaConfig.pcStats) reply("Mobs: " + get("mobs") + " (" + (int) (get("mobs") / hrs) + "/hr)"); }
+            case "!profit", "!profits" -> { if (DianaConfig.pcStats) reply(buildProfitSummary(totalCoins, coinsPerHr)); }
             case "!coin", "!coins" -> {
                 if (DianaConfig.pcStats) reply("Profit: " + PriceTracker.formatCoins(totalCoins) + " (" + PriceTracker.formatCoins(coinsPerHr) + "/hr) | Dug: " + PriceTracker.formatCoins(get("coins")) + " + Drops: " + PriceTracker.formatCoins(dropCoins));
             }
-            case "!stat", "!stats", "!sessionstat", "!sessionstats", "!profit", "!profits" -> {
+            case "!stat", "!stats", "!sessionstat", "!sessionstats" -> {
                 if (DianaConfig.pcStats) reply("Profit: " + PriceTracker.formatCoins(totalCoins) + " (" + PriceTracker.formatCoins(coinsPerHr) + "/hr) | Burrows: " + get("burrows") + " | Inqs: " + get("inq") + " | Sphinx: " + get("sphinx") + " | Chims: " + (get("chim") + get("lschim")) + " | Looting VII: " + (get("book") + get("lsbook")) + " | Sticks: " + get("stick") + " | Relics: " + get("relic"));
             }
 
