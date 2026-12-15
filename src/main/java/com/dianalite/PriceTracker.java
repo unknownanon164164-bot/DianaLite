@@ -56,6 +56,9 @@ public class PriceTracker {
             extractBz(body, "ENCHANTMENT_LOOTING_NEW_7", "book");
             extractBz(body, "GRIFFIN_FEATHER", "feather");
             extractBz(body, "ANCIENT_CLAW", "claw");
+            extractBz(body, "ENCHANTED_ANCIENT_CLAW", "eclaw");
+            extractBz(body, "ENCHANTED_GOLD", "egold");
+            extractBz(body, "ENCHANTED_GOLD_BLOCK", "egoldblock");
             extractBz(body, "DAEDALUS_STICK", "stick");
             extractBz(body, "BRAIDED_GRIFFIN_FEATHER", "braided");
             extractBz(body, "MYTHOS_FRAGMENT", "fragment");

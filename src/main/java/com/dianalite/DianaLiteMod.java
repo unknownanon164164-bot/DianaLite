@@ -43,14 +43,6 @@ public class DianaLiteMod implements ClientModInitializer {
                 }
             }
         }
-        if (raw.contains("[Sacks]")) {
-            StringBuilder sb = new StringBuilder(raw);
-            for (Component sibling : message.toFlatList()) {
-                HoverEvent he = sibling.getStyle().getHoverEvent();
-                if (he instanceof HoverEvent.ShowText st) sb.append(" ").append(st.value().getString().replace("\n", " "));
-            }
-            raw = sb.toString();
-        }
         WaypointManager.onChatMessage(raw);
         LootshareTracker.onChatMessage(raw);
         SphinxSolver.onChatMessage(message, raw);
