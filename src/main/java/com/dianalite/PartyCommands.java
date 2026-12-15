@@ -20,6 +20,7 @@ public class PartyCommands {
     private static long sessionStart = System.currentTimeMillis();
     private static long savedElapsedMs = 0L;
     private static long lastSaveTime = 0L;
+    private static long lastBurrowFeatherTime = 0L;
     private static final Path STATS_PATH = Paths.get("config", "dianalite_stats.properties");
     private static double highestMf = 0.0;
     private static long lastCommandTime = 0L;
@@ -135,6 +136,62 @@ public class PartyCommands {
         return sb.toString();
     }
 
+    private static void sendProfitSummary(double totalCoins, double coinsPerHr) {
+        java.util.List<java.util.Map.Entry<String, Double>> entries = new java.util.ArrayList<>();
+        double dug = get("coins");
+        if (dug > 0) entries.add(java.util.Map.entry("Dug: " + PriceTracker.formatCoins(dug), dug));
+        Object[][] items = {
+            {"Chims", get("chim") + get("lschim"), PriceTracker.get("chim")},
+            {"Looting VII", get("book") + get("lsbook"), PriceTracker.get("book")},
+            {"Dyes", get("dye"), PriceTracker.get("dye")},
+            {"Braided", get("braided"), PriceTracker.get("braided")},
+            {"Cores", get("core") + get("lscore"), PriceTracker.get("core")},
+            {"Wool", get("wool") + get("lsshimmering"), PriceTracker.get("wool")},
+            {"Relics", get("relic"), PriceTracker.get("relic")},
+            {"Stingers", get("stinger") + get("lsstinger"), PriceTracker.get("stinger")},
+            {"Brain Food", get("brain") + get("lsbrain"), PriceTracker.get("brain")},
+            {"Sticks", get("stick"), PriceTracker.get("stick")},
+            {"Crowns", get("crown"), PriceTracker.get("crown")},
+            {"Myth", get("myth"), PriceTracker.get("myth")},
+            {"Feathers", get("feather"), PriceTracker.get("feather")},
+            {"Shelmets", get("shelmet"), PriceTracker.get("shelmet")},
+            {"Souvenirs", get("souvenir"), PriceTracker.get("souvenir")},
+            {"Urns", get("urn"), PriceTracker.get("urn")},
+            {"Plushies", get("plushie"), PriceTracker.get("plushie")},
+            {"Remedies", get("remedy"), PriceTracker.get("remedy")},
+            {"Hilts", get("hilt"), PriceTracker.get("hilt")},
+            {"Frags", get("fragment"), PriceTracker.get("fragment")},
+            {"Claws", get("claw"), PriceTracker.get("claw")}
+        };
+        for (Object[] it : items) {
+            int cnt = (int) it[1];
+            double unit = (double) it[2];
+            double val = cnt * unit;
+            if (cnt > 0 && val > 0) {
+                entries.add(java.util.Map.entry(it[0] + ": " + PriceTracker.formatCoins(val) + " (" + cnt + ")", val));
+            } else if (cnt > 0) {
+                entries.add(java.util.Map.entry(it[0] + ": " + cnt, 0.0));
+            }
+        }
+        entries.sort((a, b) -> Double.compare(b.getValue(), a.getValue()));
+        String header = "Profit Summary (" + PriceTracker.formatCoins(totalCoins) + " | " + PriceTracker.formatCoins(coinsPerHr) + "/hr): ";
+        if (entries.isEmpty()) { reply(header + "No drops yet"); return; }
+        StringBuilder line1 = new StringBuilder(header);
+        StringBuilder line2 = new StringBuilder("Profit Summary (cont.): ");
+        boolean useLine2 = false;
+        for (int i = 0; i < entries.size(); i++) {
+            String piece = (i == 0 ? "" : " | ") + entries.get(i).getKey();
+            if (!useLine2 && line1.length() + piece.length() <= 240) {
+                line1.append(piece);
+            } else {
+                if (!useLine2) { useLine2 = true; line2.append(entries.get(i).getKey()); }
+                else if (line2.length() + 3 + entries.get(i).getKey().length() <= 240) { line2.append(" | ").append(entries.get(i).getKey()); }
+            }
+        }
+        reply(line1.toString());
+        if (useLine2) sendCmd("pc " + line2.toString());
+    }
+
     private static double calcDropCoins() {
         double sum = 0.0;
         sum += (get("chim") + get("lschim")) * PriceTracker.get("chim");
@@ -185,7 +242,7 @@ public class PartyCommands {
             inc("burrows");
             incSince("inq"); incSince("king"); incSince("manti"); incSince("sphinx");
         }
-        if (lower.contains("you dug out a griffin feather")) { inc("feather"); saveStats(); }
+        if (lower.contains("you dug out a griffin feather")) { inc("feather"); lastBurrowFeatherTime = System.currentTimeMillis(); saveStats(); }
         else if (lower.contains("you dug out a")) {
             inc("mobs");
             if (lower.contains("inquisitor")) { inc("inq"); resetSince("inq"); incSince("chim"); incSince("chimls"); }
@@ -196,14 +253,14 @@ public class PartyCommands {
             else if (lower.contains("champion")) { incSince("relic"); }
         }
 
-        if (clean.contains("[Sacks]") && clean.contains("+")) {
+        if (clean.startsWith("[Sacks]") && clean.contains("+")) {
             Matcher sm = Pattern.compile("\\+([0-9,]+)\\s+(Griffin Feather|Ancient Claw|Mythos Fragment|Braided Griffin Feather)", Pattern.CASE_INSENSITIVE).matcher(clean);
             boolean hitSack = false;
             while (sm.find()) {
                 int qty = Integer.parseInt(sm.group(1).replace(",", ""));
                 String item = sm.group(2).toLowerCase();
                 if (item.contains("braided")) add("braided", qty);
-                else if (item.contains("feather")) add("feather", qty);
+                else if (item.contains("feather")) { if (qty == 1 && System.currentTimeMillis() - lastBurrowFeatherTime < 2500L) continue; add("feather", qty); }
                 else if (item.contains("claw")) add("claw", qty);
                 else if (item.contains("fragment")) add("fragment", qty);
                 hitSack = true;
@@ -297,7 +354,7 @@ public class PartyCommands {
             case "!carrot" -> { if (DianaConfig.pcUtility) reply("Give me a carrot!"); }
             case "!time" -> { if (DianaConfig.pcUtility) reply("Time: " + LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm:ss"))); }
             case "!tps" -> { if (DianaConfig.pcUtility) reply(String.format("TPS: %.1f", estimatedTps)); }
-            case "!help" -> { if (DianaConfig.pcUtility) reply("Cmds: !stats, !profit, !coins, !playtime, !mf, !since <type>, !inq, !king, !manti, !sphinx, !chim, !looting, !stick, !relic, !core, !wool, !reset"); }
+            case "!help" -> { if (DianaConfig.pcUtility) reply("Cmds: !stats, !profit, !profit summary, !coins, !playtime, !mf, !since <type>, !inq, !king, !manti, !sphinx, !chim, !looting, !stick, !relic, !core, !wool, !reset"); }
 
             case "!playtime" -> {
                 if (DianaConfig.pcStats) {
@@ -315,7 +372,7 @@ public class PartyCommands {
             }
             case "!burrow", "!burrows" -> { if (DianaConfig.pcStats) reply("Burrows: " + get("burrows") + " (" + (int) (get("burrows") / hrs) + "/hr)"); }
             case "!mob", "!mobs" -> { if (DianaConfig.pcStats) reply("Mobs: " + get("mobs") + " (" + (int) (get("mobs") / hrs) + "/hr)"); }
-            case "!profit", "!profits" -> { if (DianaConfig.pcStats) reply(buildProfitSummary(totalCoins, coinsPerHr)); }
+            case "!profit", "!profits" -> { if (!DianaConfig.pcStats) break; if (arg.equalsIgnoreCase("summary") || arg.equalsIgnoreCase("breakdown")) sendProfitSummary(totalCoins, coinsPerHr); else reply(buildProfitSummary(totalCoins, coinsPerHr)); }
             case "!coin", "!coins" -> {
                 if (DianaConfig.pcStats) reply("Profit: " + PriceTracker.formatCoins(totalCoins) + " (" + PriceTracker.formatCoins(coinsPerHr) + "/hr) | Dug: " + PriceTracker.formatCoins(get("coins")) + " + Drops: " + PriceTracker.formatCoins(dropCoins));
             }
