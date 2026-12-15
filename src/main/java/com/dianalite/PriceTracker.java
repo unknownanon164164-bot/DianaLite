@@ -61,6 +61,7 @@ public class PriceTracker {
             String body = client.send(req, HttpResponse.BodyHandlers.ofString()).body();
             extractBz(body, "ENCHANTMENT_ULTIMATE_CHIMERA_1", "chim");
             extractBz(body, "ENCHANTMENT_LOOTING_7", "book");
+            extractBz(body, "ENCHANTMENT_LOOTING_NEW_7", "book");
             extractBz(body, "GRIFFIN_FEATHER", "feather");
             extractBz(body, "ANCIENT_CLAW", "claw");
             extractBz(body, "MANTI_CORE", "core");
