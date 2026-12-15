@@ -33,6 +33,16 @@ public class DianaLiteMod implements ClientModInitializer {
 
     private static void handleIncoming(Component message) {
         String raw = message.getString();
+        if (raw.startsWith("[Sacks]")) {
+            for (Component sibling : message.toFlatList()) {
+                if (!sibling.getString().contains("+")) continue;
+                HoverEvent he = sibling.getStyle().getHoverEvent();
+                if (he instanceof HoverEvent.ShowText st) {
+                    raw = raw + " " + st.value().getString().replace("\n", " ").trim();
+                    break;
+                }
+            }
+        }
         if (raw.contains("[Sacks]")) {
             StringBuilder sb = new StringBuilder(raw);
             for (Component sibling : message.toFlatList()) {

@@ -267,6 +267,20 @@ public class PartyCommands {
             }
             if (hitSack) saveStats();
         }
+        if (clean.startsWith("[Sacks]") && clean.contains("+")) {
+            Matcher sm = Pattern.compile("\\+([0-9,]+)\\s+(Enchanted Ancient Claw|Ancient Claw|Enchanted Gold Block|Enchanted Gold)", Pattern.CASE_INSENSITIVE).matcher(clean);
+            boolean hitSack = false;
+            while (sm.find()) {
+                int qty = Integer.parseInt(sm.group(1).replace(",", ""));
+                String it = sm.group(2).toLowerCase();
+                if (it.contains("gold block")) add("egoldblock", qty);
+                else if (it.contains("enchanted gold")) add("egold", qty);
+                else if (it.contains("enchanted")) add("eclaw", qty);
+                else add("claw", qty);
+                hitSack = true;
+            }
+            if (hitSack) saveStats();
+        }
         boolean isDrop = clean.startsWith("RARE DROP!") || clean.startsWith("LOOT SHARE!");
         boolean isLs = clean.startsWith("LOOT SHARE!");
         if (lower.contains("you dug out a")) saveStats();
