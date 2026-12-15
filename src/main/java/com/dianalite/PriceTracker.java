@@ -131,6 +131,19 @@ public class PriceTracker {
 
     public static double get(String key) { return PRICES.getOrDefault(key, 0.0); }
 
+    public static void forceRefresh() {
+        lastFetchTime = 0L;
+        refreshIfNeeded();
+    }
+
+    public static void printPrices() {
+        DianaLiteMod.chatMsg("§6§l[DianaLite] Live Market Prices:");
+        DianaLiteMod.chatMsg("§7  Chimera: §e" + formatCoins(get("chim")) + " §7| Looting VII: §e" + formatCoins(get("book")) + " §7| Manti-core: §e" + formatCoins(get("core")));
+        DianaLiteMod.chatMsg("§7  Wool: §e" + formatCoins(get("wool")) + " §7| Relic: §e" + formatCoins(get("relic")) + " §7| Stick: §e" + formatCoins(get("stick")));
+        DianaLiteMod.chatMsg("§7  Braided: §e" + formatCoins(get("braided")) + " §7| Feather: §e" + formatCoins(get("feather")) + " §7| Frag: §e" + formatCoins(get("fragment")));
+        DianaLiteMod.chatMsg("§7  E-Gold Block: §e" + formatCoins(get("egoldblock")) + " §7| E-Gold: §e" + formatCoins(get("egold")) + " §7| E-Claw: §e" + formatCoins(get("eclaw")) + " §7| Claw: §e" + formatCoins(get("claw")));
+    }
+
     public static String formatCoins(double coins) {
         if (coins >= 1_000_000_000.0) return String.format("%.2fB", coins / 1_000_000_000.0);
         if (coins >= 1_000_000.0) return String.format("%.1fM", coins / 1_000_000.0);

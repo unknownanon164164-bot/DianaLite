@@ -93,6 +93,11 @@ public class DianaLiteMod implements ClientModInitializer {
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {
             dispatcher.register(ClientCommands.literal("dianalite").executes(ctx -> { openSettingsNextTick = true; return 1; }));
             dispatcher.register(ClientCommands.literal("dl").executes(ctx -> { openSettingsNextTick = true; return 1; }));
+                        dispatcher.register(ClientCommands.literal("dlprofit").executes(ctx -> { PartyCommands.printLocalProfit(); return 1; }));
+            dispatcher.register(ClientCommands.literal("dlstats").executes(ctx -> { PartyCommands.printLocalStats(); return 1; }));
+            dispatcher.register(ClientCommands.literal("dlprices")
+                .executes(ctx -> { PriceTracker.printPrices(); return 1; })
+                .then(ClientCommands.literal("refresh").executes(ctx -> { PriceTracker.forceRefresh(); ctx.getSource().sendFeedback(Component.literal("§a[DianaLite] Refreshing live Bazaar & AH prices...")); return 1; })));
             dispatcher.register(ClientCommands.literal("dlreset").executes(ctx -> { PartyCommands.resetSession(); ctx.getSource().sendFeedback(Component.literal("§a[DianaLite] Reset session stats & profit.")); return 1; }));
             dispatcher.register(ClientCommands.literal("dlclear").executes(ctx -> { WaypointManager.clearAll(); ctx.getSource().sendFeedback(Component.literal("§a[DianaLite] Cleared all waypoints.")); return 1; }));
             dispatcher.register(ClientCommands.literal("dlsphinx").executes(ctx -> { SphinxSolver.triggerAnswer(Minecraft.getInstance()); return 1; }));

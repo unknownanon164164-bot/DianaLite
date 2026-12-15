@@ -26,6 +26,33 @@ public class PartyCommands {
     private static final java.util.Map<String, Double> DROP_MF = new java.util.LinkedHashMap<>();
     private static long lastCommandTime = 0L;
 
+    private static double lastPlayerX = Double.NaN, lastPlayerZ = Double.NaN;
+    private static float lastYaw = Float.NaN, lastPitch = Float.NaN;
+    private static long lastActiveTime = System.currentTimeMillis();
+    private static long lastTickMs = 0L;
+    private static boolean inHubArea = true;
+    private static int hubCheckTicks = 0;
+
+    private static boolean checkInHub(Minecraft mc) {
+        if (mc.level == null) return false;
+        var sb = mc.level.getScoreboard();
+        var sidebar = sb.getDisplayObjective(net.minecraft.world.scores.DisplaySlot.SIDEBAR);
+        if (sidebar != null) {
+            for (var score : sb.listPlayerScores(sidebar)) {
+                String owner = score.owner().replaceAll("§.", "").toLowerCase();
+                var team = sb.getPlayersTeam(score.owner());
+                String line = team != null ? (team.getPlayerPrefix().getString() + owner + team.getPlayerSuffix().getString()).replaceAll("§.", "").toLowerCase() : owner;
+                if (line.contains("village") || line.contains("forest") || line.contains("mountain") || line.contains("ruins") || line.contains("graveyard") || line.contains("wilderness") || line.contains("colosseum") || line.contains("wizard") || line.contains("farm") || line.contains("hub") || line.contains("castle") || line.contains("archery") || line.contains("tavern") || line.contains("coal mine")) return true;
+                if (line.contains("your island") || line.contains("dungeon") || line.contains("crimson") || line.contains("end") || line.contains("dwarven") || line.contains("crystal") || line.contains("park") || line.contains("barn") || line.contains("desert") || line.contains("spider") || line.contains("safari") || line.contains("galatea") || line.contains("rift")) return false;
+            }
+        }
+        return inHubArea;
+    }
+
+    private static long getActiveElapsedMs() {
+        return Math.max(1000L, savedElapsedMs);
+    }
+
     private static long lastTpsSampleTime = 0L;
     private static int ticksSinceSample = 0;
     private static double estimatedTps = 20.0;
@@ -65,12 +92,68 @@ public class PartyCommands {
             for (var e : COUNTS.entrySet()) p.setProperty("c." + e.getKey(), String.valueOf(e.getValue()));
             for (var e : SINCE.entrySet()) p.setProperty("s." + e.getKey(), String.valueOf(e.getValue()));
             for (var e : DROP_MF.entrySet()) p.setProperty("mf." + e.getKey(), String.valueOf(e.getValue()));
-            long totalMs = savedElapsedMs + (System.currentTimeMillis() - sessionStart);
+            long totalMs = getActiveElapsedMs();
             p.setProperty("elapsedMs", String.valueOf(Math.max(0L, totalMs)));
             p.setProperty("highestMf", String.valueOf(highestMf));
             try (OutputStream out = Files.newOutputStream(STATS_PATH)) { p.store(out, "DianaLite Persistent Session Stats"); }
             lastSaveTime = System.currentTimeMillis();
         } catch (Exception ignored) {}
+    }
+
+    public static void printLocalProfit() {
+        long totalMs = getActiveElapsedMs();
+        double hrs = Math.max(1.0 / 60.0, totalMs / 3_600_000.0);
+        double totalCoins = get("coins") + calcDropCoins();
+        double coinsPerHr = totalCoins / hrs;
+        DianaLiteMod.chatMsg("§6§l[DianaLite] Profit: §e" + PriceTracker.formatCoins(totalCoins) + " §7(§a" + PriceTracker.formatCoins(coinsPerHr) + "/hr§7)");
+        java.util.List<java.util.Map.Entry<String, Double>> entries = new java.util.ArrayList<>();
+        double dug = get("coins");
+        if (dug > 0) entries.add(java.util.Map.entry("§7  - Dug Coins: §e" + PriceTracker.formatCoins(dug), dug));
+        Object[][] items = {
+            {"Chims", get("chim") + get("lschim"), PriceTracker.get("chim")},
+            {"Looting VII", get("book") + get("lsbook"), PriceTracker.get("book")},
+            {"Dyes", get("dye"), PriceTracker.get("dye")},
+            {"Braided", get("braided"), PriceTracker.get("braided")},
+            {"Cores", get("core") + get("lscore"), PriceTracker.get("core")},
+            {"Wool", get("wool") + get("lsshimmering"), PriceTracker.get("wool")},
+            {"Relics", get("relic"), PriceTracker.get("relic")},
+            {"Stingers", get("stinger") + get("lsstinger"), PriceTracker.get("stinger")},
+            {"Brain Food", get("brain") + get("lsbrain"), PriceTracker.get("brain")},
+            {"Sticks", get("stick"), PriceTracker.get("stick")},
+            {"Crowns", get("crown"), PriceTracker.get("crown")},
+            {"Myth", get("myth"), PriceTracker.get("myth")},
+            {"Feathers", get("feather"), PriceTracker.get("feather")},
+            {"Shelmets", get("shelmet"), PriceTracker.get("shelmet")},
+            {"Souvenirs", get("souvenir"), PriceTracker.get("souvenir")},
+            {"Urns", get("urn"), PriceTracker.get("urn")},
+            {"Plushies", get("plushie"), PriceTracker.get("plushie")},
+            {"Remedies", get("remedy"), PriceTracker.get("remedy")},
+            {"Hilts", get("hilt"), PriceTracker.get("hilt")},
+            {"Frags", get("fragment"), PriceTracker.get("fragment")},
+            {"E-Gold Blocks", get("egoldblock"), PriceTracker.get("egoldblock")},
+            {"E-Gold", get("egold"), PriceTracker.get("egold")},
+            {"E-Claws", get("eclaw"), PriceTracker.get("eclaw")},
+            {"Claws", get("claw"), PriceTracker.get("claw")}
+        };
+        for (Object[] it : items) {
+            int cnt = (int) it[1];
+            double val = cnt * (double) it[2];
+            if (cnt > 0 && val > 0) entries.add(java.util.Map.entry("§7  - " + it[0] + ": §e" + PriceTracker.formatCoins(val) + " §8(" + cnt + ")", val));
+        }
+        entries.sort((a, b) -> Double.compare(b.getValue(), a.getValue()));
+        if (entries.isEmpty()) DianaLiteMod.chatMsg("§7  No drops recorded yet.");
+        else for (var e : entries) DianaLiteMod.chatMsg(e.getKey());
+    }
+
+    public static void printLocalStats() {
+        long totalMs = getActiveElapsedMs();
+        long mins = totalMs / 60000L;
+        double hrs = Math.max(1.0 / 60.0, totalMs / 3_600_000.0);
+        int bHr = (int) (get("burrows") / hrs);
+        DianaLiteMod.chatMsg("§6§l[DianaLite] Session Stats §7(" + (mins / 60) + "h " + (mins % 60) + "m active):");
+        DianaLiteMod.chatMsg("§7  Burrows: §f" + get("burrows") + " §7(" + bHr + "/hr) | Mobs: §f" + get("mobs"));
+        DianaLiteMod.chatMsg("§7  Inqs: §e" + get("inq") + " §8(LS: " + get("lsinq") + ") §7| Sphinx: §e" + get("sphinx") + " §8(LS: " + get("sphinxls") + ") §7| Manti: §e" + get("manti") + " §8(LS: " + get("mantils") + ") §7| King: §e" + get("king") + " §8(LS: " + get("kingls") + ")");
+        DianaLiteMod.chatMsg("§7  Chims: §6" + (get("chim") + get("lschim")) + " §7| Looting VII: §6" + (get("book") + get("lsbook")) + " §7| Cores: §6" + (get("core") + get("lscore")) + " §7| Wool: §6" + (get("wool") + get("lsshimmering")) + " §7| Sticks: §6" + get("stick") + " §7| Relics: §6" + get("relic"));
     }
 
     public static void resetSession() {
@@ -227,7 +310,7 @@ public class PartyCommands {
         if (!DianaConfig.profitOverlay) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
-        long totalMs = savedElapsedMs + (System.currentTimeMillis() - sessionStart);
+        long totalMs = getActiveElapsedMs();
         double hrs = Math.max(1.0 / 60.0, totalMs / 3_600_000.0);
         double totalCoins = get("coins") + calcDropCoins();
         double coinsPerHr = totalCoins / hrs;
@@ -280,9 +363,20 @@ public class PartyCommands {
     }
 
     public static void tick(Minecraft mc) {
-        if (mc.level == null) return;
-        ticksSinceSample++;
         long now = System.currentTimeMillis();
+        if (mc.level == null || mc.player == null) { lastTickMs = now; return; }
+        if (++hubCheckTicks >= 20) { hubCheckTicks = 0; inHubArea = checkInHub(mc); }
+        double px = mc.player.getX(), pz = mc.player.getZ();
+        float yaw = mc.player.getYRot(), pitch = mc.player.getXRot();
+        if (Double.isNaN(lastPlayerX) || Math.abs(px - lastPlayerX) > 0.05 || Math.abs(pz - lastPlayerZ) > 0.05 || Math.abs(yaw - lastYaw) > 0.5f || Math.abs(pitch - lastPitch) > 0.5f) {
+            lastActiveTime = now;
+            lastPlayerX = px; lastPlayerZ = pz; lastYaw = yaw; lastPitch = pitch;
+        }
+        if (lastTickMs > 0L && (now - lastTickMs) < 2000L && inHubArea && (now - lastActiveTime) < 20_000L) {
+            savedElapsedMs += (now - lastTickMs);
+        }
+        lastTickMs = now;
+        ticksSinceSample++;
         if (now - lastSaveTime >= 60_000L && !COUNTS.isEmpty()) saveStats();
         PriceTracker.refreshIfNeeded();
         if (lastTpsSampleTime == 0L) {
@@ -393,7 +487,7 @@ public class PartyCommands {
         int kingKills = get("king") + get("kingls");
         int mantiKills = get("manti") + get("mantils");
         int sphinxKills = get("sphinx") + get("sphinxls");
-        long totalMs = savedElapsedMs + (now - sessionStart);
+        long totalMs = getActiveElapsedMs();
         double hrs = Math.max(1.0 / 60.0, totalMs / 3_600_000.0);
         double dropCoins = calcDropCoins();
         double totalCoins = get("coins") + dropCoins;
