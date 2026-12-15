@@ -5,6 +5,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.phys.AABB;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.regex.Matcher;
@@ -12,7 +15,7 @@ import java.util.regex.Pattern;
 
 public class LootshareTracker {
     private static final Pattern PARTY_LS_PATTERN = Pattern.compile(
-            "^Party > (?:\\[[^\\]]+\\] )*([A-Za-z0-9_]{1,16}): .*?(?:lootshare|ls secured|ls ready|loot share).*",
+            "^Party > (?:\\[[^\\]]+\\] )*([A-Za-z0-9_]{1,16}): .*(?:lootshare|ls secured|ls ready|loot share).*",
             Pattern.CASE_INSENSITIVE
     );
 
@@ -24,6 +27,7 @@ public class LootshareTracker {
     private static boolean sawMobEntity = false;
     private static int tickCounter = 0;
     private static final Set<String> lootsharedPlayers = new LinkedHashSet<>();
+    private static final Set<Integer> rareMobEntityIds = new HashSet<>();
 
     public static void startTrackingMob(String mobName, String mobSpawner) {
         activeMob = cleanMobName(mobName);
@@ -32,6 +36,7 @@ public class LootshareTracker {
         selfSentLs = false;
         sawMobEntity = false;
         lootsharedPlayers.clear();
+        rareMobEntityIds.clear();
     }
 
     private static void clearOverlay() {
@@ -39,6 +44,8 @@ public class LootshareTracker {
         spawner = null;
         sawMobEntity = false;
         lootsharedPlayers.clear();
+        rareMobEntityIds.clear();
+        lastSentLsTime = 0L;
     }
 
     private static String cleanMobName(String raw) {
@@ -50,9 +57,16 @@ public class LootshareTracker {
         return raw.replaceAll("\\(\\d+\\)", "").replace("!", "").trim();
     }
 
+    private static boolean isRareMobText(String text) {
+        if (text == null || text.isEmpty()) return false;
+        String lower = text.replaceAll("§.", "").toLowerCase();
+        return lower.contains("inquisitor") || lower.contains("king minos")
+                || lower.contains("manticore") || lower.contains("sphinx");
+    }
+
     private static boolean matchesActiveMob(String entityName) {
-        if (activeMob == null) return false;
-        String lower = entityName.toLowerCase();
+        if (activeMob == null || entityName == null) return false;
+        String lower = entityName.replaceAll("§.", "").toLowerCase();
         return switch (activeMob) {
             case "Minos Inquisitor" -> lower.contains("inquisitor");
             case "King Minos" -> lower.contains("king minos");
@@ -62,34 +76,78 @@ public class LootshareTracker {
         };
     }
 
-    public static void onPlayerAttack(Entity target) {
-        if (!DianaConfig.lootshareMessage) return;
-        Minecraft mc = Minecraft.getInstance();
+    public static void triggerManualLootshare(Minecraft mc) {
         if (mc.player == null || mc.getConnection() == null) return;
-        String name = target.getName().getString().toLowerCase();
-        boolean isRare = name.contains("inquisitor") || name.contains("king minos") || name.contains("manticore") || name.contains("sphinx");
-        if (!isRare) return;
+        String selfName = mc.player.getName().getString();
+        selfSentLs = true;
+        lastSentLsTime = System.currentTimeMillis();
+        mc.getConnection().sendCommand("pc Lootshare Secured [SBO-LS]");
+        lootsharedPlayers.add(selfName);
+    }
 
+    private static void trySendLootshare(Minecraft mc) {
+        if (!DianaConfig.lootshareMessage || mc.player == null || mc.getConnection() == null) return;
         long now = System.currentTimeMillis();
-        if (!selfSentLs && (now - lastSentLsTime) > 10_000L) {
-            if (spawner != null && spawner.equalsIgnoreCase(mc.player.getName().getString())) return;
-            selfSentLs = true;
-            lastSentLsTime = now;
-            mc.getConnection().sendCommand("pc Lootshare Secured [SBO-LS]");
-            lootsharedPlayers.add(mc.player.getName().getString());
+        if (selfSentLs || (now - lastSentLsTime) <= 10_000L) return;
+        String selfName = mc.player.getName().getString();
+        if (spawner != null && spawner.equalsIgnoreCase(selfName)) return;
+        triggerManualLootshare(mc);
+    }
+
+    private static void refreshRareMobIds(Minecraft mc) {
+        rareMobEntityIds.clear();
+        if (mc.level == null) return;
+        for (Entity entity : mc.level.entitiesForRendering()) {
+            String n1 = entity.getName().getString();
+            String n2 = entity.getCustomName() != null ? entity.getCustomName().getString() : "";
+            if (!isRareMobText(n1) && !isRareMobText(n2)) continue;
+            rareMobEntityIds.add(entity.getId());
+            if (!(entity instanceof LivingEntity)) {
+                AABB under = new AABB(entity.getX() - 1.5, entity.getY() - 3.5, entity.getZ() - 1.5,
+                        entity.getX() + 1.5, entity.getY() + 0.5, entity.getZ() + 1.5);
+                LivingEntity closest = null;
+                double bestDist = Double.MAX_VALUE;
+                for (Entity cand : mc.level.getEntities(entity, under)) {
+                    if (cand instanceof LivingEntity living && cand != mc.player && living.isAlive()) {
+                        double d = cand.distanceToSqr(entity);
+                        if (d < bestDist) { bestDist = d; closest = living; }
+                    }
+                }
+                if (closest != null) rareMobEntityIds.add(closest.getId());
+            }
         }
+    }
+
+    public static void onPlayerAttack(Entity target) {
+        if (!DianaConfig.lootshareMessage || target == null) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.level == null) return;
+        refreshRareMobIds(mc);
+        if (rareMobEntityIds.contains(target.getId())) trySendLootshare(mc);
     }
 
     public static void onChatMessage(String raw) {
         String clean = raw.replaceAll("§.", "");
         String lower = clean.toLowerCase();
 
-        if (lower.contains("you dug out a")) {
-            if (lower.contains("inquisitor") || lower.contains("king minos") || lower.contains("manticore") || lower.contains("sphinx")) {
-                Minecraft mc = Minecraft.getInstance();
-                String selfName = mc.player != null ? mc.player.getName().getString() : "You";
-                startTrackingMob(clean, selfName);
-                return;
+        if (lower.contains("you dug out a") && isRareMobText(lower)) {
+            Minecraft mc = Minecraft.getInstance();
+            String selfName = mc.player != null ? mc.player.getName().getString() : "You";
+            startTrackingMob(clean, selfName);
+            return;
+        }
+
+        if (lower.startsWith("your implosion hit") || lower.contains("your wither impact hit")) {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.player != null && mc.level != null && !selfSentLs) {
+                refreshRareMobIds(mc);
+                for (int id : rareMobEntityIds) {
+                    Entity e = mc.level.getEntity(id);
+                    if (e != null && e.distanceToSqr(mc.player) <= 36.0) {
+                        trySendLootshare(mc);
+                        break;
+                    }
+                }
             }
         }
 
@@ -112,14 +170,32 @@ public class LootshareTracker {
     }
 
     public static void tick(Minecraft mc) {
+        if (mc.level == null || mc.player == null) return;
+
+        if (++tickCounter % 5 == 0) {
+            refreshRareMobIds(mc);
+            if (!selfSentLs && DianaConfig.lootshareMessage && !rareMobEntityIds.isEmpty()) {
+                for (Entity e : mc.level.entitiesForRendering()) {
+                    if (e instanceof Projectile proj && proj.getOwner() == mc.player) {
+                        for (int id : rareMobEntityIds) {
+                            Entity mob = mc.level.getEntity(id);
+                            if (mob instanceof LivingEntity living && living.hurtTime > 0 && proj.distanceToSqr(living) <= 4.0) {
+                                trySendLootshare(mc);
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         if (activeMob == null) return;
-        if (mc.level == null || mc.player == null || (System.currentTimeMillis() - mobStartTime) > 60_000L) {
+        if ((System.currentTimeMillis() - mobStartTime) > 60_000L) {
             clearOverlay();
             return;
         }
 
-        // Check every 10 ticks (0.5s) if the mob entity is alive or has died
-        if (++tickCounter % 10 != 0) return;
+        if (tickCounter % 10 != 0) return;
         boolean foundAlive = false;
         for (Entity entity : mc.level.entitiesForRendering()) {
             if (entity instanceof LivingEntity living && living.isAlive() && living.getHealth() > 0f) {
@@ -132,9 +208,7 @@ public class LootshareTracker {
                 }
             }
         }
-        if (sawMobEntity && !foundAlive) {
-            clearOverlay();
-        }
+        if (sawMobEntity && !foundAlive) clearOverlay();
     }
 
     public static void renderHud(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {

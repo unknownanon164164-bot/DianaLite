@@ -21,6 +21,7 @@ import org.lwjgl.glfw.GLFW;
 public class DianaLiteMod implements ClientModInitializer {
     public static KeyMapping clearWaypointsKey;
     public static KeyMapping sphinxAnswerKey;
+    public static KeyMapping lootshareKey;
     public static KeyMapping openMenuKey;
     private static boolean openSettingsNextTick = false;
 
@@ -46,6 +47,7 @@ public class DianaLiteMod implements ClientModInitializer {
         openMenuKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.dianalite.open_menu", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, KeyMapping.Category.MISC));
         clearWaypointsKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.dianalite.clear_waypoints", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, KeyMapping.Category.MISC));
         sphinxAnswerKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.dianalite.sphinx_answer", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, KeyMapping.Category.MISC));
+        lootshareKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.dianalite.lootshare", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, KeyMapping.Category.MISC));
 
         ClientReceiveMessageEvents.GAME.register((message, overlay) -> { if (!overlay) handleIncoming(message); });
         ClientReceiveMessageEvents.CHAT.register((message, signed, sender, params, ts) -> handleIncoming(message));
@@ -60,6 +62,7 @@ public class DianaLiteMod implements ClientModInitializer {
             while (openMenuKey.consumeClick()) client.gui.setScreen(new DianaSettingsScreen());
             while (clearWaypointsKey.consumeClick()) { WaypointManager.clearAll(); chatMsg("§a[DianaLite] Cleared all waypoints."); }
             while (sphinxAnswerKey.consumeClick()) SphinxSolver.triggerAnswer(client);
+            while (lootshareKey.consumeClick()) LootshareTracker.triggerManualLootshare(client);
             WaypointManager.tick(client);
             LootshareTracker.tick(client);
             SafariHighlighter.tick(client);
