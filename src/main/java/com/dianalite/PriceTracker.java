@@ -68,6 +68,7 @@ public class PriceTracker {
             extractBz(body, "SHIMMERING_WOOL", "wool");
             extractBz(body, "FATED_STINGER", "stinger");
             extractBz(body, "BRAIN_FOOD", "brain");
+            extractBz(body, "DAEDALUS_STICK", "stick");
         } catch (Exception ignored) {}
     }
 
@@ -75,8 +76,8 @@ public class PriceTracker {
         int idx = json.indexOf("\"" + id + "\"");
         if (idx < 0) return;
         int qs = json.indexOf("\"quick_status\"", idx);
-        if (qs < 0 || qs - idx > 1500) return;
-        Matcher m = Pattern.compile("\"sellPrice\"\\s*:\\s*([0-9.]+)").matcher(json.substring(qs, Math.min(json.length(), qs + 400)));
+        if (qs < 0 || qs - idx > 12000) return;
+        Matcher m = Pattern.compile("\"sellPrice\"\\s*:\\s*([0-9.E+-]+)").matcher(json.substring(qs, Math.min(json.length(), qs + 400)));
         if (m.find()) {
             double val = Double.parseDouble(m.group(1));
             if (val > 0) PRICES.put(key, val);
@@ -102,7 +103,7 @@ public class PriceTracker {
     }
 
     private static void extractBin(String json, String id, String key) {
-        Matcher m = Pattern.compile("\"" + id + "\"\\s*:\\s*([0-9.]+)").matcher(json);
+        Matcher m = Pattern.compile("\"" + id + "\"\\s*:\\s*([0-9.E+-]+)").matcher(json);
         if (m.find()) {
             double val = Double.parseDouble(m.group(1));
             if (val > 0) PRICES.put(key, val);

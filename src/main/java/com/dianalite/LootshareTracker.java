@@ -75,7 +75,7 @@ public class LootshareTracker {
             if (spawner != null && spawner.equalsIgnoreCase(mc.player.getName().getString())) return;
             selfSentLs = true;
             lastSentLsTime = now;
-            mc.getConnection().sendCommand("pc Lootshare Secured");
+            mc.getConnection().sendCommand("pc Lootshare Secured [SBO-LS]");
             lootsharedPlayers.add(mc.player.getName().getString());
         }
     }
