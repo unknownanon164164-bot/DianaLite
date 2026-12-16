@@ -14,8 +14,9 @@ import java.util.*;
 import java.util.regex.*;
 
 public class WaypointManager {
-    private static final Pattern SENDER_PATTERN = Pattern.compile("^(?:Party > |Co-op > |Guild > |From )?(?:\\[[^\\]]+\\] )*([A-Za-z0-9_]{1,16}):");
-    private static final Pattern COORD_PATTERN = Pattern.compile("x:\\s*(-?\\d+),?\\s*y:\\s*(-?\\d+),?\\s*z:\\s*(-?\\d+)(.*)", Pattern.CASE_INSENSITIVE);
+    private static final Pattern SENDER_PATTERN = Pattern.compile("^(?:Party > |Co-op > |Guild > |From )?(?:\\[[^\\]]+\\] )*([A-Za-z0-9_]{1,16}):\\s*(.*)$");
+    private static final Pattern LABELED_COORD = Pattern.compile("x[:=\\s]*(-?\\d+)[,\\s/|]+y[:=\\s]*(-?\\d+)[,\\s/|]+z[:=\\s]*(-?\\d+)(.*)", Pattern.CASE_INSENSITIVE);
+    private static final Pattern BARE_COORD = Pattern.compile("(?:^|[\\s\\(\\[])(-?\\d{1,4})[,\\s/|]+(\\d{1,3})[,\\s/|]+(-?\\d{1,4})(?:$|[\\s\\)\\]|,])(.*)");
 
     private record HubWarp(String cmd, String name, BlockPos pos) {}
     private static final List<HubWarp> HUB_WARPS = List.of(
@@ -71,17 +72,34 @@ public class WaypointManager {
     }
 
     public static void onChatMessage(String raw) {
-        String clean = raw.replaceAll("§.", "");
-        Matcher cm = COORD_PATTERN.matcher(clean);
-        if (!cm.find()) return;
+        String clean = raw.replaceAll("§.", "").trim();
         Matcher sm = SENDER_PATTERN.matcher(clean);
-        String sender = sm.find() ? sm.group(1) : "Chat";
-        int x = Integer.parseInt(cm.group(1)), y = Integer.parseInt(cm.group(2)), z = Integer.parseInt(cm.group(3));
-        String tail = cm.group(4) != null ? cm.group(4).toLowerCase() : "";
+        if (!sm.matches()) return;
+        String sender = sm.group(1);
+        String msgBody = sm.group(2);
+
+        int x, y, z;
+        String tail;
+        Matcher lm = LABELED_COORD.matcher(msgBody);
+        if (lm.find()) {
+            x = Integer.parseInt(lm.group(1));
+            y = Integer.parseInt(lm.group(2));
+            z = Integer.parseInt(lm.group(3));
+            tail = lm.group(4) != null ? lm.group(4).toLowerCase() : "";
+        } else {
+            Matcher bm = BARE_COORD.matcher(msgBody);
+            if (!bm.find()) return;
+            x = Integer.parseInt(bm.group(1));
+            y = Integer.parseInt(bm.group(2));
+            z = Integer.parseInt(bm.group(3));
+            tail = bm.group(4) != null ? bm.group(4).toLowerCase() : "";
+            if (y < 1 || y > 256 || Math.abs(x) > 1000 || Math.abs(z) > 1000) return;
+        }
+
         Minecraft mc = Minecraft.getInstance();
         if (mc.player != null && sender.equalsIgnoreCase(mc.player.getName().getString())) return;
         BlockPos pos = new BlockPos(x, y, z);
-        String mobName = detectRareMob(clean.toLowerCase() + " " + tail);
+        String mobName = detectRareMob(msgBody.toLowerCase() + " " + tail);
         String displayLabel;
         if (mobName != null) {
             if (!DianaConfig.rareMobWaypoints) return;
