@@ -199,6 +199,17 @@ public class WaypointManager {
             pose.translate(wx, wy, wz);
             pose.mulPose(mc.gameRenderer.mainCamera().rotation());
             pose.scale(scale, -scale, scale);
+            pose.pushPose();
+            pose.translate(wx, wy, wz);
+            pose.mulPose(new org.joml.Quaternionf().rotationY((float) Math.atan2(wx, wz)));
+            pose.scale(scale, -scale, scale);
+            Component beam = Component.literal("┃");
+            float bw = -mc.font.width(beam) / 2f;
+            for (int seg = 1; seg <= 28; seg++) {
+                int alpha = Math.max(0x28, 0xC0 - seg * 5) << 24;
+                context.submitNodeCollector().submitText(pose, bw, -seg * 8.5f, beam.getVisualOrderText(), false, Font.DisplayMode.SEE_THROUGH, 15728880, (wp.color & 0x00FFFFFF) | alpha, 0, 0);
+            }
+            pose.popPose();
             Component text = Component.literal("▼ " + wp.label + " §e[" + (int) dist + "m]");
             context.submitNodeCollector().submitText(pose, -mc.font.width(text) / 2f, 0f, text.getVisualOrderText(), true, Font.DisplayMode.SEE_THROUGH, 15728880, wp.color | 0xFF000000, 0x80000000, 0);
             pose.popPose();
