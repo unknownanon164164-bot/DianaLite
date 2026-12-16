@@ -9,12 +9,13 @@ import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.phys.Vec3;
 import java.util.*;
 import java.util.regex.*;
 
 public class WaypointManager {
-    private static final Pattern SENDER_PATTERN = Pattern.compile("^(?:Party > |Co-op > |Guild > |From |To )?(?:[^:]*?\\s)?([A-Za-z0-9_]{1,16})(?:\\s*\\[[^\\]]+\\])?:\\s*(.*)$");
+    private static final Pattern SENDER_PATTERN = Pattern.compile("^(?:Party > |Co-op > |Guild > |Officer > |All > |From |To )?(?:[^:]*?\\s)?([A-Za-z0-9_]{1,16})(?:\\s*\\[[^\\]]+\\])?:\\s*(.*)$");
     private static final Pattern LABELED_COORD = Pattern.compile("x[:=\\s]*(-?\\d+)[,\\s/|]+y[:=\\s]*(-?\\d+)[,\\s/|]+z[:=\\s]*(-?\\d+)(.*)", Pattern.CASE_INSENSITIVE);
     private static final Pattern BARE_COORD = Pattern.compile("(?:^|[^0-9\\-])(-?\\d{1,4})[,\\s/|]+(\\d{1,3})[,\\s/|]+(-?\\d{1,4})(?:$|[^0-9])(.*)");
 
@@ -104,20 +105,23 @@ public class WaypointManager {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player != null && sender.equalsIgnoreCase(mc.player.getName().getString())) return;
         BlockPos pos = new BlockPos(x, y, z);
-        String mobName = detectRareMob(msgBody.toLowerCase() + " " + tail);
+        String note = tail.replaceAll("^[,\\s|\\-:/!?)\\]]+", "").trim();
+        String mobName = detectRareMob((msgBody + " " + note).toLowerCase());
         String displayLabel;
         if (mobName != null) {
             if (!DianaConfig.rareMobWaypoints) return;
             displayLabel = mobName + " (" + sender + ")";
+            int color = getMobColor(mobName);
             WAYPOINTS.removeIf(e -> e.pos.distSqr(pos) < 9);
-            WAYPOINTS.add(new Waypoint(pos, displayLabel, getMobColor(mobName)));
+            WAYPOINTS.add(new Waypoint(pos, displayLabel, color));
             LootshareTracker.startTrackingMob(mobName, sender);
+            triggerBanner(displayLabel, x + ", " + y + ", " + z, pos, color, mc);
         } else {
             if (!DianaConfig.chatWaypoints) return;
-            String note = tail.replaceAll("^[,\\s|\\-:/]+", "").trim();
             displayLabel = note.isEmpty() ? (sender + " (" + x + ", " + y + ", " + z + ")") : (sender + ": " + note + " (" + x + ", " + y + ", " + z + ")");
             WAYPOINTS.removeIf(e -> e.pos.distSqr(pos) < 9);
             WAYPOINTS.add(new Waypoint(pos, displayLabel, 0x55FFFF));
+            triggerBanner("Waypoint: " + sender, note.isEmpty() ? (x + ", " + y + ", " + z) : (note + " (" + x + ", " + y + ", " + z + ")"), pos, 0x55FFFF, mc);
         }
 
         HubWarp bestWarp = findBestWarp(pos, mc);
@@ -134,10 +138,16 @@ public class WaypointManager {
         }
     }
 
+    private static void triggerBanner(String title, String sub, BlockPos pos, int color, Minecraft mc) {
+        bannerTitle = title; bannerSub = sub; bannerPos = pos; bannerColor = color;
+        bannerUntil = System.currentTimeMillis() + 3500L;
+        if (mc.player != null) mc.player.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, 0.8f, 1.2f);
+    }
+
     private static String detectRareMob(String text) {
-        if (text.contains("inquisitor")) return "Minos Inquisitor";
-        if (text.contains("king minos")) return "King Minos";
-        if (text.contains("manticore")) return "Manticore";
+        if (text.contains("inquisitor") || text.matches(".*\\binq\\b.*")) return "Minos Inquisitor";
+        if (text.contains("king minos") || text.matches(".*\\bking\\b.*")) return "King Minos";
+        if (text.contains("manticore") || text.matches(".*\\bmanti\\b.*")) return "Manticore";
         if (text.contains("sphinx")) return "Sphinx";
         return null;
     }
@@ -152,7 +162,7 @@ public class WaypointManager {
         };
     }
 
-    public static void clearAll() { WAYPOINTS.clear(); latestWarpCmd = null; }
+    public static void clearAll() { WAYPOINTS.clear(); latestWarpCmd = null; bannerUntil = 0L; }
 
     public static void tick(Minecraft mc) {
         if (mc.player == null) return;
