@@ -549,7 +549,7 @@ public class PartyCommands {
             case "!stinger", "!fatefulstinger" -> { if (DianaConfig.pcDrops) reply(dropStats("Fated Stingers", "stinger", "lsstinger", mantiKills, "Manticores", null)); }
             case "!stingerls", "!lsstinger" -> { if (DianaConfig.pcDrops) reply("LS Fated Stingers: " + get("lsstinger")); }
             case "!brain", "!brainfood", "!food" -> { if (DianaConfig.pcDrops) reply(dropStats("Brain Food", "brain", "lsbrain", sphinxKills, "Sphinxes", null)); }
-            case "!brainfoodls", "!lsbrain", "!foodls" -> { if (DianaConfig.pcDrops) reply("LS Brain Food: " + get("lsbrain")); }
+            case "!brainls", "!brainfoodls", "!lsbrain", "!foodls" -> { if (DianaConfig.pcDrops) reply("LS Brain Food: " + get("lsbrain")); }
             case "!frag", "!fragment", "!fragments", "!mythosfragment" -> { if (DianaConfig.pcDrops) reply("Mythos Fragments: " + get("fragment") + " (~" + PriceTracker.formatCoins(get("fragment") * PriceTracker.get("fragment")) + ")"); }
             case "!braided", "!braidedfeather" -> { if (DianaConfig.pcDrops) reply("Braided Feathers: " + get("braided") + " (~" + PriceTracker.formatCoins(get("braided") * PriceTracker.get("braided")) + ")"); }
             case "!feather", "!feathers" -> { if (DianaConfig.pcDrops) reply("Griffin Feathers: " + get("feather") + " (~" + PriceTracker.formatCoins(get("feather") * PriceTracker.get("feather")) + ")"); }
@@ -559,7 +559,7 @@ public class PartyCommands {
             case "!plushie", "!tiger" -> { if (DianaConfig.pcDrops) reply("Crochet Tiger Plushies: " + get("plushie")); }
             case "!remedy", "!antiqueremedies" -> { if (DianaConfig.pcDrops) reply("Antique Remedies: " + get("remedy")); }
             case "!crown", "!crownofgreed", "!crowns" -> { if (DianaConfig.pcDrops) reply("Crowns of Greed: " + get("crown")); }
-            case "!souvenirs" -> { if (DianaConfig.pcDrops) reply("Washed-up Souvenirs: " + get("souvenir")); }
+            case "!souvenir", "!souvenirs" -> { if (DianaConfig.pcDrops) reply("Washed-up Souvenirs: " + get("souvenir")); }
             case "!urn", "!urns", "!cretanurn" -> { if (DianaConfig.pcDrops) reply("Cretan Urns: " + get("urn")); }
             case "!hilt" -> { if (DianaConfig.pcDrops) reply("Hilts of Revelations: " + get("hilt")); }
             case "!myth", "!myththefish" -> { if (DianaConfig.pcDrops) reply("Myth the Fish: " + get("myth")); }
