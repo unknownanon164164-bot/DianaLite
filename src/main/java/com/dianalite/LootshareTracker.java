@@ -30,9 +30,12 @@ public class LootshareTracker {
     private static final Set<Integer> rareMobEntityIds = new HashSet<>();
 
     public static void startTrackingMob(String mobName, String mobSpawner) {
-        activeMob = cleanMobName(mobName);
+        String cleaned = cleanMobName(mobName);
+        long now = System.currentTimeMillis();
+        if (cleaned.equals(activeMob) && (now - mobStartTime) < 45_000L) return;
+        activeMob = cleaned;
         spawner = mobSpawner;
-        mobStartTime = System.currentTimeMillis();
+        mobStartTime = now;
         selfSentLs = false;
         sawMobEntity = false;
         lootsharedPlayers.clear();
