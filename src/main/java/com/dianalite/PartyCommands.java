@@ -12,7 +12,7 @@ import java.util.regex.Pattern;
 
 public class PartyCommands {
     private static final Pattern PARTY_MSG = Pattern.compile("^Party > (?:\\[[^\\]]+\\] )*([A-Za-z0-9_]{1,16}):\\s*(![a-zA-Z0-9]+)(?:\\s+(.*))?$");
-    private static final Pattern MF_PATTERN = Pattern.compile("\\(\\+([0-9.,]+)%?\\s*✯?\\s*Magic Find\\)", Pattern.CASE_INSENSITIVE);
+    private static final Pattern MF_PATTERN = Pattern.compile("\\(\\+?([0-9.,]+)%?[^)]*Magic Find\\)", Pattern.CASE_INSENSITIVE);
 
     private static final Map<String, Integer> COUNTS = new HashMap<>();
     private static final Map<String, Integer> SINCE = new HashMap<>();
@@ -433,9 +433,15 @@ public class PartyCommands {
             if (mf.find()) {
                 try {
                     dropMfVal = Double.parseDouble(mf.group(1).replace(",", ""));
-                    if (dropMfVal > highestMf) highestMf = dropMfVal;
                 } catch (Exception ignored) {}
             }
+            if (dropMfVal <= 0.0) {
+                String tabMf = readTabMagicFind(Minecraft.getInstance());
+                if (tabMf != null) {
+                    try { dropMfVal = Double.parseDouble(tabMf.replace("✯", "").replace(",", "").trim()); } catch (Exception ignored) {}
+                }
+            }
+            if (dropMfVal > highestMf) highestMf = dropMfVal;
             if (lower.contains("chimera")) { if (dropMfVal > DROP_MF.getOrDefault("Chimera", 0.0)) DROP_MF.put("Chimera", dropMfVal); if (isLs) { inc("lschim"); resetSince("chimls"); } else { inc("chim"); resetSince("chim"); } }
             else if (lower.contains("looting vii") || lower.contains("looting 7") || lower.contains("looting v")) { if (dropMfVal > DROP_MF.getOrDefault("Looting VII", 0.0)) DROP_MF.put("Looting VII", dropMfVal); if (isLs) { inc("lsbook"); resetSince("lootingls"); } else { inc("book"); resetSince("looting"); } }
             else if (lower.contains("daedalus stick")) { inc("stick"); resetSince("stick"); }
@@ -611,9 +617,8 @@ public class PartyCommands {
         for (PlayerInfo info : mc.getConnection().getOnlinePlayers()) {
             if (info.getTabListDisplayName() != null) {
                 String line = info.getTabListDisplayName().getString().replaceAll("§.", "").trim();
-                if (line.toLowerCase().contains("magic find")) {
-                    return line.replace("✯", "").replaceAll("(?i)magic find:?", "").trim();
-                }
+                Matcher m = Pattern.compile("(?i)(?:✯\\s*)?magic\\s*find:?\\s*\\+?([0-9.,]+)").matcher(line);
+                if (m.find()) return m.group(1) + "✯";
             }
         }
         return null;

@@ -5,7 +5,10 @@ import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.HoverEvent;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.phys.Vec3;
 import java.util.*;
 import java.util.regex.*;
@@ -13,6 +16,16 @@ import java.util.regex.*;
 public class WaypointManager {
     private static final Pattern SENDER_PATTERN = Pattern.compile("^(?:Party > |Co-op > |Guild > |From )?(?:\\[[^\\]]+\\] )*([A-Za-z0-9_]{1,16}):");
     private static final Pattern COORD_PATTERN = Pattern.compile("x:\\s*(-?\\d+),?\\s*y:\\s*(-?\\d+),?\\s*z:\\s*(-?\\d+)(.*)", Pattern.CASE_INSENSITIVE);
+
+    private record HubWarp(String cmd, String name, BlockPos pos) {}
+    private static final List<HubWarp> HUB_WARPS = List.of(
+        new HubWarp("warp hub", "Hub", new BlockPos(-3, 70, -70)),
+        new HubWarp("warp castle", "Castle", new BlockPos(-250, 130, 45)),
+        new HubWarp("warp museum", "Museum", new BlockPos(-75, 76, 80)),
+        new HubWarp("warp wizard", "Wizard Tower", new BlockPos(42, 122, 69)),
+        new HubWarp("warp crypt", "Crypts", new BlockPos(-161, 61, -99)),
+        new HubWarp("warp da", "Dark Auction", new BlockPos(91, 75, 176))
+    );
 
     public static class Waypoint {
         public final BlockPos pos;
@@ -29,6 +42,33 @@ public class WaypointManager {
     }
 
     private static final List<Waypoint> WAYPOINTS = new ArrayList<>();
+    private static String latestWarpCmd = null;
+    private static long latestWarpTime = 0L;
+
+    public static void warpToLatest() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.getConnection() == null) return;
+        if (latestWarpCmd == null || System.currentTimeMillis() - latestWarpTime > 60_000L) {
+            DianaLiteMod.chatMsg("§c[DianaLite] No active waypoint warp available.");
+            return;
+        }
+        mc.getConnection().sendCommand(latestWarpCmd);
+    }
+
+    private static HubWarp findBestWarp(BlockPos target, Minecraft mc) {
+        HubWarp best = null;
+        double bestDist = Double.MAX_VALUE;
+        for (HubWarp hw : HUB_WARPS) {
+            double d = Math.sqrt(hw.pos.distSqr(target));
+            if (d < bestDist) { bestDist = d; best = hw; }
+        }
+        if (best == null) return null;
+        if (mc.player != null) {
+            double playerDist = Math.sqrt(mc.player.blockPosition().distSqr(target));
+            if (playerDist <= bestDist + 25.0) return null;
+        }
+        return best;
+    }
 
     public static void onChatMessage(String raw) {
         String clean = raw.replaceAll("§.", "");
@@ -42,15 +82,31 @@ public class WaypointManager {
         if (mc.player != null && sender.equalsIgnoreCase(mc.player.getName().getString())) return;
         BlockPos pos = new BlockPos(x, y, z);
         String mobName = detectRareMob(clean.toLowerCase() + " " + tail);
+        String displayLabel;
         if (mobName != null) {
             if (!DianaConfig.rareMobWaypoints) return;
+            displayLabel = mobName + " (" + sender + ")";
             WAYPOINTS.removeIf(e -> e.pos.distSqr(pos) < 9);
-            WAYPOINTS.add(new Waypoint(pos, mobName + " (" + sender + ")", getMobColor(mobName)));
+            WAYPOINTS.add(new Waypoint(pos, displayLabel, getMobColor(mobName)));
             LootshareTracker.startTrackingMob(mobName, sender);
         } else {
             if (!DianaConfig.chatWaypoints) return;
+            displayLabel = sender + " (" + x + ", " + y + ", " + z + ")";
             WAYPOINTS.removeIf(e -> e.pos.distSqr(pos) < 9);
-            WAYPOINTS.add(new Waypoint(pos, sender + " (" + x + ", " + y + ", " + z + ")", 0x55FFFF));
+            WAYPOINTS.add(new Waypoint(pos, displayLabel, 0x55FFFF));
+        }
+
+        HubWarp bestWarp = findBestWarp(pos, mc);
+        if (bestWarp != null && mc.player != null) {
+            latestWarpCmd = bestWarp.cmd;
+            latestWarpTime = System.currentTimeMillis();
+            int warpDist = (int) Math.round(Math.sqrt(bestWarp.pos.distSqr(pos)));
+            MutableComponent msg = Component.literal("§6§l[DianaLite] §e" + displayLabel + " §7-> Nearest: §b/" + bestWarp.cmd + " §7(" + warpDist + "m) ");
+            MutableComponent clickBtn = Component.literal("§a§l[WARP]")
+                .withStyle(style -> style
+                    .withClickEvent(new ClickEvent.RunCommand("/" + bestWarp.cmd))
+                    .withHoverEvent(new HoverEvent.ShowText(Component.literal("§eClick to run /" + bestWarp.cmd))));
+            mc.player.sendSystemMessage(msg.append(clickBtn));
         }
     }
 
@@ -72,7 +128,7 @@ public class WaypointManager {
         };
     }
 
-    public static void clearAll() { WAYPOINTS.clear(); }
+    public static void clearAll() { WAYPOINTS.clear(); latestWarpCmd = null; }
 
     public static void tick(Minecraft mc) {
         if (mc.player == null) return;
