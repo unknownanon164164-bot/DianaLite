@@ -115,13 +115,13 @@ public class WaypointManager {
             WAYPOINTS.removeIf(e -> e.pos.distSqr(pos) < 9);
             WAYPOINTS.add(new Waypoint(pos, displayLabel, color));
             LootshareTracker.startTrackingMob(mobName, sender);
-            triggerBanner(displayLabel, x + ", " + y + ", " + z, pos, color, mc);
+            triggerBanner("§l" + mobName + " §b§l(" + sender + ")", x + ", " + y + ", " + z, pos, 0xFF80DF, mc);
         } else {
             if (!DianaConfig.chatWaypoints) return;
             displayLabel = note.isEmpty() ? (sender + " (" + x + ", " + y + ", " + z + ")") : (sender + ": " + note + " (" + x + ", " + y + ", " + z + ")");
             WAYPOINTS.removeIf(e -> e.pos.distSqr(pos) < 9);
             WAYPOINTS.add(new Waypoint(pos, displayLabel, 0x55FFFF));
-            triggerBanner("Waypoint: " + sender, note.isEmpty() ? (x + ", " + y + ", " + z) : (note + " (" + x + ", " + y + ", " + z + ")"), pos, 0x55FFFF, mc);
+            triggerBanner("§lWaypoint: §b§l" + sender, note.isEmpty() ? (x + ", " + y + ", " + z) : (note + " (" + x + ", " + y + ", " + z + ")"), pos, 0xFF80DF, mc);
         }
 
         HubWarp bestWarp = findBestWarp(pos, mc);
@@ -175,11 +175,19 @@ public class WaypointManager {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
         int cx = mc.getWindow().getGuiScaledWidth() / 2;
-        int y = mc.getWindow().getGuiScaledHeight() / 4;
-        String liveTitle = bannerTitle + (bannerPos != null ? " §e[" + (int) Math.sqrt(mc.player.blockPosition().distSqr(bannerPos)) + "m]" : "");
-        graphics.centeredText(mc.font, liveTitle, cx, y, bannerColor | 0xFF000000);
+        int cy = mc.getWindow().getGuiScaledHeight() / 2 - 24;
+        String liveTitle = bannerTitle + (bannerPos != null ? " §e§l[" + (int) Math.sqrt(mc.player.blockPosition().distSqr(bannerPos)) + "m]" : "");
+        graphics.pose().pushMatrix();
+        graphics.pose().translate(cx, cy);
+        graphics.pose().scale(2.2f, 2.2f);
+        graphics.centeredText(mc.font, liveTitle, 0, 0, 0xFFFF80DF);
+        graphics.pose().popMatrix();
         if (bannerSub != null) {
-            graphics.centeredText(mc.font, bannerSub, cx, y + 11, 0xFFFFFFFF);
+            graphics.pose().pushMatrix();
+            graphics.pose().translate(cx, cy + 22);
+            graphics.pose().scale(1.2f, 1.2f);
+            graphics.centeredText(mc.font, "§f§l" + bannerSub, 0, 0, 0xFFFFFFFF);
+            graphics.pose().popMatrix();
         }
     }
 
@@ -195,10 +203,6 @@ public class WaypointManager {
             double actual = Math.sqrt(wx * wx + wy * wy + wz * wz);
             if (actual > 40.0) { double ratio = 40.0 / actual; wx *= ratio; wy *= ratio; wz *= ratio; }
             float scale = (float) (0.03 * Math.max(1.0, Math.min(actual, 40.0) / 8.0));
-            pose.pushPose();
-            pose.translate(wx, wy, wz);
-            pose.mulPose(mc.gameRenderer.mainCamera().rotation());
-            pose.scale(scale, -scale, scale);
             pose.pushPose();
             pose.translate(wx, wy, wz);
             pose.mulPose(new org.joml.Quaternionf().rotationY((float) Math.atan2(wx, wz)));
