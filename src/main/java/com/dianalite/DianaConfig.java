@@ -47,6 +47,13 @@ public class DianaConfig {
     public static boolean announceHilt = false;
     public static boolean announceMythTheFish = false;
 
+    public static boolean warpHub = true;
+    public static boolean warpCastle = true;
+    public static boolean warpMuseum = true;
+    public static boolean warpWizard = true;
+    public static boolean warpCrypt = true;
+    public static boolean warpDa = true;
+
     public static int hudX = 10;
     public static int hudY = 40;
 
@@ -59,6 +66,12 @@ public class DianaConfig {
             Properties p = new Properties();
             p.load(in);
             chatWaypoints = Boolean.parseBoolean(p.getProperty("chatWaypoints", "true"));
+            warpHub = Boolean.parseBoolean(p.getProperty("warpHub", "true"));
+            warpCastle = Boolean.parseBoolean(p.getProperty("warpCastle", "true"));
+            warpMuseum = Boolean.parseBoolean(p.getProperty("warpMuseum", "true"));
+            warpWizard = Boolean.parseBoolean(p.getProperty("warpWizard", "true"));
+            warpCrypt = Boolean.parseBoolean(p.getProperty("warpCrypt", "true"));
+            warpDa = Boolean.parseBoolean(p.getProperty("warpDa", "true"));
             rareMobWaypoints = Boolean.parseBoolean(p.getProperty("rareMobWaypoints", "true"));
             lootshareMessage = Boolean.parseBoolean(p.getProperty("lootshareMessage", "true"));
             lootshareOverlay = Boolean.parseBoolean(p.getProperty("lootshareOverlay", "true"));
@@ -108,6 +121,12 @@ public class DianaConfig {
         try (OutputStream out = new FileOutputStream(CONFIG_PATH.toFile())) {
             Properties p = new Properties();
             p.setProperty("chatWaypoints", String.valueOf(chatWaypoints));
+            p.setProperty("warpHub", String.valueOf(warpHub));
+            p.setProperty("warpCastle", String.valueOf(warpCastle));
+            p.setProperty("warpMuseum", String.valueOf(warpMuseum));
+            p.setProperty("warpWizard", String.valueOf(warpWizard));
+            p.setProperty("warpCrypt", String.valueOf(warpCrypt));
+            p.setProperty("warpDa", String.valueOf(warpDa));
             p.setProperty("rareMobWaypoints", String.valueOf(rareMobWaypoints));
             p.setProperty("lootshareMessage", String.valueOf(lootshareMessage));
             p.setProperty("lootshareOverlay", String.valueOf(lootshareOverlay));

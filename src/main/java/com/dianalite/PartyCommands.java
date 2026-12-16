@@ -378,8 +378,8 @@ public class PartyCommands {
             }
             if (hitSack) saveStats();
         }
-        boolean isDrop = clean.startsWith("RARE DROP!") || clean.startsWith("LOOT SHARE!");
-        boolean isLs = clean.startsWith("LOOT SHARE!");
+        boolean isDrop = clean.contains("RARE DROP!") || clean.contains("LOOT SHARE!");
+        boolean isLs = clean.contains("LOOT SHARE!") || LootshareTracker.isPartyLootshareDrop();
         if (lower.contains("you dug out a")) saveStats();
         if (isDrop) {
             double dropMfVal = 0.0;
@@ -398,13 +398,13 @@ public class PartyCommands {
             if (dropMfVal > highestMf) highestMf = dropMfVal;
             if (lower.contains("chimera")) { if (dropMfVal > DROP_MF.getOrDefault("Chimera", 0.0)) DROP_MF.put("Chimera", dropMfVal); if (isLs) { inc("lschim"); resetSince("chimls"); } else { inc("chim"); resetSince("chim"); } }
             else if (lower.contains("looting vii") || lower.contains("looting 7") || lower.contains("looting v")) { if (dropMfVal > DROP_MF.getOrDefault("Looting VII", 0.0)) DROP_MF.put("Looting VII", dropMfVal); if (isLs) { inc("lsbook"); resetSince("lootingls"); } else { inc("book"); resetSince("looting"); } }
-            else if (lower.contains("daedalus stick")) { inc("stick"); resetSince("stick"); }
-            else if (lower.contains("minos relic")) { if (dropMfVal > DROP_MF.getOrDefault("Relic", 0.0)) DROP_MF.put("Relic", dropMfVal); inc("relic"); resetSince("relic"); }
+            else if (lower.contains("daedalus stick")) { if (isLs) inc("lsstick"); else { inc("stick"); resetSince("stick"); } }
+            else if (lower.contains("minos relic")) { if (dropMfVal > DROP_MF.getOrDefault("Relic", 0.0)) DROP_MF.put("Relic", dropMfVal); if (isLs) inc("lsrelic"); else { inc("relic"); resetSince("relic"); } }
             else if (lower.contains("manti-core")) { if (dropMfVal > DROP_MF.getOrDefault("Manti-core", 0.0)) DROP_MF.put("Manti-core", dropMfVal); if (isLs) { inc("lscore"); resetSince("corels"); } else { inc("core"); resetSince("core"); } }
             else if (lower.contains("shimmering wool")) { if (dropMfVal > DROP_MF.getOrDefault("Wool", 0.0)) DROP_MF.put("Wool", dropMfVal); if (isLs) { inc("lsshimmering"); resetSince("woolls"); } else { inc("wool"); resetSince("wool"); } }
             else if (lower.contains("fated stinger") || lower.contains("fateful stinger")) { if (dropMfVal > DROP_MF.getOrDefault("Stinger", 0.0)) DROP_MF.put("Stinger", dropMfVal); inc(isLs ? "lsstinger" : "stinger"); }
             else if (lower.contains("brain food")) { inc(isLs ? "lsbrain" : "brain"); }
-            else if (lower.contains("mythological dye")) { if (dropMfVal > DROP_MF.getOrDefault("Dye", 0.0)) DROP_MF.put("Dye", dropMfVal); inc("dye"); }
+            else if (lower.contains("mythological dye")) { if (dropMfVal > DROP_MF.getOrDefault("Dye", 0.0)) DROP_MF.put("Dye", dropMfVal); inc(isLs ? "lsdye" : "dye"); }
             else if (lower.contains("dwarf turtle shelmet")) { inc("shelmet"); }
             else if (lower.contains("crochet tiger plushie")) { inc("plushie"); }
             else if (lower.contains("antique remedies")) { inc("remedy"); }
@@ -540,8 +540,10 @@ public class PartyCommands {
             case "!chimls", "!lschim", "!chimerals" -> { if (DianaConfig.pcDrops) reply("LS Chimeras: " + get("lschim") + " | Since: " + getSince("chimls") + " Inqs"); }
             case "!book", "!books", "!looting", "!looting7", "!lootingvii" -> { if (DianaConfig.pcDrops) reply(dropStats("Looting VII", "book", "lsbook", sphinxKills, "Sphinxes", "looting")); }
             case "!bookls", "!lsbook", "!lootingls", "!looting7ls", "!lslooting", "!lslooting7" -> { if (DianaConfig.pcDrops) reply("LS Looting VII: " + get("lsbook") + " | Since: " + getSince("lootingls") + " Sphinxes"); }
-            case "!stick", "!sticks" -> { if (DianaConfig.pcDrops) reply(dropStats("Daedalus Sticks", "stick", null, 0, "Minotaurs", "stick")); }
-            case "!relic", "!relics" -> { if (DianaConfig.pcDrops) reply(dropStats("Minos Relics", "relic", null, 0, "Champions", "relic")); }
+            case "!stick", "!sticks" -> { if (DianaConfig.pcDrops) reply(dropStats("Daedalus Sticks", "stick", "lsstick", 0, "Minotaurs", "stick")); }
+            case "!stickls", "!lsstick" -> { if (DianaConfig.pcDrops) reply("LS Daedalus Sticks: " + get("lsstick")); }
+            case "!relic", "!relics" -> { if (DianaConfig.pcDrops) reply(dropStats("Minos Relics", "relic", "lsrelic", 0, "Champions", "relic")); }
+            case "!relicls", "!lsrelic" -> { if (DianaConfig.pcDrops) reply("LS Minos Relics: " + get("lsrelic")); }
             case "!core" -> { if (DianaConfig.pcDrops) reply(dropStats("Manti-cores", "core", "lscore", mantiKills, "Manticores", "core")); }
             case "!corels", "!lscore" -> { if (DianaConfig.pcDrops) reply("LS Manti-cores: " + get("lscore") + " | Since: " + getSince("corels") + " Manticores"); }
             case "!wool", "!shimmering", "!shimmeringwool" -> { if (DianaConfig.pcDrops) reply(dropStats("Shimmering Wool", "wool", "lsshimmering", kingKills, "King Minos", "wool")); }

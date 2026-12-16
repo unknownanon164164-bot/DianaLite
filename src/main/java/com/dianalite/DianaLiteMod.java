@@ -51,10 +51,10 @@ public class DianaLiteMod implements ClientModInitializer {
         lastChatRaw = raw;
         lastChatTime = now;
         WaypointManager.onChatMessage(raw);
-        LootshareTracker.onChatMessage(raw);
         SphinxSolver.onChatMessage(message, raw);
         RareDropAnnouncer.onChatMessage(raw);
         PartyCommands.onChatMessage(raw);
+        LootshareTracker.onChatMessage(raw);
     }
 
     @Override

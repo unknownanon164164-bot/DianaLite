@@ -66,6 +66,12 @@ public class WaypointManager {
         HubWarp best = null;
         double bestDist = Double.MAX_VALUE;
         for (HubWarp hw : HUB_WARPS) {
+            if (hw.cmd.equals("warp hub") && !DianaConfig.warpHub) continue;
+            if (hw.cmd.equals("warp castle") && !DianaConfig.warpCastle) continue;
+            if (hw.cmd.equals("warp museum") && !DianaConfig.warpMuseum) continue;
+            if (hw.cmd.equals("warp wizard") && !DianaConfig.warpWizard) continue;
+            if (hw.cmd.equals("warp crypt") && !DianaConfig.warpCrypt) continue;
+            if (hw.cmd.equals("warp da") && !DianaConfig.warpDa) continue;
             double d = Math.sqrt(hw.pos.distSqr(target));
             if (d < bestDist) { bestDist = d; best = hw; }
         }

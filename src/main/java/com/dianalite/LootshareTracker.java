@@ -7,7 +7,9 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.phys.AABB;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.regex.Matcher;
@@ -28,6 +30,17 @@ public class LootshareTracker {
     private static int tickCounter = 0;
     private static final Set<String> lootsharedPlayers = new LinkedHashSet<>();
     private static final Set<Integer> rareMobEntityIds = new HashSet<>();
+    private static final Map<Integer, Float> trackedMobHp = new HashMap<>();
+    private static long lastDamageAttemptTime = 0L;
+    private static long lastSelfRareMobTime = 0L;
+
+    public static boolean isPartyLootshareDrop() {
+        Minecraft mc = Minecraft.getInstance();
+        String self = mc.player != null ? mc.player.getName().getString() : "";
+        long now = System.currentTimeMillis();
+        if (activeMob != null && spawner != null && !spawner.equalsIgnoreCase(self) && (now - mobStartTime) < 60_000L) return true;
+        return (now - lastSelfRareMobTime) > 45_000L && !lootsharedPlayers.isEmpty();
+    }
 
     public static void startTrackingMob(String mobName, String mobSpawner) {
         String cleaned = cleanMobName(mobName);
@@ -40,6 +53,8 @@ public class LootshareTracker {
         sawMobEntity = false;
         lootsharedPlayers.clear();
         rareMobEntityIds.clear();
+        trackedMobHp.clear();
+        lastDamageAttemptTime = 0L;
     }
 
     private static void clearOverlay() {
@@ -48,6 +63,8 @@ public class LootshareTracker {
         sawMobEntity = false;
         lootsharedPlayers.clear();
         rareMobEntityIds.clear();
+        trackedMobHp.clear();
+        lastDamageAttemptTime = 0L;
         lastSentLsTime = 0L;
     }
 
@@ -122,11 +139,14 @@ public class LootshareTracker {
     }
 
     public static void onPlayerAttack(Entity target) {
-        if (!DianaConfig.lootshareMessage || target == null) return;
+        if (!DianaConfig.lootshareMessage || target == null || activeMob == null) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null) return;
         refreshRareMobIds(mc);
-        if (rareMobEntityIds.contains(target.getId())) trySendLootshare(mc);
+        if (rareMobEntityIds.contains(target.getId())) {
+            lastDamageAttemptTime = System.currentTimeMillis();
+            if (target instanceof LivingEntity living) trackedMobHp.putIfAbsent(living.getId(), living.getHealth());
+        }
     }
 
     public static void onChatMessage(String raw) {
@@ -136,6 +156,7 @@ public class LootshareTracker {
         if (lower.contains("you dug out a") && isRareMobText(lower)) {
             Minecraft mc = Minecraft.getInstance();
             String selfName = mc.player != null ? mc.player.getName().getString() : "You";
+            lastSelfRareMobTime = System.currentTimeMillis();
             startTrackingMob(clean, selfName);
             return;
         }
@@ -147,7 +168,7 @@ public class LootshareTracker {
                 for (int id : rareMobEntityIds) {
                     Entity e = mc.level.getEntity(id);
                     if (e != null && e.distanceToSqr(mc.player) <= 36.0) {
-                        trySendLootshare(mc);
+                        lastDamageAttemptTime = System.currentTimeMillis();
                         break;
                     }
                 }
@@ -175,18 +196,25 @@ public class LootshareTracker {
     public static void tick(Minecraft mc) {
         if (mc.level == null || mc.player == null) return;
 
-        if (++tickCounter % 5 == 0) {
+        if (++tickCounter % 4 == 0 && activeMob != null && !selfSentLs && DianaConfig.lootshareMessage) {
             refreshRareMobIds(mc);
-            if (!selfSentLs && DianaConfig.lootshareMessage && !rareMobEntityIds.isEmpty()) {
-                for (Entity e : mc.level.entitiesForRendering()) {
-                    if (e instanceof Projectile proj && proj.getOwner() == mc.player) {
-                        for (int id : rareMobEntityIds) {
-                            Entity mob = mc.level.getEntity(id);
-                            if (mob instanceof LivingEntity living && living.hurtTime > 0 && proj.distanceToSqr(living) <= 4.0) {
-                                trySendLootshare(mc);
-                                break;
-                            }
-                        }
+            long now = System.currentTimeMillis();
+            for (Entity e : mc.level.entitiesForRendering()) {
+                if (e instanceof Projectile proj && proj.getOwner() == mc.player) {
+                    for (int id : rareMobEntityIds) {
+                        Entity mob = mc.level.getEntity(id);
+                        if (mob != null && proj.distanceToSqr(mob) <= 6.25) lastDamageAttemptTime = now;
+                    }
+                }
+            }
+            for (int id : rareMobEntityIds) {
+                Entity mob = mc.level.getEntity(id);
+                if (mob instanceof LivingEntity living && living.isAlive()) {
+                    float curHp = living.getHealth();
+                    Float prevHp = trackedMobHp.put(id, curHp);
+                    if (prevHp != null && (prevHp - curHp) >= Math.max(1.0f, living.getMaxHealth() * 0.005f) && (now - lastDamageAttemptTime) <= 1500L) {
+                        trySendLootshare(mc);
+                        break;
                     }
                 }
             }
