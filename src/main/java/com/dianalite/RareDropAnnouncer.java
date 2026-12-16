@@ -39,6 +39,7 @@ public class RareDropAnnouncer {
 
         if (matchedDrop == null) return;
 
+        int dropNum = PartyCommands.getTotalDrops(priceKey) + 1;
         double val = priceKey != null ? PriceTracker.get(priceKey) : 0.0;
         String priceStr = val > 0 ? PriceTracker.formatCoins(val) : "";
 
@@ -54,7 +55,7 @@ public class RareDropAnnouncer {
 
         Minecraft mc = Minecraft.getInstance();
         if (mc.getConnection() != null) {
-            mc.getConnection().sendCommand("pc RARE DROP! " + matchedDrop + suffix);
+            mc.getConnection().sendCommand("pc RARE DROP! " + matchedDrop + " (#" + dropNum + ")" + suffix);
         }
     }
 }

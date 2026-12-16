@@ -14,9 +14,9 @@ import java.util.*;
 import java.util.regex.*;
 
 public class WaypointManager {
-    private static final Pattern SENDER_PATTERN = Pattern.compile("^(?:Party > |Co-op > |Guild > |From )?(?:\\[[^\\]]+\\] )*([A-Za-z0-9_]{1,16}):\\s*(.*)$");
+    private static final Pattern SENDER_PATTERN = Pattern.compile("^(?:Party > |Co-op > |Guild > |From |To )?(?:[^:]*?\\s)?([A-Za-z0-9_]{1,16})(?:\\s*\\[[^\\]]+\\])?:\\s*(.*)$");
     private static final Pattern LABELED_COORD = Pattern.compile("x[:=\\s]*(-?\\d+)[,\\s/|]+y[:=\\s]*(-?\\d+)[,\\s/|]+z[:=\\s]*(-?\\d+)(.*)", Pattern.CASE_INSENSITIVE);
-    private static final Pattern BARE_COORD = Pattern.compile("(?:^|[\\s\\(\\[])(-?\\d{1,4})[,\\s/|]+(\\d{1,3})[,\\s/|]+(-?\\d{1,4})(?:$|[\\s\\)\\]|,])(.*)");
+    private static final Pattern BARE_COORD = Pattern.compile("(?:^|[^0-9\\-])(-?\\d{1,4})[,\\s/|]+(\\d{1,3})[,\\s/|]+(-?\\d{1,4})(?:$|[^0-9])(.*)");
 
     private record HubWarp(String cmd, String name, BlockPos pos) {}
     private static final List<HubWarp> HUB_WARPS = List.of(

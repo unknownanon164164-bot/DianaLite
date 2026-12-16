@@ -59,6 +59,19 @@ public class PartyCommands {
 
     private static void inc(String key) { COUNTS.put(key, COUNTS.getOrDefault(key, 0) + 1); }
     private static void add(String key, int amt) { COUNTS.put(key, COUNTS.getOrDefault(key, 0) + amt); }
+    public static int getTotalDrops(String key) {
+        if (key == null) return 0;
+        return switch (key) {
+            case "chim" -> get("chim") + get("lschim");
+            case "book" -> get("book") + get("lsbook");
+            case "core" -> get("core") + get("lscore");
+            case "wool" -> get("wool") + get("lsshimmering");
+            case "stinger" -> get("stinger") + get("lsstinger");
+            case "brain" -> get("brain") + get("lsbrain");
+            default -> get(key);
+        };
+    }
+
     private static int get(String key) { return COUNTS.getOrDefault(key, 0); }
 
     private static void incSince(String key) { SINCE.put(key, SINCE.getOrDefault(key, 0) + 1); }
