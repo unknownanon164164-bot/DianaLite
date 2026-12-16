@@ -214,6 +214,10 @@ public class WaypointManager {
                 context.submitNodeCollector().submitText(pose, bw, -seg * 8.5f, beam.getVisualOrderText(), false, Font.DisplayMode.SEE_THROUGH, 15728880, (wp.color & 0x00FFFFFF) | alpha, 0, 0);
             }
             pose.popPose();
+            pose.pushPose();
+            pose.translate(wx, wy, wz);
+            pose.mulPose(mc.gameRenderer.mainCamera().rotation());
+            pose.scale(scale, -scale, scale);
             Component text = Component.literal("▼ " + wp.label + " §e[" + (int) dist + "m]");
             context.submitNodeCollector().submitText(pose, -mc.font.width(text) / 2f, 0f, text.getVisualOrderText(), true, Font.DisplayMode.SEE_THROUGH, 15728880, wp.color | 0xFF000000, 0x80000000, 0);
             pose.popPose();
