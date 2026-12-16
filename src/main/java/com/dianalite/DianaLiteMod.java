@@ -92,6 +92,7 @@ public class DianaLiteMod implements ClientModInitializer {
         LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> { WaypointManager.render(ctx); SafariHighlighter.render(ctx); });
         HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, Identifier.fromNamespaceAndPath("dianalite", "lootshare_hud"), LootshareTracker::renderHud);
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("dianalite", "profit_hud"), PartyCommands::renderHud);
+        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("dianalite", "waypoint_banner"), WaypointManager::renderHud);
 
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {
             dispatcher.register(ClientCommands.literal("dianalite").executes(ctx -> { openSettingsNextTick = true; return 1; }));

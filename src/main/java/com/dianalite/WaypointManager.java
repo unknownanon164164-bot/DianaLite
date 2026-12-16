@@ -45,6 +45,11 @@ public class WaypointManager {
     private static final List<Waypoint> WAYPOINTS = new ArrayList<>();
     private static String latestWarpCmd = null;
     private static long latestWarpTime = 0L;
+    private static String bannerTitle = null;
+    private static String bannerSub = null;
+    private static BlockPos bannerPos = null;
+    private static int bannerColor = 0x55FFFF;
+    private static long bannerUntil = 0L;
 
     public static void warpToLatest() {
         Minecraft mc = Minecraft.getInstance();
@@ -109,7 +114,8 @@ public class WaypointManager {
             LootshareTracker.startTrackingMob(mobName, sender);
         } else {
             if (!DianaConfig.chatWaypoints) return;
-            displayLabel = sender + " (" + x + ", " + y + ", " + z + ")";
+            String note = tail.replaceAll("^[,\\s|\\-:/]+", "").trim();
+            displayLabel = note.isEmpty() ? (sender + " (" + x + ", " + y + ", " + z + ")") : (sender + ": " + note + " (" + x + ", " + y + ", " + z + ")");
             WAYPOINTS.removeIf(e -> e.pos.distSqr(pos) < 9);
             WAYPOINTS.add(new Waypoint(pos, displayLabel, 0x55FFFF));
         }
@@ -152,6 +158,19 @@ public class WaypointManager {
         if (mc.player == null) return;
         long now = System.currentTimeMillis();
         WAYPOINTS.removeIf(wp -> now - wp.createdAt > 60_000L || Math.sqrt(mc.player.blockPosition().distSqr(wp.pos)) < 4.5);
+    }
+
+    public static void renderHud(net.minecraft.client.gui.GuiGraphicsExtractor graphics, net.minecraft.client.DeltaTracker deltaTracker) {
+        if (bannerTitle == null || System.currentTimeMillis() > bannerUntil) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null) return;
+        int cx = mc.getWindow().getGuiScaledWidth() / 2;
+        int y = mc.getWindow().getGuiScaledHeight() / 4;
+        String liveTitle = bannerTitle + (bannerPos != null ? " §e[" + (int) Math.sqrt(mc.player.blockPosition().distSqr(bannerPos)) + "m]" : "");
+        graphics.centeredText(mc.font, liveTitle, cx, y, bannerColor | 0xFF000000);
+        if (bannerSub != null) {
+            graphics.centeredText(mc.font, bannerSub, cx, y + 11, 0xFFFFFFFF);
+        }
     }
 
     public static void render(LevelRenderContext context) {
