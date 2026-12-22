@@ -8,6 +8,7 @@ import java.util.Properties;
 public class DianaConfig {
     public static boolean chatWaypoints = true;
     public static boolean rareMobWaypoints = true;
+    public static boolean hidePlayersNearRareMobs = true;
     public static boolean lootshareMessage = true;
     public static boolean lootshareOverlay = true;
     public static boolean profitOverlay = true;
@@ -73,6 +74,7 @@ public class DianaConfig {
             warpCrypt = Boolean.parseBoolean(p.getProperty("warpCrypt", "true"));
             warpDa = Boolean.parseBoolean(p.getProperty("warpDa", "true"));
             rareMobWaypoints = Boolean.parseBoolean(p.getProperty("rareMobWaypoints", "true"));
+            hidePlayersNearRareMobs = Boolean.parseBoolean(p.getProperty("hidePlayersNearRareMobs", "true"));
             lootshareMessage = Boolean.parseBoolean(p.getProperty("lootshareMessage", "true"));
             lootshareOverlay = Boolean.parseBoolean(p.getProperty("lootshareOverlay", "true"));
             profitOverlay = Boolean.parseBoolean(p.getProperty("profitOverlay", "true"));
@@ -128,6 +130,7 @@ public class DianaConfig {
             p.setProperty("warpCrypt", String.valueOf(warpCrypt));
             p.setProperty("warpDa", String.valueOf(warpDa));
             p.setProperty("rareMobWaypoints", String.valueOf(rareMobWaypoints));
+            p.setProperty("hidePlayersNearRareMobs", String.valueOf(hidePlayersNearRareMobs));
             p.setProperty("lootshareMessage", String.valueOf(lootshareMessage));
             p.setProperty("lootshareOverlay", String.valueOf(lootshareOverlay));
             p.setProperty("profitOverlay", String.valueOf(profitOverlay));

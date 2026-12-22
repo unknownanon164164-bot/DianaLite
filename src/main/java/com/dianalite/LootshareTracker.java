@@ -7,7 +7,9 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.phys.AABB;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.LinkedHashSet;
@@ -30,6 +32,15 @@ public class LootshareTracker {
     private static int tickCounter = 0;
     private static final Set<String> lootsharedPlayers = new LinkedHashSet<>();
     private static final Set<Integer> rareMobEntityIds = new HashSet<>();
+    private static final List<net.minecraft.world.phys.Vec3> rareMobPositions = new ArrayList<>();
+
+    public static boolean isNearRareMob(Entity entity) {
+        if (rareMobPositions.isEmpty()) return false;
+        for (net.minecraft.world.phys.Vec3 pos : rareMobPositions) {
+            if (entity.distanceToSqr(pos.x, pos.y, pos.z) <= 36.0) return true;
+        }
+        return false;
+    }
     private static final Map<Integer, Float> trackedMobHp = new HashMap<>();
     private static long lastDamageAttemptTime = 0L;
     private static long lastSelfRareMobTime = 0L;
@@ -116,12 +127,14 @@ public class LootshareTracker {
 
     private static void refreshRareMobIds(Minecraft mc) {
         rareMobEntityIds.clear();
+        rareMobPositions.clear();
         if (mc.level == null) return;
         for (Entity entity : mc.level.entitiesForRendering()) {
             String n1 = entity.getName().getString();
             String n2 = entity.getCustomName() != null ? entity.getCustomName().getString() : "";
             if (!isRareMobText(n1) && !isRareMobText(n2)) continue;
             rareMobEntityIds.add(entity.getId());
+            rareMobPositions.add(entity.position());
             if (!(entity instanceof LivingEntity)) {
                 AABB under = new AABB(entity.getX() - 1.5, entity.getY() - 3.5, entity.getZ() - 1.5,
                         entity.getX() + 1.5, entity.getY() + 0.5, entity.getZ() + 1.5);
@@ -196,7 +209,7 @@ public class LootshareTracker {
     public static void tick(Minecraft mc) {
         if (mc.level == null || mc.player == null) return;
 
-        if (++tickCounter % 4 == 0 && activeMob != null && !selfSentLs && DianaConfig.lootshareMessage) {
+        if (++tickCounter % 4 == 0 && (DianaConfig.hidePlayersNearRareMobs || (activeMob != null && !selfSentLs && DianaConfig.lootshareMessage))) {
             refreshRareMobIds(mc);
             long now = System.currentTimeMillis();
             for (Entity e : mc.level.entitiesForRendering()) {
