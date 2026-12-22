@@ -32,6 +32,8 @@ public class PartyCommands {
     private static long lastActiveTime = System.currentTimeMillis();
     private static long lastTickMs = 0L;
     private static boolean inHubArea = true;
+    private static boolean manualPaused = false;
+    public static void togglePause() { manualPaused = !manualPaused; DianaLiteMod.chatMsg(manualPaused ? "§e[DianaLite] Session timer PAUSED." : "§a[DianaLite] Session timer RESUMED."); }
     private static int hubCheckTicks = 0;
 
     private static boolean checkInHub(Minecraft mc) {
@@ -320,7 +322,7 @@ public class PartyCommands {
         long now = System.currentTimeMillis();
         if (mc.level == null || mc.player == null) { lastTickMs = now; return; }
         if (++hubCheckTicks >= 20) { hubCheckTicks = 0; inHubArea = checkInHub(mc); }
-        if (lastTickMs > 0L && (now - lastTickMs) < 2000L && inHubArea && lastActiveTime > 0L && (now - lastActiveTime) < 15_000L) {
+        if (lastTickMs > 0L && (now - lastTickMs) < 2000L && !manualPaused && inHubArea && lastActiveTime > 0L && (now - lastActiveTime) < 15_000L) {
             savedElapsedMs += (now - lastTickMs);
         }
         lastTickMs = now;
@@ -374,7 +376,7 @@ public class PartyCommands {
             }
             if (hitSack) { lastActiveTime = System.currentTimeMillis(); saveStats(); }
         }
-        boolean isDrop = clean.contains("RARE DROP!") || clean.contains("LOOT SHARE!");
+        boolean isDrop = !clean.contains(":") && (clean.startsWith("RARE DROP!") || clean.startsWith("LOOT SHARE!"));
         boolean isLs = clean.contains("LOOT SHARE!") || LootshareTracker.isPartyLootshareDrop();
         if (lower.contains("you dug out a")) saveStats();
         if (isDrop) {

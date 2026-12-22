@@ -102,6 +102,7 @@ public class DianaLiteMod implements ClientModInitializer {
             dispatcher.register(ClientCommands.literal("dlprices")
                 .executes(ctx -> { PriceTracker.printPrices(); return 1; })
                 .then(ClientCommands.literal("refresh").executes(ctx -> { PriceTracker.forceRefresh(); ctx.getSource().sendFeedback(Component.literal("§a[DianaLite] Refreshing live Bazaar & AH prices...")); return 1; })));
+            dispatcher.register(ClientCommands.literal("dlpause").executes(ctx -> { PartyCommands.togglePause(); return 1; }));
             dispatcher.register(ClientCommands.literal("dlreset").executes(ctx -> { PartyCommands.resetSession(); ctx.getSource().sendFeedback(Component.literal("§a[DianaLite] Reset session stats & profit.")); return 1; }));
             dispatcher.register(ClientCommands.literal("dlwarp").executes(ctx -> { WaypointManager.warpToLatest(); return 1; }));
             dispatcher.register(ClientCommands.literal("dlclear").executes(ctx -> { WaypointManager.clearAll(); ctx.getSource().sendFeedback(Component.literal("§a[DianaLite] Cleared all waypoints.")); return 1; }));
