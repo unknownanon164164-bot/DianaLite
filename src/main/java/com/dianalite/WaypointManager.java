@@ -209,6 +209,7 @@ public class WaypointManager {
             double actual = Math.sqrt(wx * wx + wy * wy + wz * wz);
             if (actual > 40.0) { double ratio = 40.0 / actual; wx *= ratio; wy *= ratio; wz *= ratio; }
             float scale = (float) (0.03 * Math.max(1.0, Math.min(actual, 40.0) / 8.0));
+            if (dist > 12.0) {
             pose.pushPose();
             pose.translate(wx, wy, wz);
             pose.mulPose(new org.joml.Quaternionf().rotationY((float) Math.atan2(wx, wz)));
@@ -220,6 +221,7 @@ public class WaypointManager {
                 context.submitNodeCollector().submitText(pose, bw, -seg * 8.5f, beam.getVisualOrderText(), false, Font.DisplayMode.SEE_THROUGH, 15728880, (wp.color & 0x00FFFFFF) | alpha, 0, 0);
             }
             pose.popPose();
+            }
             pose.pushPose();
             pose.translate(wx, wy, wz);
             pose.mulPose(mc.gameRenderer.mainCamera().rotation());

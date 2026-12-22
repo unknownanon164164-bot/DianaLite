@@ -320,13 +320,7 @@ public class PartyCommands {
         long now = System.currentTimeMillis();
         if (mc.level == null || mc.player == null) { lastTickMs = now; return; }
         if (++hubCheckTicks >= 20) { hubCheckTicks = 0; inHubArea = checkInHub(mc); }
-        double px = mc.player.getX(), pz = mc.player.getZ();
-        float yaw = mc.player.getYRot(), pitch = mc.player.getXRot();
-        if (Double.isNaN(lastPlayerX) || Math.abs(px - lastPlayerX) > 0.05 || Math.abs(pz - lastPlayerZ) > 0.05 || Math.abs(yaw - lastYaw) > 0.5f || Math.abs(pitch - lastPitch) > 0.5f) {
-            lastActiveTime = now;
-            lastPlayerX = px; lastPlayerZ = pz; lastYaw = yaw; lastPitch = pitch;
-        }
-        if (lastTickMs > 0L && (now - lastTickMs) < 2000L && inHubArea && (now - lastActiveTime) < 20_000L) {
+        if (lastTickMs > 0L && (now - lastTickMs) < 2000L && inHubArea && lastActiveTime > 0L && (now - lastActiveTime) < 15_000L) {
             savedElapsedMs += (now - lastTickMs);
         }
         lastTickMs = now;
@@ -348,11 +342,13 @@ public class PartyCommands {
         String lower = clean.toLowerCase();
 
         if (lower.contains("you dug out a griffin burrow") || lower.contains("you finished the griffin burrow chain")) {
+            lastActiveTime = System.currentTimeMillis();
             inc("burrows");
             incSince("inq"); incSince("king"); incSince("manti"); incSince("sphinx");
         }
-        if (lower.contains("you dug out a griffin feather")) { inc("feather"); lastBurrowFeatherTime = System.currentTimeMillis(); saveStats(); }
+        if (lower.contains("you dug out a griffin feather")) { lastActiveTime = System.currentTimeMillis(); inc("feather"); lastBurrowFeatherTime = System.currentTimeMillis(); saveStats(); }
         else if (lower.contains("you dug out a")) {
+            lastActiveTime = System.currentTimeMillis();
             inc("mobs");
             if (lower.contains("inquisitor")) { inc("inq"); resetSince("inq"); incSince("chim"); incSince("chimls"); }
             else if (lower.contains("king minos")) { inc("king"); resetSince("king"); incSince("wool"); incSince("woolls"); }
@@ -376,12 +372,13 @@ public class PartyCommands {
                 else if (it.contains("fragment")) add("fragment", qty);
                 hitSack = true;
             }
-            if (hitSack) saveStats();
+            if (hitSack) { lastActiveTime = System.currentTimeMillis(); saveStats(); }
         }
         boolean isDrop = clean.contains("RARE DROP!") || clean.contains("LOOT SHARE!");
         boolean isLs = clean.contains("LOOT SHARE!") || LootshareTracker.isPartyLootshareDrop();
         if (lower.contains("you dug out a")) saveStats();
         if (isDrop) {
+            lastActiveTime = System.currentTimeMillis();
             double dropMfVal = 0.0;
             Matcher mf = MF_PATTERN.matcher(clean);
             if (mf.find()) {
@@ -418,7 +415,7 @@ public class PartyCommands {
         if (lower.contains("dug out") && lower.contains("coins")) {
             Matcher cm = Pattern.compile("([0-9,]+)\\s*coins", Pattern.CASE_INSENSITIVE).matcher(clean);
             if (cm.find()) {
-                try { dugCoins += Long.parseLong(cm.group(1).replace(",", "")); saveStats(); } catch (Exception ignored) {}
+                try { dugCoins += Long.parseLong(cm.group(1).replace(",", "")); lastActiveTime = System.currentTimeMillis(); saveStats(); } catch (Exception ignored) {}
             }
         }
         if (!DianaConfig.partyCommands) return;
