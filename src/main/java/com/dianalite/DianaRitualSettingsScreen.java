@@ -21,12 +21,13 @@ public class DianaRitualSettingsScreen extends Screen {
 
     @Override
     protected void init() {
-        int cx = this.width / 2, y = 18, w = 220, h = 15, gap = 17;
+        int cx = this.width / 2, y = 14, w = 220, h = 14, gap = 16;
         addToggle(cx - 110, y, 148, h, "Chat Waypoints", () -> DianaConfig.chatWaypoints, v -> DianaConfig.chatWaypoints = v);
         addRenderableWidget(Button.builder(Component.literal("§eWarps..."), btn -> { if (this.minecraft != null) this.minecraft.gui.setScreen(new DianaWarpSettingsScreen(this)); }).bounds(cx + 42, y, 68, h).build()); y += gap;
         addToggle(cx - 110, y, w, h, "Rare Mob Waypoints", () -> DianaConfig.rareMobWaypoints, v -> DianaConfig.rareMobWaypoints = v); y += gap;
         addToggle(cx - 110, y, w, h, "Hide Players Near Rare Mobs", () -> DianaConfig.hidePlayersNearRareMobs, v -> DianaConfig.hidePlayersNearRareMobs = v); y += gap;
         addToggle(cx - 110, y, w, h, "Lootshare Message", () -> DianaConfig.lootshareMessage, v -> DianaConfig.lootshareMessage = v); y += gap;
+        addToggle(cx - 110, y, w, h, "Kill Time Message", () -> DianaConfig.killTimeMessage, v -> DianaConfig.killTimeMessage = v); y += gap;
         addToggle(cx - 110, y, w, h, "Lootshare Party Overlay", () -> DianaConfig.lootshareOverlay, v -> DianaConfig.lootshareOverlay = v); y += gap;
         addToggle(cx - 110, y, w, h, "Profit & Coins/Hr HUD", () -> DianaConfig.profitOverlay, v -> DianaConfig.profitOverlay = v); y += gap;
         addToggle(cx - 110, y, w, h, "Sphinx Solver", () -> DianaConfig.sphinxSolver, v -> DianaConfig.sphinxSolver = v); y += gap;

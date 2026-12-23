@@ -63,6 +63,7 @@ public class LootshareTracker {
         mobStartTime = now;
         selfSentLs = false;
         sawMobEntity = false;
+        countedMobKill = false;
         lootsharedPlayers.clear();
         rareMobEntityIds.clear();
         trackedMobHp.clear();
@@ -71,10 +72,15 @@ public class LootshareTracker {
 
     private static void finishActiveMob(boolean died, boolean gotDrop) {
         if (died && !countedMobKill && activeMob != null) {
+            countedMobKill = true;
             Minecraft mc = Minecraft.getInstance();
             String self = mc.player != null ? mc.player.getName().getString() : "";
-            if (spawner != null && !spawner.equalsIgnoreCase(self) && (selfSentLs || gotDrop)) {
-                countedMobKill = true;
+            if (spawner != null && spawner.equalsIgnoreCase(self)) {
+                if (DianaConfig.killTimeMessage && mobStartTime > 0L) {
+                    double sec = (System.currentTimeMillis() - mobStartTime) / 1000.0;
+                    DianaLiteMod.chatMsg(String.format("§6§l[DianaLite] §e%s §7took §a%.2fs §7to kill!", activeMob, sec));
+                }
+            } else if (spawner != null && (selfSentLs || gotDrop)) {
                 PartyCommands.recordLootshareMobKill(activeMob);
             }
         }
@@ -85,6 +91,7 @@ public class LootshareTracker {
         activeMob = null;
         spawner = null;
         sawMobEntity = false;
+        countedMobKill = false;
         lootsharedPlayers.clear();
         rareMobEntityIds.clear();
         trackedMobHp.clear();
