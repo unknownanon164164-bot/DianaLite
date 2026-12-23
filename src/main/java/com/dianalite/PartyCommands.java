@@ -283,7 +283,7 @@ public class PartyCommands {
         double totalCoins = dugCoins + calcDropCoins();
         double coinsPerHr = totalCoins / hrs;
         int x = DianaConfig.hudX;
-        int y = DianaConfig.hudY + (LootshareTracker.isOverlayVisible() ? 48 : 0);
+        int y = DianaConfig.hudY;
         graphics.text(mc.font, "§6§lProfit: §e" + PriceTracker.formatCoins(totalCoins) + " §7(§a" + PriceTracker.formatCoins(coinsPerHr) + "/hr§7)", x, y, 0xFFFFFFFF, true);
         y += 11;
 

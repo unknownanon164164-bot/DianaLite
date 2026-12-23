@@ -58,6 +58,8 @@ public class DianaConfig {
 
     public static int hudX = 10;
     public static int hudY = 40;
+    public static int lsHudX = 175;
+    public static int lsHudY = 40;
 
     private static final Path CONFIG_PATH = FabricLoader.getInstance().getConfigDir().resolve("dianalite.properties");
 
@@ -118,6 +120,8 @@ public class DianaConfig {
 
             hudX = Integer.parseInt(p.getProperty("hudX", "10"));
             hudY = Integer.parseInt(p.getProperty("hudY", "40"));
+            lsHudX = Integer.parseInt(p.getProperty("lsHudX", "175"));
+            lsHudY = Integer.parseInt(p.getProperty("lsHudY", "40"));
         } catch (Exception ignored) {}
     }
 
@@ -175,6 +179,8 @@ public class DianaConfig {
 
             p.setProperty("hudX", String.valueOf(hudX));
             p.setProperty("hudY", String.valueOf(hudY));
+            p.setProperty("lsHudX", String.valueOf(lsHudX));
+            p.setProperty("lsHudY", String.valueOf(lsHudY));
             p.store(out, "DianaLite Settings");
         } catch (Exception ignored) {}
     }

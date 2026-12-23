@@ -280,16 +280,25 @@ public class LootshareTracker {
     public static void renderHud(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
         if (!DianaConfig.lootshareOverlay || activeMob == null) return;
         Minecraft mc = Minecraft.getInstance();
-        int x = DianaConfig.hudX, y = DianaConfig.hudY, lineHeight = 11;
-        graphics.text(mc.font, "§6§lLootshare: §e" + activeMob, x, y, 0xFFFFFFFF, true);
+        int x = DianaConfig.lsHudX, y = DianaConfig.lsHudY, lineHeight = 11;
+        int secLeft = Math.max(0, 60 - (int) ((System.currentTimeMillis() - mobStartTime) / 1000L));
+        int boxH = 36 + Math.max(1, lootsharedPlayers.size()) * lineHeight;
+        graphics.fill(x - 4, y - 4, x + 150, y + boxH, 0xAA10131C);
+        graphics.fill(x - 4, y - 4, x + 150, y - 3, 0xFFFFAA00);
+        graphics.text(mc.font, "§6§lLootshare: §e" + activeMob + " §7(" + secLeft + "s)", x, y, 0xFFFFFFFF, true);
         y += lineHeight;
-        graphics.text(mc.font, "§7Spawner: §f" + (spawner != null ? spawner : "Unknown"), x, y, 0xFFFFFFFF, true);
+        graphics.text(mc.font, "§7Spawner: §b" + (spawner != null ? spawner : "Unknown"), x, y, 0xFFFFFFFF, true);
         y += lineHeight;
-        graphics.text(mc.font, "§aReady (" + lootsharedPlayers.size() + "):", x, y, 0xFFFFFFFF, true);
+        String selfStatus = selfSentLs ? "§a:heavy_check_mark: LS Ready" : "§c✘ Hit Mob";
+        graphics.text(mc.font, "§aReady (" + lootsharedPlayers.size() + ") §8| " + selfStatus, x, y, 0xFFFFFFFF, true);
         y += lineHeight;
-        for (String member : lootsharedPlayers) {
-            graphics.text(mc.font, " §8- §a" + member, x, y, 0xFFFFFFFF, true);
-            y += lineHeight;
+        if (lootsharedPlayers.isEmpty()) {
+            graphics.text(mc.font, " §8- §7Waiting for party...", x, y, 0xFFFFFFFF, true);
+        } else {
+            for (String member : lootsharedPlayers) {
+                graphics.text(mc.font, " §a:heavy_check_mark: §f" + member, x, y, 0xFFFFFFFF, true);
+                y += lineHeight;
+            }
         }
     }
 }

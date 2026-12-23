@@ -15,8 +15,18 @@ public class DianaSettingsScreen extends Screen {
     private static final String[] CATS = {"Diana", "Warps", "Drops", "Party", "Safari"};
     private static String activeCat = "Diana";
     private static int page = 0;
-    private static boolean movingHud = false, dragging = false;
-    private static int dragOffX = 0, dragOffY = 0;
+    public static String pendingSearch = null;
+    private static boolean autoFocusSearch = false;
+    private static boolean movingHud = false;
+    private static int dragTarget = 0, dragOffX = 0, dragOffY = 0;
+
+    public static DianaSettingsScreen openWithSearch(String query) {
+        DianaSettingsScreen scr = new DianaSettingsScreen();
+        scr.lastQuery = query != null ? query : "";
+        page = 0;
+        autoFocusSearch = true;
+        return scr;
+    }
     private EditBox searchBox;
     private String lastQuery = "";
     private final List<Entry> visibleEntries = new ArrayList<>();
@@ -99,6 +109,7 @@ public class DianaSettingsScreen extends Screen {
             if (!q.equals(lastQuery)) { lastQuery = q; page = 0; init(); searchBox.setFocused(true); }
         });
         addRenderableWidget(searchBox);
+        if (autoFocusSearch) { autoFocusSearch = false; setFocused(searchBox); searchBox.setFocused(true); }
         addRenderableWidget(Button.builder(Component.literal("§dMove HUD"), b -> { movingHud = true; init(); }).bounds(px + pw - 70, py + 6, 62, 15).build());
 
         int sy = py + 32;
@@ -146,19 +157,31 @@ public class DianaSettingsScreen extends Screen {
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
         if (movingHud) {
             int hx = DianaConfig.hudX, hy = DianaConfig.hudY;
+            int lx = DianaConfig.lsHudX, ly = DianaConfig.lsHudY;
             boolean down = this.minecraft != null && GLFW.glfwGetMouseButton(this.minecraft.getWindow().handle(), GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
             if (down) {
-                if (!dragging && mouseX >= hx - 4 && mouseX <= hx + 165 && mouseY >= hy - 4 && mouseY <= hy + 64) { dragging = true; dragOffX = mouseX - hx; dragOffY = mouseY - hy; }
-                if (dragging) { DianaConfig.hudX = Math.max(2, Math.min(this.width - 165, mouseX - dragOffX)); DianaConfig.hudY = Math.max(2, Math.min(this.height - 64, mouseY - dragOffY)); }
-            } else if (dragging) { dragging = false; DianaConfig.save(); }
+                if (dragTarget == 0) {
+                    if (mouseX >= lx - 4 && mouseX <= lx + 150 && mouseY >= ly - 4 && mouseY <= ly + 52) { dragTarget = 2; dragOffX = mouseX - lx; dragOffY = mouseY - ly; }
+                    else if (mouseX >= hx - 4 && mouseX <= hx + 165 && mouseY >= hy - 4 && mouseY <= hy + 44) { dragTarget = 1; dragOffX = mouseX - hx; dragOffY = mouseY - hy; }
+                }
+                if (dragTarget == 1) { DianaConfig.hudX = Math.max(2, Math.min(this.width - 165, mouseX - dragOffX)); DianaConfig.hudY = Math.max(2, Math.min(this.height - 44, mouseY - dragOffY)); }
+                else if (dragTarget == 2) { DianaConfig.lsHudX = Math.max(2, Math.min(this.width - 150, mouseX - dragOffX)); DianaConfig.lsHudY = Math.max(2, Math.min(this.height - 52, mouseY - dragOffY)); }
+            } else if (dragTarget != 0) { dragTarget = 0; DianaConfig.save(); }
             hx = DianaConfig.hudX; hy = DianaConfig.hudY;
-            g.fill(hx - 4, hy - 4, hx + 165, hy + 64, 0xCC10121A);
-            drawBorder(g, hx - 4, hy - 4, 169, 68, 0xFFFF80DF);
-            g.text(this.font, "§6§lLootshare: §eMinos Inquisitor", hx, hy, 0xFFFFFFFF, true);
-            g.text(this.font, "§7Spawner: §fStrok3z", hx, hy + 11, 0xFFFFFFFF, true);
-            g.text(this.font, "§aReady (3): §fParty", hx, hy + 22, 0xFFFFFFFF, true);
-            g.text(this.font, "§6§lProfit: §e88.5M §7(§a21.1M/hr§7)", hx, hy + 48, 0xFFFFFFFF, true);
-            g.centeredText(this.font, "§d§lDrag HUD Box with Mouse §7(" + hx + ", " + hy + ")", this.width / 2, 12, 0xFFFFFFFF);
+            lx = DianaConfig.lsHudX; ly = DianaConfig.lsHudY;
+            g.fill(hx - 4, hy - 4, hx + 165, hy + 44, 0xCC10121A);
+            drawBorder(g, hx - 4, hy - 4, 169, 48, 0xFFFF80DF);
+            g.text(this.font, "§6§lProfit: §e88.5M §7(§a21.1M/hr§7)", hx, hy, 0xFFFFFFFF, true);
+            g.text(this.font, "§7Chims: §e2 §7| Looting VII: §e1", hx, hy + 12, 0xFFFFFFFF, true);
+            g.text(this.font, "§8[Profit HUD]", hx, hy + 28, 0xFF94A3B8, false);
+
+            g.fill(lx - 4, ly - 4, lx + 150, ly + 52, 0xCC10131C);
+            drawBorder(g, lx - 4, ly - 4, 154, 56, 0xFFFFAA00);
+            g.text(this.font, "§6§lLootshare: §eMinos Inquisitor §7(54s)", lx, ly, 0xFFFFFFFF, true);
+            g.text(this.font, "§7Spawner: §bStrok3z", lx, ly + 11, 0xFFFFFFFF, true);
+            g.text(this.font, "§aReady (2) §8| §a:heavy_check_mark: LS Ready", lx, ly + 22, 0xFFFFFFFF, true);
+            g.text(this.font, " §a:heavy_check_mark: §fStrok3z", lx, ly + 33, 0xFFFFFFFF, true);
+            g.centeredText(this.font, "§d§lDrag Profit HUD & Lootshare Overlay Independently", this.width / 2, 12, 0xFFFFFFFF);
             super.extractRenderState(g, mouseX, mouseY, delta);
             return;
         }

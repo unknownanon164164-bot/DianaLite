@@ -78,6 +78,7 @@ public class DianaLiteMod implements ClientModInitializer {
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (openSettingsNextTick) { openSettingsNextTick = false; client.gui.setScreen(new DianaSettingsScreen()); }
+            if (DianaSettingsScreen.pendingSearch != null) { String q = DianaSettingsScreen.pendingSearch; DianaSettingsScreen.pendingSearch = null; client.gui.setScreen(DianaSettingsScreen.openWithSearch(q)); }
             while (openMenuKey.consumeClick()) client.gui.setScreen(new DianaSettingsScreen());
             while (clearWaypointsKey.consumeClick()) { WaypointManager.clearAll(); chatMsg("§a[DianaLite] Cleared all waypoints."); }
             while (sphinxAnswerKey.consumeClick()) SphinxSolver.triggerAnswer(client);
@@ -102,6 +103,8 @@ public class DianaLiteMod implements ClientModInitializer {
             dispatcher.register(ClientCommands.literal("dlprices")
                 .executes(ctx -> { PriceTracker.printPrices(); return 1; })
                 .then(ClientCommands.literal("refresh").executes(ctx -> { PriceTracker.forceRefresh(); ctx.getSource().sendFeedback(Component.literal("§a[DianaLite] Refreshing live Bazaar & AH prices...")); return 1; })));
+            dispatcher.register(ClientCommands.literal("dls").executes(ctx -> { DianaSettingsScreen.pendingSearch = ""; return 1; }).then(ClientCommands.argument("query", com.mojang.brigadier.arguments.StringArgumentType.greedyString()).executes(ctx -> { DianaSettingsScreen.pendingSearch = com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "query"); return 1; })));
+            dispatcher.register(ClientCommands.literal("dianalitesearch").executes(ctx -> { DianaSettingsScreen.pendingSearch = ""; return 1; }).then(ClientCommands.argument("query", com.mojang.brigadier.arguments.StringArgumentType.greedyString()).executes(ctx -> { DianaSettingsScreen.pendingSearch = com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "query"); return 1; })));
             dispatcher.register(ClientCommands.literal("dlpause").executes(ctx -> { PartyCommands.togglePause(); return 1; }));
             dispatcher.register(ClientCommands.literal("dlreset").executes(ctx -> { PartyCommands.resetSession(); ctx.getSource().sendFeedback(Component.literal("§a[DianaLite] Reset session stats & profit.")); return 1; }));
             dispatcher.register(ClientCommands.literal("dlwarp").executes(ctx -> { WaypointManager.warpToLatest(); return 1; }));
