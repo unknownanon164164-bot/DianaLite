@@ -177,10 +177,10 @@ public class DianaSettingsScreen extends Screen {
 
             g.fill(lx - 4, ly - 4, lx + 150, ly + 52, 0xCC10131C);
             drawBorder(g, lx - 4, ly - 4, 154, 56, 0xFFFFAA00);
-            g.text(this.font, "§6§lLootshare: §eMinos Inquisitor §7(54s)", lx, ly, 0xFFFFFFFF, true);
-            g.text(this.font, "§7Spawner: §bStrok3z", lx, ly + 11, 0xFFFFFFFF, true);
-            g.text(this.font, "§aReady (2) §8| §a:heavy_check_mark: LS Ready", lx, ly + 22, 0xFFFFFFFF, true);
-            g.text(this.font, " §a:heavy_check_mark: §fStrok3z", lx, ly + 33, 0xFFFFFFFF, true);
+            g.text(this.font, "§6§lLootshare: §eMinos Inquisitor", lx, ly, 0xFFFFFFFF, true);
+            g.text(this.font, "§7Spawner: §fStrok3z", lx, ly + 10, 0xFFFFFFFF, true);
+            g.text(this.font, "§aLootshared (§e2§a):", lx, ly + 20, 0xFFFFFFFF, true);
+            g.text(this.font, " §8- §aStrok3z", lx, ly + 30, 0xFFFFFFFF, true);
             g.centeredText(this.font, "§d§lDrag Profit HUD & Lootshare Overlay Independently", this.width / 2, 12, 0xFFFFFFFF);
             super.extractRenderState(g, mouseX, mouseY, delta);
             return;
