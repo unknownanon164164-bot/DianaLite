@@ -1,9 +1,8 @@
 package com.dianalite;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import org.lwjgl.glfw.GLFW;
@@ -20,6 +19,7 @@ public class DianaSettingsScreen extends Screen {
     private static int dragOffX = 0, dragOffY = 0;
     private EditBox searchBox;
     private String lastQuery = "";
+    private final List<Entry> visibleEntries = new ArrayList<>();
 
     public DianaSettingsScreen() { super(Component.literal("DianaLite")); }
 
@@ -77,33 +77,34 @@ public class DianaSettingsScreen extends Screen {
     @Override
     protected void init() {
         clearWidgets();
+        visibleEntries.clear();
         int pw = Math.min(460, this.width - 24), ph = Math.min(256, this.height - 20);
         int px = (this.width - pw) / 2, py = (this.height - ph) / 2;
+
         if (movingHud) {
-            addRenderableWidget(new FlatBtn(this.width / 2 - 55, this.height - 28, 110, 18, "Done Moving HUD", 0xFF22C55E, () -> { movingHud = false; init(); }));
+            addRenderableWidget(Button.builder(Component.literal("§a§lDone Moving HUD"), b -> { movingHud = false; init(); }).bounds(this.width / 2 - 58, this.height - 26, 116, 18).build());
             return;
         }
-        searchBox = new EditBox(this.font, px + pw - 196, py + 7, 122, 14, Component.literal("Search"));
+
+        searchBox = new EditBox(this.font, px + pw - 204, py + 6, 128, 15, Component.literal("Search"));
         searchBox.setValue(lastQuery);
-        searchBox.setHint(Component.literal("§7Search..."));
-        searchBox.setResponder(q -> { lastQuery = q; page = 0; rebuildList(px, py, pw, ph); });
+        searchBox.setResponder(q -> {
+            if (!q.equals(lastQuery)) { lastQuery = q; page = 0; init(); searchBox.setFocused(true); }
+        });
         addRenderableWidget(searchBox);
-        addRenderableWidget(new FlatBtn(px + pw - 68, py + 7, 60, 14, "Move HUD", 0xFFFF80DF, () -> { movingHud = true; init(); }));
-        int sy = py + 34;
+        addRenderableWidget(Button.builder(Component.literal("§dMove HUD"), b -> { movingHud = true; init(); }).bounds(px + pw - 70, py + 6, 62, 15).build());
+
+        int sy = py + 32;
         for (String cat : CATS) {
             String c = cat;
-            addRenderableWidget(new SideTab(px + 6, sy, 76, 18, c, () -> activeCat.equals(c) && lastQuery.isEmpty(), () -> {
-                activeCat = c; page = 0; lastQuery = ""; if (searchBox != null) searchBox.setValue(""); rebuildList(px, py, pw, ph);
-            }));
-            sy += 21;
+            boolean sel = activeCat.equals(c) && lastQuery.trim().isEmpty();
+            addRenderableWidget(Button.builder(Component.literal((sel ? "§d§l▸ " : "§7") + c), b -> {
+                activeCat = c; page = 0; lastQuery = ""; init();
+            }).bounds(px + 6, sy, 74, 18).build());
+            sy += 20;
         }
-        addRenderableWidget(new FlatBtn(px + 6, py + ph - 24, 76, 16, "Close", 0xFF94A3B8, this::onClose));
-        rebuildList(px, py, pw, ph);
-    }
+        addRenderableWidget(Button.builder(Component.literal("§cClose"), b -> this.onClose()).bounds(px + 6, py + ph - 24, 74, 17).build());
 
-    private void rebuildList(int px, int py, int pw, int ph) {
-        children().removeIf(w -> w instanceof ToggleRow || (w instanceof FlatBtn fb && (fb.label.startsWith("<") || fb.label.startsWith("Next"))));
-        renderables.removeIf(w -> w instanceof ToggleRow || (w instanceof FlatBtn fb && (fb.label.startsWith("<") || fb.label.startsWith("Next"))));
         String q = lastQuery.trim().toLowerCase();
         List<Entry> filtered = new ArrayList<>();
         for (Entry e : allEntries()) {
@@ -111,15 +112,26 @@ public class DianaSettingsScreen extends Screen {
                 if (e.name.toLowerCase().contains(q) || e.desc.toLowerCase().contains(q) || e.cat.toLowerCase().contains(q)) filtered.add(e);
             } else if (e.cat.equals(activeCat)) filtered.add(e);
         }
-        int perPage = Math.max(4, (ph - 56) / 24);
+        int perPage = Math.max(4, (ph - 56) / 23);
         int maxPage = Math.max(0, (filtered.size() - 1) / perPage);
         if (page > maxPage) page = maxPage;
         int start = page * perPage, end = Math.min(filtered.size(), start + perPage);
-        int rx = px + 90, rw = pw - 98, ry = py + 32;
-        for (int i = start; i < end; i++) { addRenderableWidget(new ToggleRow(rx, ry, rw, 21, filtered.get(i))); ry += 23; }
+
+        int rx = px + 88, rw = pw - 96, ry = py + 31;
+        for (int i = start; i < end; i++) {
+            Entry e = filtered.get(i);
+            visibleEntries.add(e);
+            addRenderableWidget(Button.builder(Component.literal(e.get.getAsBoolean() ? "§a§lON" : "§c§lOFF"), b -> {
+                boolean next = !e.get.getAsBoolean();
+                e.set.accept(next);
+                DianaConfig.save();
+                b.setMessage(Component.literal(next ? "§a§lON" : "§c§lOFF"));
+            }).bounds(rx + rw - 42, ry + 2, 38, 16).build());
+            ry += 23;
+        }
         if (maxPage > 0) {
-            addRenderableWidget(new FlatBtn(rx, py + ph - 22, 54, 15, "< Prev", 0xFF38BDF8, () -> { if (page > 0) { page--; rebuildList(px, py, pw, ph); } }));
-            addRenderableWidget(new FlatBtn(rx + rw - 54, py + ph - 22, 54, 15, "Next >", 0xFF38BDF8, () -> { if (page < maxPage) { page++; rebuildList(px, py, pw, ph); } }));
+            addRenderableWidget(Button.builder(Component.literal("§b< Prev"), b -> { if (page > 0) { page--; init(); } }).bounds(rx, py + ph - 23, 52, 16).build());
+            addRenderableWidget(Button.builder(Component.literal("§bNext >"), b -> { if (page < maxPage) { page++; init(); } }).bounds(rx + rw - 52, py + ph - 23, 52, 16).build());
         }
     }
 
@@ -147,58 +159,24 @@ public class DianaSettingsScreen extends Screen {
         int px = (this.width - pw) / 2, py = (this.height - ph) / 2;
         g.fill(px, py, px + pw, py + ph, 0xE810131C);
         g.fill(px, py, px + pw, py + 26, 0xFF171B26);
-        g.fill(px, py + 26, px + 86, py + ph, 0xFF141822);
+        g.fill(px, py + 26, px + 84, py + ph, 0xFF141822);
         g.renderOutline(px, py, pw, ph, 0xFFFF80DF);
-        g.fill(px, py + 26, px + pw, py + 27, 0x44FF80DF);
-        g.fill(px + 86, py + 26, px + 87, py + ph, 0x33FFFFFF);
+        g.fill(px, py + 26, px + pw, py + 27, 0x55FF80DF);
+        g.fill(px + 84, py + 26, px + 85, py + ph, 0x33FFFFFF);
         g.text(this.font, "§d§l✦ DIANALITE §726.2", px + 10, py + 9, 0xFFFFFFFF, true);
+
+        int rx = px + 88, rw = pw - 96, ry = py + 31;
+        for (Entry e : visibleEntries) {
+            boolean hov = mouseX >= rx && mouseX <= rx + rw && mouseY >= ry && mouseY <= ry + 20;
+            g.fill(rx, ry, rx + rw, ry + 20, hov ? 0xFF1F2536 : 0xFF171C29);
+            g.renderOutline(rx, ry, rw, 20, hov ? 0x66FF80DF : 0x22FFFFFF);
+            g.text(this.font, "§f" + e.name, rx + 6, ry + 2, 0xFFFFFFFF, true);
+            g.text(this.font, "§7" + e.desc, rx + 6, ry + 11, 0xFF94A3B8, false);
+            ry += 23;
+        }
         super.extractRenderState(g, mouseX, mouseY, delta);
-    }
-
-    private class SideTab extends AbstractWidget {
-        private final String title; private final BooleanSupplier active; private final Runnable action;
-        SideTab(int x, int y, int w, int h, String title, BooleanSupplier active, Runnable action) {
-            super(x, y, w, h, Component.literal(title)); this.title = title; this.active = active; this.action = action;
+        if (searchBox != null && searchBox.getValue().isEmpty() && !searchBox.isFocused()) {
+            g.text(this.font, "§7Search settings...", searchBox.getX() + 5, searchBox.getY() + 4, 0xFF94A3B8, false);
         }
-        @Override public void onClick(net.minecraft.client.input.MouseButtonEvent e, boolean d) { action.run(); }
-        @Override protected void extractWidgetRenderState(GuiGraphicsExtractor g, int mx, int my, float d) {
-            boolean sel = active.getAsBoolean();
-            g.fill(getX(), getY(), getX() + width, getY() + height, sel ? 0x33FF80DF : (isHovered ? 0x1AFFFFFF : 0x00000000));
-            if (sel) g.fill(getX(), getY() + 2, getX() + 2, getY() + height - 2, 0xFFFF80DF);
-            g.text(font, (sel ? "§d§l" : "§7") + title, getX() + 8, getY() + 5, 0xFFFFFFFF, true);
-        }
-        @Override protected void updateWidgetNarration(NarrationElementOutput o) {}
-    }
-
-    private class FlatBtn extends AbstractWidget {
-        final String label; private final int accent; private final Runnable action;
-        FlatBtn(int x, int y, int w, int h, String label, int accent, Runnable action) {
-            super(x, y, w, h, Component.literal(label)); this.label = label; this.accent = accent; this.action = action;
-        }
-        @Override public void onClick(net.minecraft.client.input.MouseButtonEvent e, boolean d) { action.run(); }
-        @Override protected void extractWidgetRenderState(GuiGraphicsExtractor g, int mx, int my, float d) {
-            g.fill(getX(), getY(), getX() + width, getY() + height, isHovered ? 0xFF262C3D : 0xFF1C2130);
-            g.renderOutline(getX(), getY(), width, height, isHovered ? accent : 0x55FFFFFF);
-            g.centeredText(font, label, getX() + width / 2, getY() + (height - 8) / 2, accent);
-        }
-        @Override protected void updateWidgetNarration(NarrationElementOutput o) {}
-    }
-
-    private class ToggleRow extends AbstractWidget {
-        private final Entry entry;
-        ToggleRow(int x, int y, int w, int h, Entry entry) { super(x, y, w, h, Component.literal(entry.name)); this.entry = entry; }
-        @Override public void onClick(net.minecraft.client.input.MouseButtonEvent e, boolean d) { entry.set.accept(!entry.get.getAsBoolean()); DianaConfig.save(); }
-        @Override protected void extractWidgetRenderState(GuiGraphicsExtractor g, int mx, int my, float d) {
-            boolean on = entry.get.getAsBoolean();
-            g.fill(getX(), getY(), getX() + width, getY() + height, isHovered ? 0xFF1F2536 : 0xFF171C29);
-            g.renderOutline(getX(), getY(), width, height, isHovered ? 0x66FF80DF : 0x22FFFFFF);
-            g.text(font, "§f" + entry.name, getX() + 6, getY() + 3, 0xFFFFFFFF, true);
-            g.text(font, "§7" + entry.desc, getX() + 6, getY() + 12, 0xFF94A3B8, false);
-            int px = getX() + width - 32, py = getY() + 5;
-            g.fill(px, py, px + 26, py + 11, on ? 0xFF22C55E : 0xFF334155);
-            int kx = on ? px + 15 : px + 2;
-            g.fill(kx, py + 2, kx + 9, py + 9, 0xFFFFFFFF);
-        }
-        @Override protected void updateWidgetNarration(NarrationElementOutput o) {}
     }
 }
