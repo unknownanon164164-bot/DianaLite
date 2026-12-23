@@ -74,6 +74,13 @@ public class DianaSettingsScreen extends Screen {
         return l;
     }
 
+    private static void drawBorder(GuiGraphicsExtractor g, int x, int y, int w, int h, int c) {
+        g.fill(x, y, x + w, y + 1, c);
+        g.fill(x, y + h - 1, x + w, y + h, c);
+        g.fill(x, y, x + 1, y + h, c);
+        g.fill(x + w - 1, y, x + w, y + h, c);
+    }
+
     @Override
     protected void init() {
         clearWidgets();
@@ -146,7 +153,7 @@ public class DianaSettingsScreen extends Screen {
             } else if (dragging) { dragging = false; DianaConfig.save(); }
             hx = DianaConfig.hudX; hy = DianaConfig.hudY;
             g.fill(hx - 4, hy - 4, hx + 165, hy + 64, 0xCC10121A);
-            g.renderOutline(hx - 4, hy - 4, 169, 68, 0xFFFF80DF);
+            drawBorder(g, hx - 4, hy - 4, 169, 68, 0xFFFF80DF);
             g.text(this.font, "§6§lLootshare: §eMinos Inquisitor", hx, hy, 0xFFFFFFFF, true);
             g.text(this.font, "§7Spawner: §fStrok3z", hx, hy + 11, 0xFFFFFFFF, true);
             g.text(this.font, "§aReady (3): §fParty", hx, hy + 22, 0xFFFFFFFF, true);
@@ -160,7 +167,7 @@ public class DianaSettingsScreen extends Screen {
         g.fill(px, py, px + pw, py + ph, 0xE810131C);
         g.fill(px, py, px + pw, py + 26, 0xFF171B26);
         g.fill(px, py + 26, px + 84, py + ph, 0xFF141822);
-        g.renderOutline(px, py, pw, ph, 0xFFFF80DF);
+        drawBorder(g, px, py, pw, ph, 0xFFFF80DF);
         g.fill(px, py + 26, px + pw, py + 27, 0x55FF80DF);
         g.fill(px + 84, py + 26, px + 85, py + ph, 0x33FFFFFF);
         g.text(this.font, "§d§l✦ DIANALITE §726.2", px + 10, py + 9, 0xFFFFFFFF, true);
@@ -169,7 +176,7 @@ public class DianaSettingsScreen extends Screen {
         for (Entry e : visibleEntries) {
             boolean hov = mouseX >= rx && mouseX <= rx + rw && mouseY >= ry && mouseY <= ry + 20;
             g.fill(rx, ry, rx + rw, ry + 20, hov ? 0xFF1F2536 : 0xFF171C29);
-            g.renderOutline(rx, ry, rw, 20, hov ? 0x66FF80DF : 0x22FFFFFF);
+            drawBorder(g, rx, ry, rw, 20, hov ? 0x66FF80DF : 0x22FFFFFF);
             g.text(this.font, "§f" + e.name, rx + 6, ry + 2, 0xFFFFFFFF, true);
             g.text(this.font, "§7" + e.desc, rx + 6, ry + 11, 0xFF94A3B8, false);
             ry += 23;
