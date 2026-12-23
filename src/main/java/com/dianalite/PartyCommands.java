@@ -33,6 +33,18 @@ public class PartyCommands {
     private static long lastTickMs = 0L;
     private static boolean inHubArea = true;
     private static boolean manualPaused = false;
+    public static void recordLootshareMobKill(String mobName) {
+        if (mobName == null) return;
+        String lower = mobName.toLowerCase();
+        lastActiveTime = System.currentTimeMillis();
+        inc("mobs");
+        if (lower.contains("inquisitor")) { inc("lsinq"); incSince("chimls"); }
+        else if (lower.contains("king minos")) { inc("kingls"); incSince("woolls"); }
+        else if (lower.contains("manticore")) { inc("mantils"); incSince("corels"); }
+        else if (lower.contains("sphinx")) { inc("sphinxls"); incSince("lootingls"); }
+        saveStats();
+    }
+
     public static void togglePause() { manualPaused = !manualPaused; DianaLiteMod.chatMsg(manualPaused ? "§e[DianaLite] Session timer PAUSED." : "§a[DianaLite] Session timer RESUMED."); }
     private static int hubCheckTicks = 0;
 

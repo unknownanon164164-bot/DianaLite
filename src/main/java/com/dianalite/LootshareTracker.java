@@ -29,6 +29,7 @@ public class LootshareTracker {
     private static long lastSentLsTime = 0L;
     private static boolean selfSentLs = false;
     private static boolean sawMobEntity = false;
+    private static boolean countedMobKill = false;
     private static int tickCounter = 0;
     private static final Set<String> lootsharedPlayers = new LinkedHashSet<>();
     private static final Set<Integer> rareMobEntityIds = new HashSet<>();
@@ -66,6 +67,18 @@ public class LootshareTracker {
         rareMobEntityIds.clear();
         trackedMobHp.clear();
         lastDamageAttemptTime = 0L;
+    }
+
+    private static void finishActiveMob(boolean died, boolean gotDrop) {
+        if (died && !countedMobKill && activeMob != null) {
+            Minecraft mc = Minecraft.getInstance();
+            String self = mc.player != null ? mc.player.getName().getString() : "";
+            if (spawner != null && !spawner.equalsIgnoreCase(self) && (selfSentLs || gotDrop)) {
+                countedMobKill = true;
+                PartyCommands.recordLootshareMobKill(activeMob);
+            }
+        }
+        clearOverlay();
     }
 
     private static void clearOverlay() {
@@ -190,7 +203,7 @@ public class LootshareTracker {
 
         if (clean.contains("RARE DROP!") || clean.contains("LOOT SHARE!") || lower.contains("has been defeated")
                 || (lower.contains("you gained") && lower.contains("mythological"))) {
-            clearOverlay();
+            finishActiveMob(true, clean.contains("RARE DROP!") || clean.contains("LOOT SHARE!"));
             return;
         }
 
@@ -252,7 +265,7 @@ public class LootshareTracker {
                 }
             }
         }
-        if (sawMobEntity && !foundAlive) clearOverlay();
+        if (sawMobEntity && !foundAlive) finishActiveMob(true, false);
     }
 
     public static boolean isOverlayVisible() { return DianaConfig.lootshareOverlay && activeMob != null; }
