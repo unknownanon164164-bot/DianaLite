@@ -9,7 +9,7 @@ public class DianaConfig {
     public static boolean chatWaypoints = true;
     public static boolean rareMobWaypoints = true;
     public static boolean hidePlayersNearRareMobs = true;
-    public static boolean killTimeMessage = true;
+    public static int killTimeMode = 1;
     public static boolean lootshareMessage = true;
     public static boolean lootshareOverlay = true;
     public static boolean profitOverlay = true;
@@ -55,6 +55,10 @@ public class DianaConfig {
     public static boolean warpWizard = true;
     public static boolean warpCrypt = true;
     public static boolean warpDa = true;
+    public static boolean warpStonks = true;
+    public static boolean warpCarnival = true;
+    public static boolean warpTaylor = true;
+    public static boolean warpBazaar = true;
 
     public static int hudX = 10;
     public static int hudY = 40;
@@ -76,9 +80,13 @@ public class DianaConfig {
             warpWizard = Boolean.parseBoolean(p.getProperty("warpWizard", "true"));
             warpCrypt = Boolean.parseBoolean(p.getProperty("warpCrypt", "true"));
             warpDa = Boolean.parseBoolean(p.getProperty("warpDa", "true"));
+            warpStonks = Boolean.parseBoolean(p.getProperty("warpStonks", "true"));
+            warpCarnival = Boolean.parseBoolean(p.getProperty("warpCarnival", "true"));
+            warpTaylor = Boolean.parseBoolean(p.getProperty("warpTaylor", "true"));
+            warpBazaar = Boolean.parseBoolean(p.getProperty("warpBazaar", "true"));
             rareMobWaypoints = Boolean.parseBoolean(p.getProperty("rareMobWaypoints", "true"));
             hidePlayersNearRareMobs = Boolean.parseBoolean(p.getProperty("hidePlayersNearRareMobs", "true"));
-            killTimeMessage = Boolean.parseBoolean(p.getProperty("killTimeMessage", "true"));
+            killTimeMode = Integer.parseInt(p.getProperty("killTimeMode", "1"));
             lootshareMessage = Boolean.parseBoolean(p.getProperty("lootshareMessage", "true"));
             lootshareOverlay = Boolean.parseBoolean(p.getProperty("lootshareOverlay", "true"));
             profitOverlay = Boolean.parseBoolean(p.getProperty("profitOverlay", "true"));
@@ -135,9 +143,13 @@ public class DianaConfig {
             p.setProperty("warpWizard", String.valueOf(warpWizard));
             p.setProperty("warpCrypt", String.valueOf(warpCrypt));
             p.setProperty("warpDa", String.valueOf(warpDa));
+            p.setProperty("warpStonks", String.valueOf(warpStonks));
+            p.setProperty("warpCarnival", String.valueOf(warpCarnival));
+            p.setProperty("warpTaylor", String.valueOf(warpTaylor));
+            p.setProperty("warpBazaar", String.valueOf(warpBazaar));
             p.setProperty("rareMobWaypoints", String.valueOf(rareMobWaypoints));
             p.setProperty("hidePlayersNearRareMobs", String.valueOf(hidePlayersNearRareMobs));
-            p.setProperty("killTimeMessage", String.valueOf(killTimeMessage));
+            p.setProperty("killTimeMode", String.valueOf(killTimeMode));
             p.setProperty("lootshareMessage", String.valueOf(lootshareMessage));
             p.setProperty("lootshareOverlay", String.valueOf(lootshareOverlay));
             p.setProperty("profitOverlay", String.valueOf(profitOverlay));

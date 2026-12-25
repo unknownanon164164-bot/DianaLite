@@ -36,7 +36,7 @@ public class LootshareTracker {
     private static final List<net.minecraft.world.phys.Vec3> rareMobPositions = new ArrayList<>();
 
     public static boolean isNearRareMob(Entity entity) {
-        if (rareMobPositions.isEmpty()) return false;
+        if (!PartyCommands.isInHub() || rareMobPositions.isEmpty()) return false;
         for (net.minecraft.world.phys.Vec3 pos : rareMobPositions) {
             if (entity.distanceToSqr(pos.x, pos.y, pos.z) <= 36.0) return true;
         }
@@ -76,9 +76,13 @@ public class LootshareTracker {
             Minecraft mc = Minecraft.getInstance();
             String self = mc.player != null ? mc.player.getName().getString() : "";
             if (spawner != null && spawner.equalsIgnoreCase(self)) {
-                if (DianaConfig.killTimeMessage && mobStartTime > 0L) {
+                if (DianaConfig.killTimeMode > 0 && mobStartTime > 0L) {
                     double sec = (System.currentTimeMillis() - mobStartTime) / 1000.0;
-                    DianaLiteMod.chatMsg(String.format("§6§l[DianaLite] §e%s §7took §a%.2fs §7to kill!", activeMob, sec));
+                    if (DianaConfig.killTimeMode == 2 && mc.getConnection() != null) {
+                        mc.getConnection().sendCommand(String.format("pc [SBO] %s took %.2fs to kill!", activeMob, sec));
+                    } else {
+                        DianaLiteMod.chatMsg(String.format("§6§l[DianaLite] §e%s §7took §a%.2fs §7to kill!", activeMob, sec));
+                    }
                 }
             } else if (spawner != null && (selfSentLs || gotDrop)) {
                 PartyCommands.recordLootshareMobKill(activeMob);
@@ -259,7 +263,7 @@ public class LootshareTracker {
             return;
         }
 
-        if (tickCounter % 10 != 0) return;
+        if (!PartyCommands.isInHub()) return;
         boolean foundAlive = false;
         for (Entity entity : mc.level.entitiesForRendering()) {
             if (entity instanceof LivingEntity living && living.isAlive() && living.getHealth() > 0f) {
@@ -278,7 +282,7 @@ public class LootshareTracker {
     public static boolean isOverlayVisible() { return DianaConfig.lootshareOverlay && activeMob != null; }
 
     public static void renderHud(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
-        if (!DianaConfig.lootshareOverlay || activeMob == null) return;
+        if (!DianaConfig.lootshareOverlay || !PartyCommands.isInHub() || activeMob == null) return;
         Minecraft mc = Minecraft.getInstance();
         int x = DianaConfig.lsHudX, y = DianaConfig.lsHudY, lineHeight = 10;
         graphics.text(mc.font, "§6§lLootshare: §e" + activeMob, x, y, 0xFFFFFFFF, true);

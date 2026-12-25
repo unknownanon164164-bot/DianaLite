@@ -11,7 +11,7 @@ import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
 public class DianaSettingsScreen extends Screen {
-    private record Entry(String group, String name, String desc, BooleanSupplier get, Consumer<Boolean> set, String subTarget) {}
+    private record Entry(String group, String name, String desc, BooleanSupplier get, Consumer<Boolean> set, String subTarget, boolean isKillTime) {}
     private static final String[] TABS = {"Diana", "Safari"};
     private static String activeView = "Diana";
     private static int page = 0;
@@ -34,55 +34,59 @@ public class DianaSettingsScreen extends Screen {
 
     private List<Entry> allEntries() {
         List<Entry> l = new ArrayList<>();
-        l.add(new Entry("Diana", "Chat Waypoints", "Waypoints from party/guild coords", () -> DianaConfig.chatWaypoints, v -> DianaConfig.chatWaypoints = v, "Warps"));
-        l.add(new Entry("Diana", "Rare Mob Waypoints", "Highlight & ping shared rare mobs", () -> DianaConfig.rareMobWaypoints, v -> DianaConfig.rareMobWaypoints = v, null));
-        l.add(new Entry("Diana", "Hide Players Near Mobs", "Hide players within 6m of rare mobs", () -> DianaConfig.hidePlayersNearRareMobs, v -> DianaConfig.hidePlayersNearRareMobs = v, null));
-        l.add(new Entry("Diana", "Lootshare Message", "Auto-send LS Secured on mob hit", () -> DianaConfig.lootshareMessage, v -> DianaConfig.lootshareMessage = v, null));
-        l.add(new Entry("Diana", "Kill Time Message", "Show seconds to kill spawned mob", () -> DianaConfig.killTimeMessage, v -> DianaConfig.killTimeMessage = v, null));
-        l.add(new Entry("Diana", "Lootshare Overlay", "Independent SBO lootshare checklist", () -> DianaConfig.lootshareOverlay, v -> DianaConfig.lootshareOverlay = v, null));
-        l.add(new Entry("Diana", "Profit & Coins/Hr HUD", "Live session profit & coins/hr", () -> DianaConfig.profitOverlay, v -> DianaConfig.profitOverlay = v, null));
-        l.add(new Entry("Diana", "Sphinx Solver", "Highlight & answer Sphinx riddles", () -> DianaConfig.sphinxSolver, v -> DianaConfig.sphinxSolver = v, null));
-        l.add(new Entry("Diana", "Drop Announcer", "Announce selected drops in /pc", () -> DianaConfig.dropAnnouncer, v -> DianaConfig.dropAnnouncer = v, "Drops"));
-        l.add(new Entry("Diana", "Party Commands", "Enable !stats, !profit, !since, !w", () -> DianaConfig.partyCommands, v -> DianaConfig.partyCommands = v, "Party"));
+        l.add(new Entry("Diana", "Chat Waypoints", "Waypoints from party/guild coords", () -> DianaConfig.chatWaypoints, v -> DianaConfig.chatWaypoints = v, "Warps", false));
+        l.add(new Entry("Diana", "Rare Mob Waypoints", "Highlight & ping shared rare mobs", () -> DianaConfig.rareMobWaypoints, v -> DianaConfig.rareMobWaypoints = v, null, false));
+        l.add(new Entry("Diana", "Hide Players Near Mobs", "Hide players within 6m of rare mobs", () -> DianaConfig.hidePlayersNearRareMobs, v -> DianaConfig.hidePlayersNearRareMobs = v, null, false));
+        l.add(new Entry("Diana", "Lootshare Message", "Auto-send LS Secured on mob hit", () -> DianaConfig.lootshareMessage, v -> DianaConfig.lootshareMessage = v, null, false));
+        l.add(new Entry("Diana", "Kill Time Message", "OFF / Self / Party kill timer", () -> DianaConfig.killTimeMode > 0, v -> DianaConfig.killTimeMode = (DianaConfig.killTimeMode + 1) % 3, null, true));
+        l.add(new Entry("Diana", "Lootshare Overlay", "Independent SBO lootshare checklist", () -> DianaConfig.lootshareOverlay, v -> DianaConfig.lootshareOverlay = v, null, false));
+        l.add(new Entry("Diana", "Profit & Coins/Hr HUD", "Live session profit & coins/hr", () -> DianaConfig.profitOverlay, v -> DianaConfig.profitOverlay = v, null, false));
+        l.add(new Entry("Diana", "Sphinx Solver", "Highlight & answer Sphinx riddles", () -> DianaConfig.sphinxSolver, v -> DianaConfig.sphinxSolver = v, null, false));
+        l.add(new Entry("Diana", "Drop Announcer", "Announce selected drops in /pc", () -> DianaConfig.dropAnnouncer, v -> DianaConfig.dropAnnouncer = v, "Drops", false));
+        l.add(new Entry("Diana", "Party Commands", "Enable !stats, !profit, !since, !w", () -> DianaConfig.partyCommands, v -> DianaConfig.partyCommands = v, "Party", false));
 
-        l.add(new Entry("Safari", "Hideonfloor Highlight", "Highlight floor critters", () -> DianaConfig.hideonfloorHighlight, v -> DianaConfig.hideonfloorHighlight = v, null));
-        l.add(new Entry("Safari", "Duplico Finder", "Detect Duplico critters", () -> DianaConfig.duplicoFinder, v -> DianaConfig.duplicoFinder = v, null));
-        l.add(new Entry("Safari", "Sparkling Critter Alert", "Alert on sparkling critters", () -> DianaConfig.sparklingCritterAlert, v -> DianaConfig.sparklingCritterAlert = v, null));
-        l.add(new Entry("Safari", "Safari Drop Highlight", "Highlight string/silk drops", () -> DianaConfig.safariDropHighlight, v -> DianaConfig.safariDropHighlight = v, null));
-        l.add(new Entry("Safari", "Hideyho Finder", "Highlight Hideyho critters", () -> DianaConfig.hideyhoFinder, v -> DianaConfig.hideyhoFinder = v, null));
-        l.add(new Entry("Safari", "Hideonwall Highlight", "Highlight wall critters", () -> DianaConfig.hideonwallHighlight, v -> DianaConfig.hideonwallHighlight = v, null));
-        l.add(new Entry("Safari", "Bloodbat Highlight", "Highlight Bloodbat critters", () -> DianaConfig.bloodbatHighlight, v -> DianaConfig.bloodbatHighlight = v, null));
-        l.add(new Entry("Warps", "/warp hub", "Allow Hub spawn warp", () -> DianaConfig.warpHub, v -> DianaConfig.warpHub = v, null));
-        l.add(new Entry("Warps", "/warp castle", "Allow Castle warp", () -> DianaConfig.warpCastle, v -> DianaConfig.warpCastle = v, null));
-        l.add(new Entry("Warps", "/warp museum", "Allow Museum warp", () -> DianaConfig.warpMuseum, v -> DianaConfig.warpMuseum = v, null));
-        l.add(new Entry("Warps", "/warp wizard", "Allow Wizard Tower warp", () -> DianaConfig.warpWizard, v -> DianaConfig.warpWizard = v, null));
-        l.add(new Entry("Warps", "/warp crypt", "Allow Crypts warp", () -> DianaConfig.warpCrypt, v -> DianaConfig.warpCrypt = v, null));
-        l.add(new Entry("Warps", "/warp da", "Allow Dark Auction warp", () -> DianaConfig.warpDa, v -> DianaConfig.warpDa = v, null));
+        l.add(new Entry("Safari", "Hideonfloor Highlight", "Highlight floor critters", () -> DianaConfig.hideonfloorHighlight, v -> DianaConfig.hideonfloorHighlight = v, null, false));
+        l.add(new Entry("Safari", "Duplico Finder", "Detect Duplico critters", () -> DianaConfig.duplicoFinder, v -> DianaConfig.duplicoFinder = v, null, false));
+        l.add(new Entry("Safari", "Sparkling Critter Alert", "Alert on sparkling critters", () -> DianaConfig.sparklingCritterAlert, v -> DianaConfig.sparklingCritterAlert = v, null, false));
+        l.add(new Entry("Safari", "Safari Drop Highlight", "Highlight string/silk drops", () -> DianaConfig.safariDropHighlight, v -> DianaConfig.safariDropHighlight = v, null, false));
+        l.add(new Entry("Safari", "Hideyho Finder", "Highlight Hideyho critters", () -> DianaConfig.hideyhoFinder, v -> DianaConfig.hideyhoFinder = v, null, false));
+        l.add(new Entry("Safari", "Hideonwall Highlight", "Highlight wall critters", () -> DianaConfig.hideonwallHighlight, v -> DianaConfig.hideonwallHighlight = v, null, false));
+        l.add(new Entry("Safari", "Bloodbat Highlight", "Highlight Bloodbat critters", () -> DianaConfig.bloodbatHighlight, v -> DianaConfig.bloodbatHighlight = v, null, false));
 
-        l.add(new Entry("Drops", "Chimera", "Announce Chimera books", () -> DianaConfig.announceChimera, v -> DianaConfig.announceChimera = v, null));
-        l.add(new Entry("Drops", "Looting VII", "Announce Looting VII books", () -> DianaConfig.announceLooting7, v -> DianaConfig.announceLooting7 = v, null));
-        l.add(new Entry("Drops", "Daedalus Stick", "Announce Daedalus Sticks", () -> DianaConfig.announceDaedalusStick, v -> DianaConfig.announceDaedalusStick = v, null));
-        l.add(new Entry("Drops", "Minos Relic", "Announce Minos Relics", () -> DianaConfig.announceMinosRelic, v -> DianaConfig.announceMinosRelic = v, null));
-        l.add(new Entry("Drops", "Manti-core", "Announce Manti-core drops", () -> DianaConfig.announceManticore, v -> DianaConfig.announceManticore = v, null));
-        l.add(new Entry("Drops", "Fated Stinger", "Announce Fated Stingers", () -> DianaConfig.announceFatedStinger, v -> DianaConfig.announceFatedStinger = v, null));
-        l.add(new Entry("Drops", "Shimmering Wool", "Announce Shimmering Wool", () -> DianaConfig.announceShimmeringWool, v -> DianaConfig.announceShimmeringWool = v, null));
-        l.add(new Entry("Drops", "Brain Food", "Announce Brain Food drops", () -> DianaConfig.announceBrainFood, v -> DianaConfig.announceBrainFood = v, null));
-        l.add(new Entry("Drops", "Mythological Dye", "Announce Mythological Dye", () -> DianaConfig.announceMythologicalDye, v -> DianaConfig.announceMythologicalDye = v, null));
-        l.add(new Entry("Drops", "Dwarf Turtle Shelmet", "Announce Shelmet drops", () -> DianaConfig.announceShelmet, v -> DianaConfig.announceShelmet = v, null));
-        l.add(new Entry("Drops", "Crochet Tiger Plushie", "Announce Plushie drops", () -> DianaConfig.announcePlushie, v -> DianaConfig.announcePlushie = v, null));
-        l.add(new Entry("Drops", "Antique Remedies", "Announce Remedies drops", () -> DianaConfig.announceRemedies, v -> DianaConfig.announceRemedies = v, null));
-        l.add(new Entry("Drops", "Crown of Greed", "Announce Crown of Greed", () -> DianaConfig.announceCrownOfGreed, v -> DianaConfig.announceCrownOfGreed = v, null));
-        l.add(new Entry("Drops", "Washed-up Souvenir", "Announce Souvenir drops", () -> DianaConfig.announceSouvenir, v -> DianaConfig.announceSouvenir = v, null));
-        l.add(new Entry("Drops", "Cretan Urn", "Announce Cretan Urn drops", () -> DianaConfig.announceCretanUrn, v -> DianaConfig.announceCretanUrn = v, null));
-        l.add(new Entry("Drops", "Hilt of Revelations", "Announce Hilt drops", () -> DianaConfig.announceHilt, v -> DianaConfig.announceHilt = v, null));
-        l.add(new Entry("Drops", "Myth the Fish", "Announce Myth the Fish", () -> DianaConfig.announceMythTheFish, v -> DianaConfig.announceMythTheFish = v, null));
+        l.add(new Entry("Warps", "/warp hub", "Hub spawn warp", () -> DianaConfig.warpHub, v -> DianaConfig.warpHub = v, null, false));
+        l.add(new Entry("Warps", "/warp castle", "Castle warp", () -> DianaConfig.warpCastle, v -> DianaConfig.warpCastle = v, null, false));
+        l.add(new Entry("Warps", "/warp museum", "Museum warp", () -> DianaConfig.warpMuseum, v -> DianaConfig.warpMuseum = v, null, false));
+        l.add(new Entry("Warps", "/warp wizard", "Wizard Tower warp", () -> DianaConfig.warpWizard, v -> DianaConfig.warpWizard = v, null, false));
+        l.add(new Entry("Warps", "/warp crypt", "Crypts warp", () -> DianaConfig.warpCrypt, v -> DianaConfig.warpCrypt = v, null, false));
+        l.add(new Entry("Warps", "/warp da", "Dark Auction warp", () -> DianaConfig.warpDa, v -> DianaConfig.warpDa = v, null, false));
+        l.add(new Entry("Warps", "/warp stonks", "Stonks / Auction warp", () -> DianaConfig.warpStonks, v -> DianaConfig.warpStonks = v, null, false));
+        l.add(new Entry("Warps", "/warp carnival", "Carnival warp", () -> DianaConfig.warpCarnival, v -> DianaConfig.warpCarnival = v, null, false));
+        l.add(new Entry("Warps", "/warp taylor", "Taylor warp", () -> DianaConfig.warpTaylor, v -> DianaConfig.warpTaylor = v, null, false));
+        l.add(new Entry("Warps", "/warp bazaar", "Bazaar warp", () -> DianaConfig.warpBazaar, v -> DianaConfig.warpBazaar = v, null, false));
+        l.add(new Entry("Drops", "Chimera", "Chimera books", () -> DianaConfig.announceChimera, v -> DianaConfig.announceChimera = v, null, false));
+        l.add(new Entry("Drops", "Looting VII", "Looting VII books", () -> DianaConfig.announceLooting7, v -> DianaConfig.announceLooting7 = v, null, false));
+        l.add(new Entry("Drops", "Daedalus Stick", "Daedalus Sticks", () -> DianaConfig.announceDaedalusStick, v -> DianaConfig.announceDaedalusStick = v, null, false));
+        l.add(new Entry("Drops", "Minos Relic", "Minos Relics", () -> DianaConfig.announceMinosRelic, v -> DianaConfig.announceMinosRelic = v, null, false));
+        l.add(new Entry("Drops", "Manti-core", "Manti-core drops", () -> DianaConfig.announceManticore, v -> DianaConfig.announceManticore = v, null, false));
+        l.add(new Entry("Drops", "Fated Stinger", "Fated Stingers", () -> DianaConfig.announceFatedStinger, v -> DianaConfig.announceFatedStinger = v, null, false));
+        l.add(new Entry("Drops", "Shimmering Wool", "Shimmering Wool", () -> DianaConfig.announceShimmeringWool, v -> DianaConfig.announceShimmeringWool = v, null, false));
+        l.add(new Entry("Drops", "Brain Food", "Brain Food drops", () -> DianaConfig.announceBrainFood, v -> DianaConfig.announceBrainFood = v, null, false));
+        l.add(new Entry("Drops", "Mythological Dye", "Mythological Dye", () -> DianaConfig.announceMythologicalDye, v -> DianaConfig.announceMythologicalDye = v, null, false));
+        l.add(new Entry("Drops", "Shelmet", "Dwarf Turtle Shelmet", () -> DianaConfig.announceShelmet, v -> DianaConfig.announceShelmet = v, null, false));
+        l.add(new Entry("Drops", "Tiger Plushie", "Crochet Tiger Plushie", () -> DianaConfig.announcePlushie, v -> DianaConfig.announcePlushie = v, null, false));
+        l.add(new Entry("Drops", "Antique Remedies", "Antique Remedies", () -> DianaConfig.announceRemedies, v -> DianaConfig.announceRemedies = v, null, false));
+        l.add(new Entry("Drops", "Crown of Greed", "Crown of Greed", () -> DianaConfig.announceCrownOfGreed, v -> DianaConfig.announceCrownOfGreed = v, null, false));
+        l.add(new Entry("Drops", "Souvenir", "Washed-up Souvenir", () -> DianaConfig.announceSouvenir, v -> DianaConfig.announceSouvenir = v, null, false));
+        l.add(new Entry("Drops", "Cretan Urn", "Cretan Urn", () -> DianaConfig.announceCretanUrn, v -> DianaConfig.announceCretanUrn = v, null, false));
+        l.add(new Entry("Drops", "Hilt of Rev.", "Hilt of Revelations", () -> DianaConfig.announceHilt, v -> DianaConfig.announceHilt = v, null, false));
+        l.add(new Entry("Drops", "Myth the Fish", "Myth the Fish", () -> DianaConfig.announceMythTheFish, v -> DianaConfig.announceMythTheFish = v, null, false));
 
-        l.add(new Entry("Party", "Management (!w, !ptme)", "Allow !w, !allinv, !ptme", () -> DianaConfig.pcManagement, v -> DianaConfig.pcManagement = v, null));
-        l.add(new Entry("Party", "Stats (!profit, !stats)", "Allow !stats, !profit, !mf", () -> DianaConfig.pcStats, v -> DianaConfig.pcStats = v, null));
-        l.add(new Entry("Party", "Mob Counts (!inq, !king)", "Allow !inq, !king, !manti", () -> DianaConfig.pcMobs, v -> DianaConfig.pcMobs = v, null));
-        l.add(new Entry("Party", "Drop Counts (!chim, !book)", "Allow !chim, !looting, !stick", () -> DianaConfig.pcDrops, v -> DianaConfig.pcDrops = v, null));
-        l.add(new Entry("Party", "Since Streaks (!since)", "Allow !since queries", () -> DianaConfig.pcSince, v -> DianaConfig.pcSince = v, null));
-        l.add(new Entry("Party", "Utility (!tps, !time)", "Allow !tps, !time, !help", () -> DianaConfig.pcUtility, v -> DianaConfig.pcUtility = v, null));
+        l.add(new Entry("Party", "Management (!w, !ptme)", "Allow !w, !allinv, !ptme", () -> DianaConfig.pcManagement, v -> DianaConfig.pcManagement = v, null, false));
+        l.add(new Entry("Party", "Stats (!profit, !stats)", "Allow !stats, !profit, !mf", () -> DianaConfig.pcStats, v -> DianaConfig.pcStats = v, null, false));
+        l.add(new Entry("Party", "Mob Counts (!inq, !king)", "Allow !inq, !king, !manti", () -> DianaConfig.pcMobs, v -> DianaConfig.pcMobs = v, null, false));
+        l.add(new Entry("Party", "Drop Counts (!chim, !book)", "Allow !chim, !looting, !stick", () -> DianaConfig.pcDrops, v -> DianaConfig.pcDrops = v, null, false));
+        l.add(new Entry("Party", "Since Streaks (!since)", "Allow !since queries", () -> DianaConfig.pcSince, v -> DianaConfig.pcSince = v, null, false));
+        l.add(new Entry("Party", "Utility (!tps, !time)", "Allow !tps, !time, !help", () -> DianaConfig.pcUtility, v -> DianaConfig.pcUtility = v, null, false));
         return l;
     }
 
@@ -94,6 +98,10 @@ public class DianaSettingsScreen extends Screen {
 
     private boolean isSubView() {
         return activeView.equals("Warps") || activeView.equals("Drops") || activeView.equals("Party");
+    }
+
+    private boolean isTwoCol() {
+        return activeView.equals("Drops") && lastQuery.trim().isEmpty();
     }
 
     @Override
@@ -134,24 +142,30 @@ public class DianaSettingsScreen extends Screen {
                 if (e.name.toLowerCase().contains(q) || e.desc.toLowerCase().contains(q)) filtered.add(e);
             } else if (e.group.equals(activeView)) filtered.add(e);
         }
-        int perPage = Math.max(4, (ph - 52) / 24);
+        boolean twoCol = isTwoCol();
+        int rowsPerPage = Math.max(4, (ph - 52) / 24);
+        int perPage = twoCol ? rowsPerPage * 2 : rowsPerPage;
         int maxPage = Math.max(0, (filtered.size() - 1) / perPage);
         if (page > maxPage) page = maxPage;
         int start = page * perPage, end = Math.min(filtered.size(), start + perPage);
 
         int rx = px + 84, rw = pw - 92, ry = py + 32;
+        int colW = (rw - 6) / 2;
         for (int i = start; i < end; i++) {
             Entry e = filtered.get(i);
             visibleEntries.add(e);
+            int idx = i - start;
+            int cx = twoCol ? rx + (idx % 2) * (colW + 6) : rx;
+            int cy = twoCol ? ry + (idx / 2) * 24 : ry + idx * 24;
+            int cw = twoCol ? colW : rw;
             if (e.subTarget != null && q.isEmpty()) {
                 String target = e.subTarget;
-                addRenderableWidget(invisibleBtn(rx + rw - 82, ry + 3, 44, 16, () -> { activeView = target; page = 0; init(); }));
-                addRenderableWidget(invisibleBtn(rx, ry, rw - 84, 22, () -> { e.set.accept(!e.get.getAsBoolean()); DianaConfig.save(); }));
-                addRenderableWidget(invisibleBtn(rx + rw - 36, ry, 36, 22, () -> { e.set.accept(!e.get.getAsBoolean()); DianaConfig.save(); }));
+                addRenderableWidget(invisibleBtn(cx + cw - 82, cy + 3, 44, 16, () -> { activeView = target; page = 0; init(); }));
+                addRenderableWidget(invisibleBtn(cx, cy, cw - 84, 22, () -> { e.set.accept(!e.get.getAsBoolean()); DianaConfig.save(); }));
+                addRenderableWidget(invisibleBtn(cx + cw - 36, cy, 36, 22, () -> { e.set.accept(!e.get.getAsBoolean()); DianaConfig.save(); }));
             } else {
-                addRenderableWidget(invisibleBtn(rx, ry, rw, 22, () -> { e.set.accept(!e.get.getAsBoolean()); DianaConfig.save(); }));
+                addRenderableWidget(invisibleBtn(cx, cy, cw, 22, () -> { e.set.accept(!e.get.getAsBoolean()); DianaConfig.save(); }));
             }
-            ry += 24;
         }
         if (isSubView() && q.isEmpty()) {
             addRenderableWidget(invisibleBtn(rx, py + ph - 20, 62, 14, () -> { activeView = "Diana"; page = 0; init(); }));
@@ -221,27 +235,46 @@ public class DianaSettingsScreen extends Screen {
         String q = lastQuery.trim().toLowerCase();
         int total = 0;
         for (Entry e : allEntries()) if ((!q.isEmpty() && (e.name.toLowerCase().contains(q) || e.desc.toLowerCase().contains(q))) || (q.isEmpty() && e.group.equals(activeView))) total++;
-        int perPage = Math.max(4, (ph - 52) / 24);
+        boolean twoCol = isTwoCol();
+        int rowsPerPage = Math.max(4, (ph - 52) / 24);
+        int perPage = twoCol ? rowsPerPage * 2 : rowsPerPage;
         int maxPage = Math.max(0, (total - 1) / perPage);
 
         int rx = px + 84, rw = pw - 92, ry = py + 32;
-        for (Entry e : visibleEntries) {
-            boolean hov = mouseX >= rx && mouseX <= rx + rw && mouseY >= ry && mouseY <= ry + 22;
+        int colW = (rw - 6) / 2;
+        for (int i = 0; i < visibleEntries.size(); i++) {
+            Entry e = visibleEntries.get(i);
+            int cx = twoCol ? rx + (i % 2) * (colW + 6) : rx;
+            int cy = twoCol ? ry + (i / 2) * 24 : ry + i * 24;
+            int cw = twoCol ? colW : rw;
+            boolean hov = mouseX >= cx && mouseX <= cx + cw && mouseY >= cy && mouseY <= cy + 22;
             boolean on = e.get.getAsBoolean();
-            g.fill(rx, ry, rx + rw, ry + 22, hov ? 0xFF1A2030 : 0xFF131824);
-            g.text(this.font, "§f" + e.name, rx + 7, ry + 3, 0xFFFFFFFF, false);
-            g.text(this.font, "§7" + e.desc, rx + 7, ry + 12, 0xFF64748B, false);
+            g.fill(cx, cy, cx + cw, cy + 22, hov ? 0xFF1A2030 : 0xFF131824);
+            if (twoCol) {
+                g.text(this.font, "§f" + e.name, cx + 6, cy + 7, 0xFFFFFFFF, false);
+            } else {
+                g.text(this.font, "§f" + e.name, cx + 7, cy + 3, 0xFFFFFFFF, false);
+                g.text(this.font, "§7" + e.desc, cx + 7, cy + 12, 0xFF64748B, false);
+            }
             if (e.subTarget != null && q.isEmpty()) {
-                int bx = rx + rw - 82, by = ry + 4;
+                int bx = cx + cw - 82, by = cy + 4;
                 boolean bHov = mouseX >= bx && mouseX <= bx + 44 && mouseY >= by && mouseY <= by + 14;
                 g.fill(bx, by, bx + 44, by + 14, bHov ? 0xFF283147 : 0xFF1E2536);
                 g.centeredText(this.font, "§e" + e.subTarget, bx + 22, by + 3, 0xFFFACC15);
             }
-            int tx = rx + rw - 30, ty = ry + 6;
-            g.fill(tx, ty, tx + 22, ty + 10, on ? 0xFF22C55E : 0xFF2A3244);
-            int kx = on ? tx + 13 : tx + 2;
-            g.fill(kx, ty + 2, kx + 7, ty + 8, 0xFFFFFFFF);
-            ry += 24;
+            if (e.isKillTime) {
+                int bx = cx + cw - 46, by = cy + 4;
+                int mode = DianaConfig.killTimeMode;
+                int bgCol = mode == 2 ? 0xFF2563EB : (mode == 1 ? 0xFF22C55E : 0xFF2A3244);
+                String lbl = mode == 2 ? "§fParty" : (mode == 1 ? "§fSelf" : "§7OFF");
+                g.fill(bx, by, bx + 38, by + 14, bgCol);
+                g.centeredText(this.font, lbl, bx + 19, by + 3, 0xFFFFFFFF);
+            } else {
+                int tx = cx + cw - 30, ty = cy + 6;
+                g.fill(tx, ty, tx + 22, ty + 10, on ? 0xFF22C55E : 0xFF2A3244);
+                int kx = on ? tx + 13 : tx + 2;
+                g.fill(kx, ty + 2, kx + 7, ty + 8, 0xFFFFFFFF);
+            }
         }
         if (isSubView() && q.isEmpty()) {
             g.text(this.font, "§e< Back", rx + 4, py + ph - 16, 0xFFFACC15, false);

@@ -50,11 +50,15 @@ public class DianaLiteMod implements ClientModInitializer {
         if (raw.equals(lastChatRaw) && now - lastChatTime < 120L) return;
         lastChatRaw = raw;
         lastChatTime = now;
-        WaypointManager.onChatMessage(raw);
-        SphinxSolver.onChatMessage(message, raw);
-        RareDropAnnouncer.onChatMessage(raw);
+        if (PartyCommands.isInHub()) {
+            WaypointManager.onChatMessage(raw);
+            SphinxSolver.onChatMessage(message, raw);
+            RareDropAnnouncer.onChatMessage(raw);
+        }
         PartyCommands.onChatMessage(raw);
-        LootshareTracker.onChatMessage(raw);
+        if (PartyCommands.isInHub()) {
+            LootshareTracker.onChatMessage(raw);
+        }
     }
 
     @Override

@@ -32,6 +32,7 @@ public class PartyCommands {
     private static long lastActiveTime = System.currentTimeMillis();
     private static long lastTickMs = 0L;
     private static boolean inHubArea = true;
+    public static boolean isInHub() { return inHubArea; }
     private static boolean manualPaused = false;
     public static void recordLootshareMobKill(String mobName) {
         if (mobName == null) return;
@@ -275,7 +276,7 @@ public class PartyCommands {
     }
 
     public static void renderHud(net.minecraft.client.gui.GuiGraphicsExtractor graphics, net.minecraft.client.DeltaTracker deltaTracker) {
-        if (!DianaConfig.profitOverlay) return;
+        if (!DianaConfig.profitOverlay || !inHubArea) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
         long totalMs = getActiveElapsedMs();

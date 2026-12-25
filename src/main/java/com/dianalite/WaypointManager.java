@@ -26,7 +26,11 @@ public class WaypointManager {
         new HubWarp("warp museum", "Museum", new BlockPos(-75, 76, 80)),
         new HubWarp("warp wizard", "Wizard Tower", new BlockPos(42, 122, 69)),
         new HubWarp("warp crypt", "Crypts", new BlockPos(-161, 61, -99)),
-        new HubWarp("warp da", "Dark Auction", new BlockPos(91, 75, 176))
+        new HubWarp("warp da", "Dark Auction", new BlockPos(91, 75, 176)),
+        new HubWarp("warp stonks", "Stonks", new BlockPos(-53, 72, -55)),
+        new HubWarp("warp carnival", "Carnival", new BlockPos(-96, 71, -15)),
+        new HubWarp("warp taylor", "Taylor", new BlockPos(35, 71, -43)),
+        new HubWarp("warp bazaar", "Bazaar", new BlockPos(-32, 71, -76))
     );
 
     public static class Waypoint {
@@ -72,6 +76,10 @@ public class WaypointManager {
             if (hw.cmd.equals("warp wizard") && !DianaConfig.warpWizard) continue;
             if (hw.cmd.equals("warp crypt") && !DianaConfig.warpCrypt) continue;
             if (hw.cmd.equals("warp da") && !DianaConfig.warpDa) continue;
+            if (hw.cmd.equals("warp stonks") && !DianaConfig.warpStonks) continue;
+            if (hw.cmd.equals("warp carnival") && !DianaConfig.warpCarnival) continue;
+            if (hw.cmd.equals("warp taylor") && !DianaConfig.warpTaylor) continue;
+            if (hw.cmd.equals("warp bazaar") && !DianaConfig.warpBazaar) continue;
             double d = Math.sqrt(hw.pos.distSqr(target));
             if (d < bestDist) { bestDist = d; best = hw; }
         }
@@ -198,6 +206,7 @@ public class WaypointManager {
     }
 
     public static void render(LevelRenderContext context) {
+        if (!PartyCommands.isInHub()) return;
         if (WAYPOINTS.isEmpty()) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
