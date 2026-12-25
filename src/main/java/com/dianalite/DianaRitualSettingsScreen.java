@@ -27,7 +27,7 @@ public class DianaRitualSettingsScreen extends Screen {
         addToggle(cx - 110, y, w, h, "Rare Mob Waypoints", () -> DianaConfig.rareMobWaypoints, v -> DianaConfig.rareMobWaypoints = v); y += gap;
         addToggle(cx - 110, y, w, h, "Hide Players Near Rare Mobs", () -> DianaConfig.hidePlayersNearRareMobs, v -> DianaConfig.hidePlayersNearRareMobs = v); y += gap;
         addToggle(cx - 110, y, w, h, "Lootshare Message", () -> DianaConfig.lootshareMessage, v -> DianaConfig.lootshareMessage = v); y += gap;
-        addToggle(cx - 110, y, w, h, "Kill Time Message", () -> DianaConfig.killTimeMessage, v -> DianaConfig.killTimeMessage = v); y += gap;
+        addToggle(cx - 110, y, w, h, "Kill Time Message", () -> DianaConfig.killTimeMode > 0, v -> DianaConfig.killTimeMode = v ? 1 : 0); y += gap;
         addToggle(cx - 110, y, w, h, "Lootshare Party Overlay", () -> DianaConfig.lootshareOverlay, v -> DianaConfig.lootshareOverlay = v); y += gap;
         addToggle(cx - 110, y, w, h, "Profit & Coins/Hr HUD", () -> DianaConfig.profitOverlay, v -> DianaConfig.profitOverlay = v); y += gap;
         addToggle(cx - 110, y, w, h, "Sphinx Solver", () -> DianaConfig.sphinxSolver, v -> DianaConfig.sphinxSolver = v); y += gap;
