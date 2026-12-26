@@ -212,7 +212,7 @@ public class LootshareTracker {
             }
         }
 
-        if (clean.contains("RARE DROP!") || clean.contains("LOOT SHARE!") || lower.contains("has been defeated")
+        if ((!lower.contains("you dug out a") && (clean.contains("RARE DROP!") || clean.contains("LOOT SHARE!"))) || lower.contains("has been defeated")
                 || (lower.contains("you gained") && lower.contains("mythological"))) {
             finishActiveMob(true, clean.contains("RARE DROP!") || clean.contains("LOOT SHARE!"));
             return;

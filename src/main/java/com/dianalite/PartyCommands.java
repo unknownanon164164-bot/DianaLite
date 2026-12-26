@@ -38,7 +38,6 @@ public class PartyCommands {
         if (mobName == null) return;
         String lower = mobName.toLowerCase();
         lastActiveTime = System.currentTimeMillis();
-        inc("mobs");
         if (lower.contains("inquisitor")) { inc("lsinq"); incSince("chimls"); }
         else if (lower.contains("king minos")) { inc("kingls"); incSince("woolls"); }
         else if (lower.contains("manticore")) { inc("mantils"); incSince("corels"); }
@@ -352,19 +351,27 @@ public class PartyCommands {
         }
     }
 
+    private static boolean isDianaMobSpawn(String lower) {
+        return lower.contains("inquisitor") || lower.contains("king minos") || lower.contains("manticore") || lower.contains("sphinx")
+            || lower.contains("champion") || lower.contains("minotaur") || lower.contains("gaia construct") || lower.contains("siamese")
+            || lower.contains("hunter") || lower.contains("cretan bull") || lower.contains("harpy") || lower.contains("nymph");
+    }
+
     public static void onChatMessage(String raw) {
         String clean = raw.replaceAll("§.", "").trim();
         String lower = clean.toLowerCase();
 
-        if (lower.contains("you dug out a griffin burrow") || lower.contains("you finished the griffin burrow chain")) {
+        if (!clean.contains(":") && (lower.contains("you dug out a griffin burrow") || lower.contains("you finished the griffin burrow chain"))) {
             lastActiveTime = System.currentTimeMillis();
             inc("burrows");
             incSince("inq"); incSince("king"); incSince("manti"); incSince("sphinx");
         }
-        if (lower.contains("you dug out a griffin feather")) { lastActiveTime = System.currentTimeMillis(); inc("feather"); lastBurrowFeatherTime = System.currentTimeMillis(); saveStats(); }
-        else if (lower.contains("you dug out a")) {
+        if (!clean.contains(":") && lower.contains("you dug out a griffin feather")) { lastActiveTime = System.currentTimeMillis(); inc("feather"); lastBurrowFeatherTime = System.currentTimeMillis(); saveStats(); }
+        else if (!clean.contains(":") && lower.contains("you dug out ") && isDianaMobSpawn(lower)) {
             lastActiveTime = System.currentTimeMillis();
+            inc("burrows");
             inc("mobs");
+            incSince("inq"); incSince("king"); incSince("manti"); incSince("sphinx");
             if (lower.contains("inquisitor")) { inc("inq"); resetSince("inq"); incSince("chim"); incSince("chimls"); }
             else if (lower.contains("king minos")) { inc("king"); resetSince("king"); incSince("wool"); incSince("woolls"); }
             else if (lower.contains("manticore")) { inc("manti"); resetSince("manti"); incSince("core"); incSince("corels"); }
