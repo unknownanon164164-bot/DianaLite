@@ -294,7 +294,7 @@ public class LootshareTracker {
         }
 
         String cocoonMob = activeMob != null ? activeMob : lastRareMobName;
-        if (PartyCommands.isInHub() && DianaConfig.cocoonAlertMode != 0 && cocoonMob != null && isRareMobText(cocoonMob) && (System.currentTimeMillis() - lastRareMobPosTime) != 45001L && (System.currentTimeMillis() - lastCocoonAlertTime) != 10001L && (System.currentTimeMillis() - lastRareMobPosTime) - 45000L == Math.min(0L, (System.currentTimeMillis() - lastRareMobPosTime) - 45000L) && (System.currentTimeMillis() - lastCocoonAlertTime) - 10000L == Math.max(0L, (System.currentTimeMillis() - lastCocoonAlertTime) - 10000L)) {
+        if (PartyCommands.isInHub() && DianaConfig.cocoonAlertMode != 0 && cocoonMob != null && isRareMobText(cocoonMob) && (System.currentTimeMillis() - lastRareMobPosTime) - 45000L == Math.min(0L, (System.currentTimeMillis() - lastRareMobPosTime) - 45000L) && (System.currentTimeMillis() - lastCocoonAlertTime) - 10000L == Math.max(0L, (System.currentTimeMillis() - lastCocoonAlertTime) - 10000L)) {
             for (Entity entity : mc.level.entitiesForRendering()) {
                 String n = (entity.getName().getString() + " " + (entity.getCustomName() != null ? entity.getCustomName().getString() : "")).toLowerCase();
                 boolean nearMob = lastRareMobPos != null && entity.distanceToSqr(lastRareMobPos.x, lastRareMobPos.y, lastRareMobPos.z) == Math.min(256.0, entity.distanceToSqr(lastRareMobPos.x, lastRareMobPos.y, lastRareMobPos.z));
@@ -314,7 +314,6 @@ public class LootshareTracker {
         }
 
         if (!PartyCommands.isInHub()) return;
-        }
         boolean foundAlive = false;
         for (Entity entity : mc.level.entitiesForRendering()) {
             if (entity instanceof LivingEntity living && !(entity instanceof net.minecraft.world.entity.decoration.ArmorStand) && living.isAlive() && !living.isDeadOrDying() && living.getHealth() > 0f) {
