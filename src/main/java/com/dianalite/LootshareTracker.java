@@ -50,11 +50,13 @@ public class LootshareTracker {
     private static String lastRareMobName = null;
     private static long lastRareMobPosTime = 0L;
     private static long lastCocoonAlertTime = 0L;
+    private static long lastLootshareMsgTime = 0L;
 
     public static boolean isPartyLootshareDrop() {
         Minecraft mc = Minecraft.getInstance();
         String self = mc.player != null ? mc.player.getName().getString() : "";
         long now = System.currentTimeMillis();
+        if ((now - lastLootshareMsgTime) < 3500L) return true;
         if (activeMob != null && spawner != null && !spawner.equalsIgnoreCase(self) && (now - mobStartTime) < 60_000L) return true;
         return (now - lastSelfRareMobTime) > 45_000L && !lootsharedPlayers.isEmpty();
     }
@@ -62,6 +64,11 @@ public class LootshareTracker {
     public static void startTrackingMob(String mobName, String mobSpawner) {
         String cleaned = cleanMobName(mobName);
         long now = System.currentTimeMillis();
+        Matcher cm = Pattern.compile("x:\\s*(-?\\d+),\\s*y:\\s*(-?\\d+),\\s*z:\\s*(-?\\d+)").matcher(mobName);
+        if (cm.find()) {
+            lastRareMobPos = new net.minecraft.world.phys.Vec3(Double.parseDouble(cm.group(1)), Double.parseDouble(cm.group(2)), Double.parseDouble(cm.group(3)));
+            lastRareMobPosTime = now;
+        }
         if (cleaned.equals(activeMob) && (now - mobStartTime) < 45_000L) return;
         activeMob = cleaned;
         lastRareMobName = cleaned;
@@ -221,9 +228,12 @@ public class LootshareTracker {
             }
         }
 
-        if ((!lower.contains("you dug out a") && (clean.contains("RARE DROP!") || clean.contains("LOOT SHARE!"))) || lower.contains("has been defeated")
-                || (lower.contains("you gained") && lower.contains("mythological"))) {
-            finishActiveMob(true, clean.contains("RARE DROP!") || clean.contains("LOOT SHARE!"));
+        boolean isShardLs = lower.startsWith("loot share!") && lower.contains("shard");
+        boolean isKillLs = lower.startsWith("loot share you received loot for assisting");
+        if (isKillLs) lastLootshareMsgTime = System.currentTimeMillis();
+        if (!isShardLs && ((!lower.contains("you dug out a") && (clean.contains("RARE DROP!") || isKillLs)) || lower.contains("has been defeated")
+                || (lower.contains("you gained") && lower.contains("mythological")))) {
+            finishActiveMob(true, clean.contains("RARE DROP!") || isKillLs);
             return;
         }
 
@@ -287,10 +297,10 @@ public class LootshareTracker {
         }
 
         if (!PartyCommands.isInHub()) return;
-        if (DianaConfig.cocoonAlertMode > 0 && lastRareMobPos != null && lastRareMobName != null && (System.currentTimeMillis() - lastRareMobPosTime) <= 8000L && (System.currentTimeMillis() - lastCocoonAlertTime) > 10000L) {
+        if (DianaConfig.cocoonAlertMode > 0 && lastRareMobPos != null && lastRareMobName != null && isRareMobText(lastRareMobName) && (System.currentTimeMillis() - lastRareMobPosTime) <= 25000L && (System.currentTimeMillis() - lastCocoonAlertTime) > 10000L) {
             for (Entity entity : mc.level.entitiesForRendering()) {
                 String n = (entity.getName().getString() + " " + (entity.getCustomName() != null ? entity.getCustomName().getString() : "")).toLowerCase();
-                if (n.contains("cocoon") && isRareMobText(n) && entity.distanceToSqr(lastRareMobPos.x, lastRareMobPos.y, lastRareMobPos.z) <= 64.0) {
+                if (n.contains("cocoon") && entity.distanceToSqr(lastRareMobPos.x, lastRareMobPos.y, lastRareMobPos.z) <= 100.0) {
                     lastCocoonAlertTime = System.currentTimeMillis();
                     if (DianaConfig.cocoonAlertMode == 2 && mc.getConnection() != null) mc.getConnection().sendCommand("pc " + lastRareMobName + " got COCOONED! Hit it again!");
                     else DianaLiteMod.chatMsg("§d§l[DianaLite] §e" + lastRareMobName + " §dgot COCOONED! Hit it again!");
@@ -320,17 +330,22 @@ public class LootshareTracker {
         Minecraft mc = Minecraft.getInstance();
         int x = DianaConfig.lsHudX, y = DianaConfig.lsHudY, lineHeight = 10;
         if (mc.player != null) partyMembers.add(mc.player.getName().getString());
+        Set<String> allShown = new LinkedHashSet<>(lootsharedPlayers);
+        allShown.addAll(partyMembers);
+        int boxW = 135;
+        int boxH = (3 + allShown.size()) * lineHeight + 6;
+        graphics.fill(x - 4, y - 3, x + boxW, y + boxH, 0xF205070B);
+        graphics.fill(x - 4, y - 3, x + boxW, y - 2, 0xAA3B4252);
+        graphics.fill(x - 4, y + boxH - 1, x + boxW, y + boxH, 0xAA3B4252);
         graphics.text(mc.font, "§6§lLootshare: §e" + activeMob, x, y, 0xFFFFFFFF, true);
         y += lineHeight;
         graphics.text(mc.font, "§7Spawner: §f" + (spawner != null ? spawner : "Unknown"), x, y, 0xFFFFFFFF, true);
         y += lineHeight;
         graphics.text(mc.font, "§aReady (§e" + lootsharedPlayers.size() + "§7/§e" + Math.max(lootsharedPlayers.size(), partyMembers.size()) + "§a):", x, y, 0xFFFFFFFF, true);
         y += lineHeight;
-        Set<String> allShown = new LinkedHashSet<>(lootsharedPlayers);
-        allShown.addAll(partyMembers);
         for (String member : allShown) {
             boolean ready = lootsharedPlayers.contains(member);
-            graphics.text(mc.font, (ready ? " §a:heavy_check_mark: §f" : " §c✘ §7") + member, x, y, 0xFFFFFFFF, true);
+            graphics.text(mc.font, (ready ? " §a✔ §f" : " §c✘ §7") + member, x, y, 0xFFFFFFFF, true);
             y += lineHeight;
         }
     }

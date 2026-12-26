@@ -22,6 +22,7 @@ public class PartyCommands {
     private static long dugCoins = 0L;
     private static long lastSaveTime = 0L;
     private static long lastBurrowFeatherTime = 0L;
+    private static long lastCraftMs = 0L;
     private static final Path STATS_PATH = Paths.get("config", "dianalite_stats.properties");
     private static double highestMf = 0.0;
     private static final java.util.Map<String, Double> DROP_MF = new java.util.LinkedHashMap<>();
@@ -186,6 +187,12 @@ public class PartyCommands {
         DianaLiteMod.chatMsg("§7  Burrows: §f" + get("burrows") + " §7(" + bHr + "/hr) | Mobs: §f" + get("mobs"));
         DianaLiteMod.chatMsg("§7  Inqs: §e" + get("inq") + " §8(LS: " + get("lsinq") + ") §7| Sphinx: §e" + get("sphinx") + " §8(LS: " + get("sphinxls") + ") §7| Manti: §e" + get("manti") + " §8(LS: " + get("mantils") + ") §7| King: §e" + get("king") + " §8(LS: " + get("kingls") + ")");
         DianaLiteMod.chatMsg("§7  Chims: §6" + (get("chim") + get("lschim")) + " §7| Looting VII: §6" + (get("book") + get("lsbook")) + " §7| Cores: §6" + (get("core") + get("lscore")) + " §7| Wool: §6" + (get("wool") + get("lsshimmering")) + " §7| Sticks: §6" + get("stick") + " §7| Relics: §6" + get("relic"));
+    }
+
+    public static void setBurrowAndMobStats(int burrows, int mobs) {
+        COUNTS.put("burrows", Math.max(0, burrows));
+        COUNTS.put("mobs", Math.max(0, mobs));
+        saveStats();
     }
 
     public static void resetSession() {
@@ -370,7 +377,6 @@ public class PartyCommands {
         else if (!clean.contains(":") && lower.contains("you dug out ") && isDianaMobSpawn(lower)) {
             lastActiveTime = System.currentTimeMillis();
             inc("mobs");
-            incSince("inq"); incSince("king"); incSince("manti"); incSince("sphinx");
             if (lower.contains("inquisitor")) { inc("inq"); resetSince("inq"); incSince("chim"); incSince("chimls"); }
             else if (lower.contains("king minos")) { inc("king"); resetSince("king"); incSince("wool"); incSince("woolls"); }
             else if (lower.contains("manticore")) { inc("manti"); resetSince("manti"); incSince("core"); incSince("corels"); }
@@ -379,7 +385,9 @@ public class PartyCommands {
             else if (lower.contains("champion")) { incSince("relic"); }
         }
 
-        if (clean.startsWith("[Sacks]") && clean.contains("+")) {
+        if (!clean.contains(":") && (lower.contains("you crafted") || lower.contains("you supercrafted"))) { lastCraftMs = System.currentTimeMillis(); }
+        boolean isCraftingGui = Minecraft.getInstance().screen != null && Minecraft.getInstance().screen.getTitle().getString().toLowerCase().contains("craft");
+        if (clean.startsWith("[Sacks]") && clean.contains("+") && !isCraftingGui && (System.currentTimeMillis() - lastCraftMs) > 3000L) {
             Matcher sm = Pattern.compile("\\+([0-9,]+)\\s+(Enchanted Ancient Claw|Ancient Claw|Enchanted Gold Block|Enchanted Gold|Mythos Fragment|Braided Griffin Feather)", Pattern.CASE_INSENSITIVE).matcher(clean);
             boolean hitSack = false;
             while (sm.find()) {

@@ -106,6 +106,7 @@ public class DianaLiteMod implements ClientModInitializer {
             dispatcher.register(ClientCommands.literal("dl").executes(ctx -> { openSettingsNextTick = true; return 1; }));
                         dispatcher.register(ClientCommands.literal("dlprofit").executes(ctx -> { PartyCommands.printLocalProfit(); return 1; }));
             dispatcher.register(ClientCommands.literal("dlstats").executes(ctx -> { PartyCommands.printLocalStats(); return 1; }));
+            dispatcher.register(ClientCommands.literal("dlsetstats").then(ClientCommands.argument("burrows", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0)).then(ClientCommands.argument("mobs", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0)).executes(ctx -> { int b = com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "burrows"); int m = com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "mobs"); PartyCommands.setBurrowAndMobStats(b, m); chatMsg("§a[DianaLite] Set Burrows to §f" + b + " §aand Mobs to §f" + m + "§a."); return 1; }))));
             dispatcher.register(ClientCommands.literal("dlprices")
                 .executes(ctx -> { PriceTracker.printPrices(); return 1; })
                 .then(ClientCommands.literal("refresh").executes(ctx -> { PriceTracker.forceRefresh(); ctx.getSource().sendFeedback(Component.literal("§a[DianaLite] Refreshing live Bazaar & AH prices...")); return 1; })));
