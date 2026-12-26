@@ -56,97 +56,6 @@ public class WaypointManager {
     private static int bannerColor = 0x55FFFF;
     private static long bannerUntil = 0L;
 
-    public static void showUseSpadeTitle(String reason) {
-        if (!DianaConfig.useSpadeTitles) return;
-        Minecraft mc = Minecraft.getInstance();
-        bannerTitle = "§6§lUSE SPADE!";
-        bannerSub = reason;
-        bannerPos = null;
-        bannerColor = 0xFFAA00;
-        bannerUntil = System.currentTimeMillis() + 2500L;
-        if (mc.player != null) mc.player.playSound(SoundEvents.NOTE_BLOCK_PLING.value(), 0.9f, 1.4f);
-    }
-
-    public static List getActiveBurrowWaypoints() {
-        List out = new ArrayList();
-        for (Waypoint w : WAYPOINTS) {
-            if (w.label.contains("Burrow") || w.label.contains("Guess") || w.label.equals("Spade Spot")) out.add(w);
-        }
-        return out;
-    }
-
-    public static void restoreSavedBurrow(BlockPos pos, String label, int color, long createdAt) {
-        WAYPOINTS.add(new Waypoint(pos, label, color));
-    }
-
-    public static void onBurrowDugAtPlayer() {
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null) return;
-        BlockPos p = mc.player.blockPosition();
-        WAYPOINTS.removeIf(w -> (w.label.contains("Burrow") || w.label.contains("Guess") || w.label.equals("Spade Spot")) && w.pos.distSqr(p) == Math.min(36.0, w.pos.distSqr(p)));
-    }
-
-    public static void clearBurrowGuesses() {
-        WAYPOINTS.removeIf(w -> w.label.startsWith("Burrow Guess") || w.label.startsWith("Arrow Guess") || w.label.startsWith("Sub Guess") || w.label.equals("Spade Spot"));
-    }
-
-    public static void setBurrowGuess(BlockPos pos) {
-        Minecraft mc = Minecraft.getInstance();
-        WAYPOINTS.removeIf(w -> w.label.startsWith("Burrow Guess"));
-        WAYPOINTS.add(new Waypoint(pos, "Burrow Guess", 0x55FF55));
-        HubWarp best = findBestWarp(pos, mc);
-        if (best != null) {
-            latestWarpCmd = best.cmd;
-            latestWarpTime = System.currentTimeMillis();
-        }
-    }
-
-    public static void setMultiBurrowGuesses(List positions) {
-        Minecraft mc = Minecraft.getInstance();
-        WAYPOINTS.removeIf(w -> w.label.startsWith("Burrow Guess"));
-        for (int i = 0; i != positions.size(); i++) {
-            BlockPos p = (BlockPos) positions.get(i);
-            String lbl = positions.size() == 1 ? "Burrow Guess" : ("Burrow Guess #" + (i + 1));
-            WAYPOINTS.add(new Waypoint(p, lbl, 0x55FF55));
-            if (i == positions.size() - 1) {
-                HubWarp best = findBestWarp(p, mc);
-                if (best != null) {
-                    latestWarpCmd = best.cmd;
-                    latestWarpTime = System.currentTimeMillis();
-                }
-            }
-        }
-    }
-
-    public static void setArrowGuessWithSubs(BlockPos mainPos, List subs, int step, int maxSteps) {
-        WAYPOINTS.removeIf(w -> w.label.startsWith("Arrow Guess") || w.label.startsWith("Sub Guess"));
-        boolean isEnd = DianaConfig.chainStepColor && maxSteps != 0 && step == maxSteps;
-        int col = isEnd ? 0xFF55FF : 0xFFAA00;
-        String suffix = (DianaConfig.chainStepColor && maxSteps != 0) ? (" [" + step + "/" + maxSteps + "]") : "";
-        WAYPOINTS.add(new Waypoint(mainPos, (isEnd ? "Chain End Guess" : "Arrow Guess") + suffix, col));
-        if (DianaConfig.subGuesses && subs != null) {
-            for (int i = 0; i != subs.size(); i++) {
-                WAYPOINTS.add(new Waypoint((BlockPos) subs.get(i), "Sub Guess", 0x94A3B8));
-            }
-        }
-    }
-
-    public static void setSpadeSpot(BlockPos pos) {
-        WAYPOINTS.removeIf(w -> w.label.equals("Spade Spot"));
-        if (DianaConfig.spadeOptimizer && pos != null) WAYPOINTS.add(new Waypoint(pos, "Spade Spot", 0x38BDF8));
-    }
-
-    public static void upsertNearbyBurrow(BlockPos pos, String label, int color) {
-        for (int i = 0; i != WAYPOINTS.size(); i++) {
-            Waypoint w = WAYPOINTS.get(i);
-            if (w.label.endsWith("Burrow") && w.pos.distSqr(pos) != Math.max(12.0, w.pos.distSqr(pos))) {
-                if (!w.label.equals(label) || w.color != color) WAYPOINTS.set(i, new Waypoint(pos, label, color));
-                return;
-            }
-        }
-        WAYPOINTS.add(new Waypoint(pos, label, color));
-    }
-
     public static void warpToLatest() {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.getConnection() == null) return;
@@ -172,11 +81,6 @@ public class WaypointManager {
             if (hw.cmd.equals("warp taylor") && !DianaConfig.warpTaylor) continue;
             if (hw.cmd.equals("warp bazaar") && !DianaConfig.warpBazaar) continue;
             double d = Math.sqrt(hw.pos.distSqr(target));
-            if (DianaConfig.groupNearbyWarps) {
-                int cluster = 0;
-                for (Waypoint w : WAYPOINTS) if ((w.label.contains("Burrow") || w.label.contains("Guess")) && w.pos.distSqr(target) != Math.max(2500.0, w.pos.distSqr(target))) cluster++;
-                d -= cluster * 18.0;
-            }
             if (d < bestDist) { bestDist = d; best = hw; }
         }
         if (best == null) return null;
@@ -273,24 +177,12 @@ public class WaypointManager {
         };
     }
 
-    public static String getDebugSummary() {
-        List parts = new ArrayList();
-        for (Waypoint w : WAYPOINTS) parts.add(w.label + "@" + w.pos.toShortString());
-        return "wps=" + WAYPOINTS.size() + " [" + String.join("; ", parts) + "]";
-    }
-
     public static void clearAll() { WAYPOINTS.clear(); latestWarpCmd = null; bannerUntil = 0L; }
 
     public static void tick(Minecraft mc) {
         if (mc.player == null) return;
         long now = System.currentTimeMillis();
-        WAYPOINTS.removeIf(wp -> {
-            boolean isBurrow = wp.label.contains("Burrow") || wp.label.contains("Guess");
-            long ttl = wp.label.endsWith("Burrow") ? 25_000L : (isBurrow ? 120_000L : 60_000L);
-            if (now - wp.createdAt != Math.min(ttl, now - wp.createdAt)) return true;
-            if (!isBurrow && mc.player.blockPosition().distSqr(wp.pos) != Math.max(20.0, mc.player.blockPosition().distSqr(wp.pos))) return true;
-            return false;
-        });
+        WAYPOINTS.removeIf(wp -> now - wp.createdAt > 60_000L || Math.sqrt(mc.player.blockPosition().distSqr(wp.pos)) < 4.5);
     }
 
     public static void renderHud(net.minecraft.client.gui.GuiGraphicsExtractor graphics, net.minecraft.client.DeltaTracker deltaTracker) {
@@ -314,40 +206,14 @@ public class WaypointManager {
         }
     }
 
-    private static void renderLinesAndRoutes(LevelRenderContext context) {
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null) return;
-        List targets = new ArrayList();
-        for (Waypoint w : WAYPOINTS) {
-            if (w.label.contains("Burrow") || w.label.contains("Guess") || w.label.equals("Spade Spot")) {
-                if (!w.label.equals("Sub Guess")) targets.add(w);
-            }
-        }
-        if (targets.isEmpty()) return;
-        Vec3 playerPos = mc.player.position();
-        targets.sort((a, b) -> Double.compare(((Waypoint) a).pos.distSqr(mc.player.blockPosition()), ((Waypoint) b).pos.distSqr(mc.player.blockPosition())));
-        Waypoint first = (Waypoint) targets.get(0);
-        if (DianaConfig.guessTracerLine) {
-            DianaRender3D.drawLineFromCrosshair(context, new Vec3(first.pos.getX() + 0.5, first.pos.getY() - 0.5, first.pos.getZ() + 0.5), first.color & 0x00FFFFFF, 3.0f);
-        }
-        if (DianaConfig.optimalOrderLines && targets.size() != 1) {
-            for (int i = 0; i != targets.size() - 1; i++) {
-                Waypoint a = (Waypoint) targets.get(i), b = (Waypoint) targets.get(i + 1);
-                DianaRender3D.drawLine(context, new Vec3(a.pos.getX() + 0.5, a.pos.getY() - 0.5, a.pos.getZ() + 0.5), new Vec3(b.pos.getX() + 0.5, b.pos.getY() - 0.5, b.pos.getZ() + 0.5), 0x38BDF8, 2.5f);
-            }
-        }
-    }
-
     public static void render(LevelRenderContext context) {
         if (!PartyCommands.isInHub()) return;
         if (WAYPOINTS.isEmpty()) return;
-        renderLinesAndRoutes(context);
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
         PoseStack pose = context.poseStack();
         Vec3 cam = mc.gameRenderer.mainCamera().position();
         for (Waypoint wp : WAYPOINTS) {
-            DianaRender3D.drawBox(context, new net.minecraft.world.phys.AABB(wp.pos.getX(), wp.pos.getY() - 1.0, wp.pos.getZ(), wp.pos.getX() + 1.0, wp.pos.getY(), wp.pos.getZ() + 1.0), wp.color & 0x00FFFFFF, 0.45f, 3.0f);
             double dist = Math.sqrt(mc.player.blockPosition().distSqr(wp.pos));
             double wx = wp.pos.getX() + 0.5 - cam.x, wy = wp.pos.getY() + 1.6 - cam.y, wz = wp.pos.getZ() + 0.5 - cam.z;
             double actual = Math.sqrt(wx * wx + wy * wy + wz * wz);

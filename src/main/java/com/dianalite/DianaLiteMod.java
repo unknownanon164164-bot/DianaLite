@@ -64,7 +64,7 @@ public class DianaLiteMod implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
-        DianaConfig.load(); BurrowGuesser.loadChains();
+        DianaConfig.load();
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> { PartyCommands.saveStats(); DianaConfig.save(); });
         PartyCommands.loadStats();
         PriceTracker.refreshIfNeeded();
@@ -82,12 +82,6 @@ public class DianaLiteMod implements ClientModInitializer {
             return InteractionResult.PASS;
         });
 
-        net.fabricmc.fabric.api.event.player.UseItemCallback.EVENT.register((player, world, hand) -> {
-            if (world.isClientSide() && player.getItemInHand(hand).getHoverName().getString().toLowerCase().contains("spade")) {
-                BurrowGuesser.onUseSpade(player);
-            }
-            return net.minecraft.world.InteractionResult.PASS;
-        });
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (openSettingsNextTick) { openSettingsNextTick = false; client.gui.setScreen(new DianaSettingsScreen()); }
             if (DianaSettingsScreen.pendingSearch != null) { String q = DianaSettingsScreen.pendingSearch; DianaSettingsScreen.pendingSearch = null; client.gui.setScreen(DianaSettingsScreen.openWithSearch(q)); }
@@ -126,7 +120,7 @@ public class DianaLiteMod implements ClientModInitializer {
                 Minecraft mc = Minecraft.getInstance();
                 String pos = mc.player != null ? mc.player.blockPosition().toShortString() : "null";
                 String hand = mc.player != null ? mc.player.getMainHandItem().getHoverName().getString() : "none";
-                String snap = "[DianaLite Debug] hub=" + PartyCommands.isInHub() + " pos=" + pos + " hand=" + hand + " | " + BurrowGuesser.getDebugSummary() + " | " + WaypointManager.getDebugSummary() + " | cfg(guesser=" + DianaConfig.burrowGuesser + ",arrow=" + DianaConfig.guessFromArrow + ",nearby=" + DianaConfig.showNearbyBurrows + ",cocoon=" + DianaConfig.cocoonAlertMode + ")";
+                String snap = "[DianaLite Debug] hub=" + PartyCommands.isInHub() + " pos=" + pos + " hand=" + hand + " | cfg(rareMob=" + DianaConfig.rareMobWaypoints + ",hitbox=" + DianaConfig.elusiveMobHitbox + ",cocoon=" + DianaConfig.cocoonAlertMode + ",killTime=" + DianaConfig.killTimeMode + ")";
                 mc.keyboardHandler.setClipboard(snap);
                 chatMsg("§d§l[DianaLite] §aCopied debug snapshot to clipboard! Paste with Ctrl+V.");
                 return 1;

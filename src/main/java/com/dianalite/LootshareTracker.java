@@ -333,8 +333,6 @@ public class LootshareTracker {
         if (!DianaConfig.elusiveMobHitbox || !PartyCommands.isInHub()) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null) return;
-        net.minecraft.world.phys.Vec3 cam = mc.gameRenderer.mainCamera().position();
-        com.mojang.blaze3d.vertex.PoseStack pose = context.poseStack();
         Set<Integer> drawn = new HashSet<>();
         for (Entity entity : mc.level.entitiesForRendering()) {
             String n1 = entity.getName().getString();
@@ -342,8 +340,7 @@ public class LootshareTracker {
             if (!isRareMobText(n1) && !isRareMobText(n2)) continue;
             Entity target = entity;
             if (!(entity instanceof LivingEntity) || entity instanceof net.minecraft.world.entity.decoration.ArmorStand) {
-                AABB under = new AABB(entity.getX() - 1.5, entity.getY() - 3.5, entity.getZ() - 1.5,
-                        entity.getX() + 1.5, entity.getY() + 0.5, entity.getZ() + 1.5);
+                AABB under = new AABB(entity.getX() - 1.5, entity.getY() - 3.5, entity.getZ() - 1.5, entity.getX() + 1.5, entity.getY() + 0.5, entity.getZ() + 1.5);
                 LivingEntity closest = null;
                 double best = Double.MAX_VALUE;
                 for (Entity cand : mc.level.getEntities(entity, under)) {
@@ -355,83 +352,7 @@ public class LootshareTracker {
                 if (closest != null) target = closest;
             }
             if (!drawn.add(target.getId())) continue;
-            AABB box = target.getBoundingBox();
-            DianaRender3D.drawBox(context, box, 0x00BFFF, 0.15f, 4.0f);
-        }
-    }
-
-    public static void drawFilledBlock(net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext context, com.mojang.blaze3d.vertex.PoseStack pose, net.minecraft.world.phys.Vec3 cam, double bx, double by, double bz, int argb) {
-        drawBoldBox(context, pose, cam, bx, by, bz, bx + 1.0, by + 1.0, bz + 1.0, argb);
-        Minecraft mc = Minecraft.getInstance();
-        net.minecraft.client.gui.Font font = mc.font;
-        net.minecraft.network.chat.Component quad = net.minecraft.network.chat.Component.literal("█");
-        float qw = -font.width(quad) / 2f;
-        float qh = -font.lineHeight / 2f;
-        float sx = (float) (1.0 / (font.width(quad) * 0.05));
-        float sy = (float) (1.0 / (font.lineHeight * 0.05));
-        int fillCol = (argb & 0x00FFFFFF) | 0x88000000;
-        double[][] sides = {{bx + 0.5, by + 0.5, bz + 1.005, 0.0}, {bx + 0.5, by + 0.5, bz - 0.005, Math.PI}, {bx + 1.005, by + 0.5, bz + 0.5, Math.PI / 2.0}, {bx - 0.005, by + 0.5, bz + 0.5, -Math.PI / 2.0}};
-        for (double[] s : sides) {
-            pose.pushPose();
-            pose.translate(s[0] - cam.x, s[1] - cam.y, s[2] - cam.z);
-            pose.mulPose(new org.joml.Quaternionf().rotationY((float) s[3]));
-            pose.scale(0.05f * sx, -0.05f * sy, 0.05f);
-            context.submitNodeCollector().submitText(pose, qw, qh, quad.getVisualOrderText(), false, net.minecraft.client.gui.Font.DisplayMode.SEE_THROUGH, 15728880, fillCol, fillCol, 0);
-            pose.popPose();
-        }
-        double[] caps = {by + 1.005, by - 0.005};
-        for (double cy : caps) {
-            pose.pushPose();
-            pose.translate(bx + 0.5 - cam.x, cy - cam.y, bz + 0.5 - cam.z);
-            pose.mulPose(new org.joml.Quaternionf().rotationX((float) (Math.PI / 2.0)));
-            pose.scale(0.05f * sx, -0.05f * sy, 0.05f);
-            context.submitNodeCollector().submitText(pose, qw, qh, quad.getVisualOrderText(), false, net.minecraft.client.gui.Font.DisplayMode.SEE_THROUGH, 15728880, fillCol, fillCol, 0);
-            pose.popPose();
-        }
-    }
-
-    public static void drawBoldBox(net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext context, com.mojang.blaze3d.vertex.PoseStack pose, net.minecraft.world.phys.Vec3 cam, double minX, double minY, double minZ, double maxX, double maxY, double maxZ, int argb) {
-        Minecraft mc = Minecraft.getInstance();
-        net.minecraft.client.gui.Font font = mc.font;
-        net.minecraft.network.chat.Component hBar = net.minecraft.network.chat.Component.literal("§l━━━");
-        net.minecraft.network.chat.Component vBar = net.minecraft.network.chat.Component.literal("§l┃");
-        float hw = -font.width(hBar) / 2f;
-        float vw = -font.width(vBar) / 2f;
-        double dx = Math.max(0.2, maxX - minX);
-        double dy = Math.max(0.2, maxY - minY);
-        double dz = Math.max(0.2, maxZ - minZ);
-        float sx = (float) (dx / (font.width(hBar) * 0.025));
-        float sz = (float) (dz / (font.width(hBar) * 0.025));
-        float sy = (float) (dy / (font.lineHeight * 0.025));
-        double midX = (minX + maxX) * 0.5;
-        double midY = (minY + maxY) * 0.5;
-        double midZ = (minZ + maxZ) * 0.5;
-
-        double[][] xEdges = {{midX, minY, minZ}, {midX, minY, maxZ}, {midX, maxY, minZ}, {midX, maxY, maxZ}};
-        for (double[] e : xEdges) {
-            pose.pushPose();
-            pose.translate(e[0] - cam.x, e[1] - cam.y, e[2] - cam.z);
-            pose.scale(0.025f * sx, -0.045f, 0.045f);
-            context.submitNodeCollector().submitText(pose, hw, -font.lineHeight / 2f, hBar.getVisualOrderText(), false, net.minecraft.client.gui.Font.DisplayMode.SEE_THROUGH, 15728880, argb, 0, 0);
-            pose.popPose();
-        }
-        double[][] zEdges = {{minX, minY, midZ}, {maxX, minY, midZ}, {minX, maxY, midZ}, {maxX, maxY, midZ}};
-        for (double[] e : zEdges) {
-            pose.pushPose();
-            pose.translate(e[0] - cam.x, e[1] - cam.y, e[2] - cam.z);
-            pose.mulPose(new org.joml.Quaternionf().rotationY((float) (Math.PI / 2.0)));
-            pose.scale(0.025f * sz, -0.045f, 0.045f);
-            context.submitNodeCollector().submitText(pose, hw, -font.lineHeight / 2f, hBar.getVisualOrderText(), false, net.minecraft.client.gui.Font.DisplayMode.SEE_THROUGH, 15728880, argb, 0, 0);
-            pose.popPose();
-        }
-        double[][] yEdges = {{minX, midY, minZ}, {maxX, midY, minZ}, {minX, midY, maxZ}, {maxX, midY, maxZ}};
-        for (double[] e : yEdges) {
-            pose.pushPose();
-            pose.translate(e[0] - cam.x, e[1] - cam.y, e[2] - cam.z);
-            pose.mulPose(new org.joml.Quaternionf().rotationY((float) Math.atan2(e[0] - cam.x, e[2] - cam.z)));
-            pose.scale(0.045f, -0.025f * sy, 0.045f);
-            context.submitNodeCollector().submitText(pose, vw, -font.lineHeight / 2f, vBar.getVisualOrderText(), false, net.minecraft.client.gui.Font.DisplayMode.SEE_THROUGH, 15728880, argb, 0, 0);
-            pose.popPose();
+            DianaRender3D.drawBox(context, target.getBoundingBox(), 0x00BFFF, 0.15f, 4.0f);
         }
     }
 

@@ -6,19 +6,6 @@ import java.nio.file.Path;
 import java.util.Properties;
 
 public class DianaConfig {
-    public static boolean burrowGuesser = true;
-    public static boolean guessNextBurrow = true;
-    public static boolean multiGuesses = false;
-    public static boolean guessFromArrow = true;
-    public static boolean showNearbyBurrows = true;
-    public static boolean guessTracerLine = true;
-    public static boolean optimalOrderLines = true;
-    public static boolean subGuesses = true;
-    public static boolean chainStepColor = true;
-    public static boolean useSpadeTitles = true;
-    public static boolean spadeOptimizer = true;
-    public static boolean groupNearbyWarps = true;
-    public static boolean persistChains = true;
     public static boolean chatWaypoints = true;
     public static boolean rareMobWaypoints = true;
     public static boolean elusiveMobHitbox = true;
@@ -88,19 +75,6 @@ public class DianaConfig {
         try (InputStream in = new FileInputStream(file)) {
             Properties p = new Properties();
             p.load(in);
-            burrowGuesser = Boolean.parseBoolean(p.getProperty("burrowGuesser", "true"));
-            guessNextBurrow = Boolean.parseBoolean(p.getProperty("guessNextBurrow", "true"));
-            multiGuesses = Boolean.parseBoolean(p.getProperty("multiGuesses", "false"));
-            guessFromArrow = Boolean.parseBoolean(p.getProperty("guessFromArrow", "true"));
-            showNearbyBurrows = Boolean.parseBoolean(p.getProperty("showNearbyBurrows", "true"));
-            guessTracerLine = Boolean.parseBoolean(p.getProperty("guessTracerLine", "true"));
-            optimalOrderLines = Boolean.parseBoolean(p.getProperty("optimalOrderLines", "true"));
-            subGuesses = Boolean.parseBoolean(p.getProperty("subGuesses", "true"));
-            chainStepColor = Boolean.parseBoolean(p.getProperty("chainStepColor", "true"));
-            useSpadeTitles = Boolean.parseBoolean(p.getProperty("useSpadeTitles", "true"));
-            spadeOptimizer = Boolean.parseBoolean(p.getProperty("spadeOptimizer", "true"));
-            groupNearbyWarps = Boolean.parseBoolean(p.getProperty("groupNearbyWarps", "true"));
-            persistChains = Boolean.parseBoolean(p.getProperty("persistChains", "true"));
             chatWaypoints = Boolean.parseBoolean(p.getProperty("chatWaypoints", "true"));
             warpHub = Boolean.parseBoolean(p.getProperty("warpHub", "true"));
             warpCastle = Boolean.parseBoolean(p.getProperty("warpCastle", "true"));
@@ -166,19 +140,6 @@ public class DianaConfig {
     public static void save() {
         try (OutputStream out = new FileOutputStream(CONFIG_PATH.toFile())) {
             Properties p = new Properties();
-            p.setProperty("burrowGuesser", String.valueOf(burrowGuesser));
-            p.setProperty("guessNextBurrow", String.valueOf(guessNextBurrow));
-            p.setProperty("multiGuesses", String.valueOf(multiGuesses));
-            p.setProperty("guessFromArrow", String.valueOf(guessFromArrow));
-            p.setProperty("showNearbyBurrows", String.valueOf(showNearbyBurrows));
-            p.setProperty("guessTracerLine", String.valueOf(guessTracerLine));
-            p.setProperty("optimalOrderLines", String.valueOf(optimalOrderLines));
-            p.setProperty("subGuesses", String.valueOf(subGuesses));
-            p.setProperty("chainStepColor", String.valueOf(chainStepColor));
-            p.setProperty("useSpadeTitles", String.valueOf(useSpadeTitles));
-            p.setProperty("spadeOptimizer", String.valueOf(spadeOptimizer));
-            p.setProperty("groupNearbyWarps", String.valueOf(groupNearbyWarps));
-            p.setProperty("persistChains", String.valueOf(persistChains));
             p.setProperty("chatWaypoints", String.valueOf(chatWaypoints));
             p.setProperty("warpHub", String.valueOf(warpHub));
             p.setProperty("warpCastle", String.valueOf(warpCastle));

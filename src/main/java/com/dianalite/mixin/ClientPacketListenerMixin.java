@@ -1,6 +1,5 @@
 package com.dianalite.mixin;
 
-import com.dianalite.BurrowGuesser;
 import com.dianalite.SafariHighlighter;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.core.particles.ParticleTypes;
@@ -22,6 +21,5 @@ public class ClientPacketListenerMixin {
                 || type == ParticleTypes.ELECTRIC_SPARK) {
             SafariHighlighter.onSparkleParticle(packet.getX(), packet.getY(), packet.getZ());
         }
-        BurrowGuesser.onParticlePacket(packet);
     }
 }
