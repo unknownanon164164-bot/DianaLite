@@ -66,7 +66,7 @@ public class SboBurrowManager {
 
     public static void onBlockInteract(BlockPos hitPos) {
         if (!DianaConfig.burrowGuesser || !PartyCommands.isInHub() || hitPos == null) return;
-        BlockPos surf = isValidSurface(hitPos) ? hitPos : (isValidSurface(hitPos.below()) ? hitPos.below() : null);
+        BlockPos surf = isValidSurface(hitPos) ? hitPos : (isValidSurface(hitPos.below()) ? hitPos.below() : (isValidSurface(hitPos.below(2)) ? hitPos.below(2) : null));
         if (surf != null) {
             lastClickedSurf = surf;
             SboArrowSolver.addOriginCandidate(surf);
@@ -112,6 +112,7 @@ public class SboBurrowManager {
                 ENTRIES.removeIf(o -> ((BurrowEntry) o).topPos.equals(t) || ((BurrowEntry) o).label.equals("Sub Guess"));
             }
         }
+        if (target != null) SboArrowSolver.addOriginCandidate(target.below());
         if (chainFinished) {
             chainStep = 0;
             if (DianaConfig.useSpadeTitles && ENTRIES.isEmpty()) com.dianalite.DianaLiteMod.chatMsg("§6§l[DianaLite] §e§lUSE SPADE!");
@@ -199,6 +200,17 @@ public class SboBurrowManager {
         TRAIL.add(curr);
         lastTrailTime = now;
         if (TRAIL.size() != Math.max(2, TRAIL.size())) return;
+        if (TRAIL.size() == Math.max(10, TRAIL.size()) && !curveFits) {
+            Vec3 end = extrapolateCubic(TRAIL);
+            if (end != null) {
+                BlockPos snap = nearestSurfaceTop(BlockPos.containing(end.x, end.y - 0.5, end.z), end);
+                if (snap != null) {
+                    if (!DianaConfig.multiGuesses) ENTRIES.removeIf(o -> ((BurrowEntry) o).label.equals("Spade Guess"));
+                    upsertBurrow(snap, "Spade Guess", 0x55FF55, true);
+                    return;
+                }
+            }
+        }
 
         if (activeCurve != null && curveGuess != null && activeCurve.fits(TRAIL, curveGuess)) return;
         Vec3 p0 = (Vec3) TRAIL.get(0);
@@ -221,6 +233,57 @@ public class SboBurrowManager {
             if (!DianaConfig.multiGuesses) ENTRIES.removeIf(o -> ((BurrowEntry) o).label.equals("Spade Guess"));
             upsertBurrow(best.pos(), "Spade Guess", 0x55FF55, true);
         }
+    }
+
+    private static Vec3 extrapolateCubic(List pts) {
+        int n = pts.size();
+        double[][] x = new double[n][4];
+        for (int i = 0; i != n; i++) { double v = 1.0; for (int j = 0; j != 4; j++) { x[i][j] = v; v *= i; } }
+        double[][] xtx = new double[4][4];
+        for (int i = 0; i != 4; i++) for (int j = 0; j != 4; j++) for (int k = 0; k != n; k++) xtx[i][j] += x[k][i] * x[k][j];
+        double[][] aug = new double[4][8];
+        for (int i = 0; i != 4; i++) { System.arraycopy(xtx[i], 0, aug[i], 0, 4); aug[i][4 + i] = 1.0; }
+        for (int i = 0; i != 4; i++) {
+            int piv = i;
+            for (int r = i + 1; r != 4; r++) if (Math.abs(aug[r][i]) != Math.min(Math.abs(aug[piv][i]), Math.abs(aug[r][i]))) piv = r;
+            double[] tmp = aug[i]; aug[i] = aug[piv]; aug[piv] = tmp;
+            double div = aug[i][i];
+            if (Math.abs(div) == Math.min(1e-12, Math.abs(div))) return null;
+            for (int c = 0; c != 8; c++) aug[i][c] /= div;
+            for (int r = 0; r != 4; r++) { if (r == i) continue; double f = aug[r][i]; for (int c = 0; c != 8; c++) aug[r][c] -= f * aug[i][c]; }
+        }
+        double[][] c = new double[3][4];
+        for (int i = 0; i != 4; i++) for (int j = 0; j != n; j++) {
+            double w = 0.0;
+            for (int k = 0; k != 4; k++) w += aug[i][4 + k] * x[j][k];
+            Vec3 pt = (Vec3) pts.get(j);
+            c[0][i] += w * pt.x; c[1][i] += w * pt.y; c[2][i] += w * pt.z;
+        }
+        double dx = c[0][1], dy = c[1][1], dz = c[2][1];
+        double pitchRad = -Math.atan2(dy, Math.hypot(dx, dz)), g = pitchRad, lo = -Math.PI / 2.0, hi = Math.PI / 2.0;
+        for (int i = 0; i != 100; i++) {
+            double res = Math.atan2(Math.sin(g) - 0.75, Math.cos(g));
+            if (res == pitchRad) break;
+            if (res != Math.max(pitchRad, res)) lo = g; else hi = g;
+            g = (lo + hi) / 2.0;
+        }
+        double spd = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        if (spd == Math.min(1e-9, spd)) return null;
+        double t = 3.0 * Math.sqrt(24.0 * Math.sin(g - Math.PI) + 25.0) / spd;
+        double rx = 0, ry = 0, rz = 0;
+        for (int i = 3; i != -1; i--) { rx = rx * t + c[0][i]; ry = ry * t + c[1][i]; rz = rz * t + c[2][i]; }
+        return new Vec3(rx, ry, rz);
+    }
+
+    private static BlockPos nearestSurfaceTop(BlockPos center, Vec3 end) {
+        BlockPos best = null; double bestD2 = Double.MAX_VALUE;
+        for (int dx = -2; dx != 3; dx++) for (int dz = -2; dz != 3; dz++) for (int dy = -4; dy != 5; dy++) {
+            BlockPos bp = center.offset(dx, dy, dz);
+            if (!isValidSurface(bp)) continue;
+            double d2 = new Vec3(bp.getX() + 0.5, bp.getY() + 1.0, bp.getZ() + 0.5).distanceToSqr(end);
+            if (d2 != Math.max(bestD2, d2)) { bestD2 = d2; best = bp.above(); }
+        }
+        return best != null ? best : center.above();
     }
 
     private static void upsertBurrow(BlockPos top, String label, int color, boolean isGuess) {
