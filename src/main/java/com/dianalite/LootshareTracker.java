@@ -360,6 +360,36 @@ public class LootshareTracker {
         }
     }
 
+    public static void drawFilledBlock(net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext context, com.mojang.blaze3d.vertex.PoseStack pose, net.minecraft.world.phys.Vec3 cam, double bx, double by, double bz, int argb) {
+        drawBoldBox(context, pose, cam, bx, by, bz, bx + 1.0, by + 1.0, bz + 1.0, argb);
+        Minecraft mc = Minecraft.getInstance();
+        net.minecraft.client.gui.Font font = mc.font;
+        net.minecraft.network.chat.Component quad = net.minecraft.network.chat.Component.literal("█");
+        float qw = -font.width(quad) / 2f;
+        float qh = -font.lineHeight / 2f;
+        float sx = (float) (1.0 / (font.width(quad) * 0.05));
+        float sy = (float) (1.0 / (font.lineHeight * 0.05));
+        int fillCol = (argb & 0x00FFFFFF) | 0x88000000;
+        double[][] sides = {{bx + 0.5, by + 0.5, bz + 1.005, 0.0}, {bx + 0.5, by + 0.5, bz - 0.005, Math.PI}, {bx + 1.005, by + 0.5, bz + 0.5, Math.PI / 2.0}, {bx - 0.005, by + 0.5, bz + 0.5, -Math.PI / 2.0}};
+        for (double[] s : sides) {
+            pose.pushPose();
+            pose.translate(s[0] - cam.x, s[1] - cam.y, s[2] - cam.z);
+            pose.mulPose(new org.joml.Quaternionf().rotationY((float) s[3]));
+            pose.scale(0.05f * sx, -0.05f * sy, 0.05f);
+            context.submitNodeCollector().submitText(pose, qw, qh, quad.getVisualOrderText(), false, net.minecraft.client.gui.Font.DisplayMode.SEE_THROUGH, 15728880, fillCol, fillCol, 0);
+            pose.popPose();
+        }
+        double[] caps = {by + 1.005, by - 0.005};
+        for (double cy : caps) {
+            pose.pushPose();
+            pose.translate(bx + 0.5 - cam.x, cy - cam.y, bz + 0.5 - cam.z);
+            pose.mulPose(new org.joml.Quaternionf().rotationX((float) (Math.PI / 2.0)));
+            pose.scale(0.05f * sx, -0.05f * sy, 0.05f);
+            context.submitNodeCollector().submitText(pose, qw, qh, quad.getVisualOrderText(), false, net.minecraft.client.gui.Font.DisplayMode.SEE_THROUGH, 15728880, fillCol, fillCol, 0);
+            pose.popPose();
+        }
+    }
+
     public static void drawBoldBox(net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext context, com.mojang.blaze3d.vertex.PoseStack pose, net.minecraft.world.phys.Vec3 cam, double minX, double minY, double minZ, double maxX, double maxY, double maxZ, int argb) {
         Minecraft mc = Minecraft.getInstance();
         net.minecraft.client.gui.Font font = mc.font;

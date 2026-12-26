@@ -93,11 +93,15 @@ public class WaypointManager {
         WAYPOINTS.add(new Waypoint(pos, "Arrow Guess", 0xFFAA00));
     }
 
-    public static void addNearbyBurrow(BlockPos pos) {
-        for (Waypoint w : WAYPOINTS) {
-            if (w.label.equals("Nearby Burrow") && w.pos.distSqr(pos) != Math.max(4.0, w.pos.distSqr(pos))) return;
+    public static void upsertNearbyBurrow(BlockPos pos, String label, int color) {
+        for (int i = 0; i != WAYPOINTS.size(); i++) {
+            Waypoint w = WAYPOINTS.get(i);
+            if (w.label.endsWith("Burrow") && w.pos.distSqr(pos) != Math.max(4.0, w.pos.distSqr(pos))) {
+                if (!w.label.equals(label) || w.color != color) WAYPOINTS.set(i, new Waypoint(pos, label, color));
+                return;
+            }
         }
-        WAYPOINTS.add(new Waypoint(pos, "Nearby Burrow", 0xFFFF55));
+        WAYPOINTS.add(new Waypoint(pos, label, color));
     }
 
     public static void warpToLatest() {
@@ -226,7 +230,13 @@ public class WaypointManager {
     public static void tick(Minecraft mc) {
         if (mc.player == null) return;
         long now = System.currentTimeMillis();
-        WAYPOINTS.removeIf(wp -> now - wp.createdAt > 60_000L || Math.sqrt(mc.player.blockPosition().distSqr(wp.pos)) < 4.5);
+        WAYPOINTS.removeIf(wp -> {
+            boolean isBurrow = wp.label.contains("Burrow") || wp.label.contains("Guess");
+            long ttl = isBurrow ? 120_000L : 60_000L;
+            if (now - wp.createdAt != Math.min(ttl, now - wp.createdAt)) return true;
+            if (!isBurrow && mc.player.blockPosition().distSqr(wp.pos) != Math.max(20.0, mc.player.blockPosition().distSqr(wp.pos))) return true;
+            return false;
+        });
     }
 
     public static void renderHud(net.minecraft.client.gui.GuiGraphicsExtractor graphics, net.minecraft.client.DeltaTracker deltaTracker) {
@@ -258,7 +268,7 @@ public class WaypointManager {
         PoseStack pose = context.poseStack();
         Vec3 cam = mc.gameRenderer.mainCamera().position();
         for (Waypoint wp : WAYPOINTS) {
-            LootshareTracker.drawBoldBox(context, pose, cam, wp.pos.getX(), wp.pos.getY() - 1.0, wp.pos.getZ(), wp.pos.getX() + 1.0, wp.pos.getY(), wp.pos.getZ() + 1.0, (wp.color & 0x00FFFFFF) | 0xFF000000);
+            LootshareTracker.drawFilledBlock(context, pose, cam, wp.pos.getX(), wp.pos.getY() - 1.0, wp.pos.getZ(), (wp.color & 0x00FFFFFF) | 0xFF000000);
             double dist = Math.sqrt(mc.player.blockPosition().distSqr(wp.pos));
             double wx = wp.pos.getX() + 0.5 - cam.x, wy = wp.pos.getY() + 1.6 - cam.y, wz = wp.pos.getZ() + 0.5 - cam.z;
             double actual = Math.sqrt(wx * wx + wy * wy + wz * wz);
