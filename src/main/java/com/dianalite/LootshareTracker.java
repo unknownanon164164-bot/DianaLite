@@ -310,7 +310,7 @@ public class LootshareTracker {
         }
         boolean foundAlive = false;
         for (Entity entity : mc.level.entitiesForRendering()) {
-            if (entity instanceof LivingEntity living && living.isAlive() && living.getHealth() > 0f) {
+            if (entity instanceof LivingEntity living && !(entity instanceof net.minecraft.world.entity.decoration.ArmorStand) && living.isAlive() && !living.isDeadOrDying() && living.getHealth() > 0f) {
                 String name = entity.getName().getString();
                 String custom = entity.getCustomName() != null ? entity.getCustomName().getString() : "";
                 if (matchesActiveMob(name) || matchesActiveMob(custom)) {
