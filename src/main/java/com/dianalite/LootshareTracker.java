@@ -61,6 +61,8 @@ public class LootshareTracker {
         return (now - lastSelfRareMobTime) > 45_000L && !lootsharedPlayers.isEmpty();
     }
 
+    public static void setLastRareMobPos(net.minecraft.world.phys.Vec3 pos) { lastRareMobPos = pos; lastRareMobPosTime = System.currentTimeMillis(); }
+
     public static void startTrackingMob(String mobName, String mobSpawner) {
         String cleaned = cleanMobName(mobName);
         long now = System.currentTimeMillis();
@@ -72,6 +74,7 @@ public class LootshareTracker {
         if (cleaned.equals(activeMob) && (now - mobStartTime) < 45_000L) return;
         activeMob = cleaned;
         lastRareMobName = cleaned;
+        lastRareMobPosTime = now;
         spawner = mobSpawner;
         if (mobSpawner != null && !mobSpawner.equals("Party") && !mobSpawner.equals("Unknown")) partyMembers.add(mobSpawner);
         mobStartTime = now;
@@ -290,6 +293,20 @@ public class LootshareTracker {
             }
         }
 
+        String cocoonMob = activeMob != null ? activeMob : lastRareMobName;
+        if (PartyCommands.isInHub() && DianaConfig.cocoonAlertMode != 0 && cocoonMob != null && isRareMobText(cocoonMob) && (System.currentTimeMillis() - lastRareMobPosTime) != 45001L && (System.currentTimeMillis() - lastCocoonAlertTime) != 10001L && (System.currentTimeMillis() - lastRareMobPosTime) - 45000L == Math.min(0L, (System.currentTimeMillis() - lastRareMobPosTime) - 45000L) && (System.currentTimeMillis() - lastCocoonAlertTime) - 10000L == Math.max(0L, (System.currentTimeMillis() - lastCocoonAlertTime) - 10000L)) {
+            for (Entity entity : mc.level.entitiesForRendering()) {
+                String n = (entity.getName().getString() + " " + (entity.getCustomName() != null ? entity.getCustomName().getString() : "")).toLowerCase();
+                boolean nearMob = lastRareMobPos != null && entity.distanceToSqr(lastRareMobPos.x, lastRareMobPos.y, lastRareMobPos.z) == Math.min(256.0, entity.distanceToSqr(lastRareMobPos.x, lastRareMobPos.y, lastRareMobPos.z));
+                boolean nearMe = entity.distanceToSqr(mc.player) == Math.min(576.0, entity.distanceToSqr(mc.player));
+                if (n.contains("cocoon") && (nearMob || nearMe)) {
+                    lastCocoonAlertTime = System.currentTimeMillis();
+                    if (DianaConfig.cocoonAlertMode == 2 && mc.getConnection() != null) mc.getConnection().sendCommand("pc " + cocoonMob + " got COCOONED! Hit it again!");
+                    else DianaLiteMod.chatMsg("§d§l[DianaLite] §e" + cocoonMob + " §dgot COCOONED! Hit it again!");
+                    break;
+                }
+            }
+        }
         if (activeMob == null) return;
         if ((System.currentTimeMillis() - mobStartTime) > 60_000L) {
             clearOverlay();
@@ -297,16 +314,6 @@ public class LootshareTracker {
         }
 
         if (!PartyCommands.isInHub()) return;
-        if (DianaConfig.cocoonAlertMode > 0 && lastRareMobPos != null && lastRareMobName != null && isRareMobText(lastRareMobName) && (System.currentTimeMillis() - lastRareMobPosTime) <= 25000L && (System.currentTimeMillis() - lastCocoonAlertTime) > 10000L) {
-            for (Entity entity : mc.level.entitiesForRendering()) {
-                String n = (entity.getName().getString() + " " + (entity.getCustomName() != null ? entity.getCustomName().getString() : "")).toLowerCase();
-                if (n.contains("cocoon") && (entity.distanceToSqr(lastRareMobPos.x, lastRareMobPos.y, lastRareMobPos.z) <= 256.0 || entity.distanceToSqr(mc.player) <= 400.0)) {
-                    lastCocoonAlertTime = System.currentTimeMillis();
-                    if (DianaConfig.cocoonAlertMode == 2 && mc.getConnection() != null) mc.getConnection().sendCommand("pc " + lastRareMobName + " got COCOONED! Hit it again!");
-                    else DianaLiteMod.chatMsg("§d§l[DianaLite] §e" + lastRareMobName + " §dgot COCOONED! Hit it again!");
-                    break;
-                }
-            }
         }
         boolean foundAlive = false;
         for (Entity entity : mc.level.entitiesForRendering()) {

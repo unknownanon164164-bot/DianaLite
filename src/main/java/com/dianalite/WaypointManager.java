@@ -129,6 +129,7 @@ public class WaypointManager {
             WAYPOINTS.removeIf(e -> e.pos.distSqr(pos) < 9);
             WAYPOINTS.add(new Waypoint(pos, displayLabel, color));
             LootshareTracker.startTrackingMob(mobName, sender);
+            LootshareTracker.setLastRareMobPos(pos);
             triggerBanner("§l" + mobName + " §b§l(" + sender + ")", x + ", " + y + ", " + z, pos, 0xFF80DF, mc);
         } else {
             if (!DianaConfig.chatWaypoints) return;

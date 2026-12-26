@@ -116,6 +116,7 @@ public class DianaLiteMod implements ClientModInitializer {
             dispatcher.register(ClientCommands.literal("dlreset").executes(ctx -> { PartyCommands.resetSession(); ctx.getSource().sendFeedback(Component.literal("§a[DianaLite] Reset session stats & profit.")); return 1; }));
             dispatcher.register(ClientCommands.literal("dlwarp").executes(ctx -> { WaypointManager.warpToLatest(); return 1; }));
             dispatcher.register(ClientCommands.literal("dlclear").executes(ctx -> { WaypointManager.clearAll(); ctx.getSource().sendFeedback(Component.literal("§a[DianaLite] Cleared all waypoints.")); return 1; }));
+            dispatcher.register(ClientCommands.literal("dltestcocoon").executes(ctx -> { Minecraft mc = Minecraft.getInstance(); if (mc.player != null) { LootshareTracker.startTrackingMob("Manticore", "Teammate1"); LootshareTracker.setLastRareMobPos(mc.player.position()); if (DianaConfig.cocoonAlertMode == 2 && mc.getConnection() != null) mc.getConnection().sendCommand("pc Manticore got COCOONED! Hit it again!"); else chatMsg("§d§l[DianaLite] §eManticore §dgot COCOONED! Hit it again! (mode=" + DianaConfig.cocoonAlertMode + ")"); } return 1; }));
             dispatcher.register(ClientCommands.literal("dlsphinx").executes(ctx -> { SphinxSolver.triggerAnswer(Minecraft.getInstance()); return 1; }));
             dispatcher.register(ClientCommands.literal("dltest").executes(ctx -> {
                 Minecraft mc = Minecraft.getInstance();
