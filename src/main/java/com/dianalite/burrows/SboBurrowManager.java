@@ -114,7 +114,7 @@ public class SboBurrowManager {
         }
         if (chainFinished) {
             chainStep = 0;
-            if (DianaConfig.useSpadeTitles && ENTRIES.isEmpty()) if (Minecraft.getInstance().player != null) Minecraft.getInstance().player.displayClientMessage(Component.literal("§6§lUSE SPADE!"), true);
+            if (DianaConfig.useSpadeTitles && ENTRIES.isEmpty()) Minecraft.getInstance().gui.setOverlayMessage(Component.literal("§6§lUSE SPADE!"), false);
         } else {
             chainStep = (chainStep % 4) + 1;
         }
