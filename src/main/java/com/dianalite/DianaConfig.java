@@ -10,6 +10,7 @@ public class DianaConfig {
     public static boolean rareMobWaypoints = true;
     public static boolean hidePlayersNearRareMobs = true;
     public static int killTimeMode = 1;
+    public static int cocoonAlertMode = 2;
     public static boolean lootshareMessage = true;
     public static boolean lootshareOverlay = true;
     public static boolean profitOverlay = true;
@@ -87,6 +88,7 @@ public class DianaConfig {
             rareMobWaypoints = Boolean.parseBoolean(p.getProperty("rareMobWaypoints", "true"));
             hidePlayersNearRareMobs = Boolean.parseBoolean(p.getProperty("hidePlayersNearRareMobs", "true"));
             killTimeMode = Integer.parseInt(p.getProperty("killTimeMode", "1"));
+            cocoonAlertMode = Integer.parseInt(p.getProperty("cocoonAlertMode", "2"));
             lootshareMessage = Boolean.parseBoolean(p.getProperty("lootshareMessage", "true"));
             lootshareOverlay = Boolean.parseBoolean(p.getProperty("lootshareOverlay", "true"));
             profitOverlay = Boolean.parseBoolean(p.getProperty("profitOverlay", "true"));
@@ -150,6 +152,7 @@ public class DianaConfig {
             p.setProperty("rareMobWaypoints", String.valueOf(rareMobWaypoints));
             p.setProperty("hidePlayersNearRareMobs", String.valueOf(hidePlayersNearRareMobs));
             p.setProperty("killTimeMode", String.valueOf(killTimeMode));
+            p.setProperty("cocoonAlertMode", String.valueOf(cocoonAlertMode));
             p.setProperty("lootshareMessage", String.valueOf(lootshareMessage));
             p.setProperty("lootshareOverlay", String.valueOf(lootshareOverlay));
             p.setProperty("profitOverlay", String.valueOf(profitOverlay));

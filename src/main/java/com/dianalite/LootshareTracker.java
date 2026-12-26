@@ -46,6 +46,10 @@ public class LootshareTracker {
     private static final Map<Integer, Float> trackedMobHp = new HashMap<>();
     private static long lastDamageAttemptTime = 0L;
     private static long lastSelfRareMobTime = 0L;
+    private static net.minecraft.world.phys.Vec3 lastRareMobPos = null;
+    private static String lastRareMobName = null;
+    private static long lastRareMobPosTime = 0L;
+    private static long lastCocoonAlertTime = 0L;
 
     public static boolean isPartyLootshareDrop() {
         Minecraft mc = Minecraft.getInstance();
@@ -60,6 +64,7 @@ public class LootshareTracker {
         long now = System.currentTimeMillis();
         if (cleaned.equals(activeMob) && (now - mobStartTime) < 45_000L) return;
         activeMob = cleaned;
+        lastRareMobName = cleaned;
         spawner = mobSpawner;
         if (mobSpawner != null && !mobSpawner.equals("Party") && !mobSpawner.equals("Unknown")) partyMembers.add(mobSpawner);
         mobStartTime = now;
@@ -161,6 +166,8 @@ public class LootshareTracker {
             if (!isRareMobText(n1) && !isRareMobText(n2)) continue;
             rareMobEntityIds.add(entity.getId());
             rareMobPositions.add(entity.position());
+            lastRareMobPos = entity.position();
+            lastRareMobPosTime = System.currentTimeMillis();
             if (!(entity instanceof LivingEntity)) {
                 AABB under = new AABB(entity.getX() - 1.5, entity.getY() - 3.5, entity.getZ() - 1.5,
                         entity.getX() + 1.5, entity.getY() + 0.5, entity.getZ() + 1.5);
@@ -280,6 +287,17 @@ public class LootshareTracker {
         }
 
         if (!PartyCommands.isInHub()) return;
+        if (DianaConfig.cocoonAlertMode > 0 && lastRareMobPos != null && lastRareMobName != null && (System.currentTimeMillis() - lastRareMobPosTime) <= 8000L && (System.currentTimeMillis() - lastCocoonAlertTime) > 10000L) {
+            for (Entity entity : mc.level.entitiesForRendering()) {
+                String n = (entity.getName().getString() + " " + (entity.getCustomName() != null ? entity.getCustomName().getString() : "")).toLowerCase();
+                if (n.contains("cocoon") && isRareMobText(n) && entity.distanceToSqr(lastRareMobPos.x, lastRareMobPos.y, lastRareMobPos.z) <= 64.0) {
+                    lastCocoonAlertTime = System.currentTimeMillis();
+                    if (DianaConfig.cocoonAlertMode == 2 && mc.getConnection() != null) mc.getConnection().sendCommand("pc " + lastRareMobName + " got COCOONED! Hit it again!");
+                    else DianaLiteMod.chatMsg("§d§l[DianaLite] §e" + lastRareMobName + " §dgot COCOONED! Hit it again!");
+                    break;
+                }
+            }
+        }
         boolean foundAlive = false;
         for (Entity entity : mc.level.entitiesForRendering()) {
             if (entity instanceof LivingEntity living && living.isAlive() && living.getHealth() > 0f) {
