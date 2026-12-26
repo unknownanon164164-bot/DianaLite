@@ -56,6 +56,21 @@ public class WaypointManager {
     private static int bannerColor = 0x55FFFF;
     private static long bannerUntil = 0L;
 
+    public static void clearBurrowGuess() {
+        WAYPOINTS.removeIf(w -> w.label.startsWith("Burrow Guess"));
+    }
+
+    public static void setBurrowGuess(BlockPos pos) {
+        Minecraft mc = Minecraft.getInstance();
+        WAYPOINTS.removeIf(w -> w.label.startsWith("Burrow Guess"));
+        WAYPOINTS.add(new Waypoint(pos, "Burrow Guess", 0x55FF55));
+        HubWarp best = findBestWarp(pos, mc);
+        if (best != null) {
+            latestWarpCmd = best.cmd;
+            latestWarpTime = System.currentTimeMillis();
+        }
+    }
+
     public static void warpToLatest() {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.getConnection() == null) return;

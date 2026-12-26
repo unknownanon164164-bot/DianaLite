@@ -1,6 +1,9 @@
 package com.dianalite.mixin;
 
+import com.dianalite.BurrowGuesser;
 import com.dianalite.SafariHighlighter;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
@@ -20,6 +23,13 @@ public class ClientPacketListenerMixin {
                 || type == ParticleTypes.WAX_ON
                 || type == ParticleTypes.ELECTRIC_SPARK) {
             SafariHighlighter.onSparkleParticle(packet.getX(), packet.getY(), packet.getZ());
+        }
+    }
+
+    @Inject(method = "handleSoundEvent", at = @At("TAIL"))
+    private void dianalite$onSound(ClientboundSoundPacket packet, CallbackInfo ci) {
+        if (packet.getSound().value() == SoundEvents.NOTE_BLOCK_HARP.value()) {
+            BurrowGuesser.onHarpSound(packet.getX(), packet.getY(), packet.getZ(), packet.getVolume(), packet.getPitch());
         }
     }
 }

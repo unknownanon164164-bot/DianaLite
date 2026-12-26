@@ -6,6 +6,7 @@ import java.nio.file.Path;
 import java.util.Properties;
 
 public class DianaConfig {
+    public static boolean burrowGuesser = true;
     public static boolean chatWaypoints = true;
     public static boolean rareMobWaypoints = true;
     public static boolean hidePlayersNearRareMobs = true;
@@ -74,6 +75,7 @@ public class DianaConfig {
         try (InputStream in = new FileInputStream(file)) {
             Properties p = new Properties();
             p.load(in);
+            burrowGuesser = Boolean.parseBoolean(p.getProperty("burrowGuesser", "true"));
             chatWaypoints = Boolean.parseBoolean(p.getProperty("chatWaypoints", "true"));
             warpHub = Boolean.parseBoolean(p.getProperty("warpHub", "true"));
             warpCastle = Boolean.parseBoolean(p.getProperty("warpCastle", "true"));
@@ -138,6 +140,7 @@ public class DianaConfig {
     public static void save() {
         try (OutputStream out = new FileOutputStream(CONFIG_PATH.toFile())) {
             Properties p = new Properties();
+            p.setProperty("burrowGuesser", String.valueOf(burrowGuesser));
             p.setProperty("chatWaypoints", String.valueOf(chatWaypoints));
             p.setProperty("warpHub", String.valueOf(warpHub));
             p.setProperty("warpCastle", String.valueOf(warpCastle));

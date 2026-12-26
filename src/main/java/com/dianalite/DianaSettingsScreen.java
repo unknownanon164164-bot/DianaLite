@@ -34,6 +34,7 @@ public class DianaSettingsScreen extends Screen {
 
     private List<Entry> allEntries() {
         List<Entry> l = new ArrayList<>();
+        l.add(new Entry("Diana", "Burrow Guesser", "Zero-particle spade sound burrow guesser", () -> DianaConfig.burrowGuesser, v -> DianaConfig.burrowGuesser = v, null, 0));
         l.add(new Entry("Diana", "Chat Waypoints", "Waypoints from party/guild coords", () -> DianaConfig.chatWaypoints, v -> DianaConfig.chatWaypoints = v, "Warps", 0));
         l.add(new Entry("Diana", "Rare Mob Waypoints", "Highlight & ping shared rare mobs", () -> DianaConfig.rareMobWaypoints, v -> DianaConfig.rareMobWaypoints = v, null, 0));
         l.add(new Entry("Diana", "Hide Players Near Mobs", "Hide players within 6m of rare mobs", () -> DianaConfig.hidePlayersNearRareMobs, v -> DianaConfig.hidePlayersNearRareMobs = v, null, 0));
