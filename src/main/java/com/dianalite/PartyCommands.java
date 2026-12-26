@@ -386,7 +386,7 @@ public class PartyCommands {
         }
 
         if (!clean.contains(":") && (lower.contains("you crafted") || lower.contains("you supercrafted"))) { lastCraftMs = System.currentTimeMillis(); }
-        boolean isCraftingGui = Minecraft.getInstance().screen != null && Minecraft.getInstance().screen.getTitle().getString().toLowerCase().contains("craft");
+        boolean isCraftingGui = Minecraft.getInstance().screen != null;
         if (clean.startsWith("[Sacks]") && clean.contains("+") && !isCraftingGui && (System.currentTimeMillis() - lastCraftMs) > 3000L) {
             Matcher sm = Pattern.compile("\\+([0-9,]+)\\s+(Enchanted Ancient Claw|Ancient Claw|Enchanted Gold Block|Enchanted Gold|Mythos Fragment|Braided Griffin Feather)", Pattern.CASE_INSENSITIVE).matcher(clean);
             boolean hitSack = false;

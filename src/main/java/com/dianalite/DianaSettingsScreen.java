@@ -192,10 +192,10 @@ public class DianaSettingsScreen extends Screen {
                 else if (dragTarget == 2) { DianaConfig.lsHudX = Math.max(2, Math.min(this.width - 145, mouseX - dragOffX)); DianaConfig.lsHudY = Math.max(2, Math.min(this.height - 44, mouseY - dragOffY)); }
             } else if (dragTarget != 0) { dragTarget = 0; DianaConfig.save(); }
             hx = DianaConfig.hudX; hy = DianaConfig.hudY; lx = DianaConfig.lsHudX; ly = DianaConfig.lsHudY;
-            g.fill(hx - 3, hy - 3, hx + 162, hy + 28, 0xAA0F111A);
+            g.fill(hx - 3, hy - 3, hx + 162, hy + 28, 0xF205070B);
             g.text(this.font, "§6§lProfit: §e88.5M §7(§a21.1M/hr§7)", hx, hy, 0xFFFFFFFF, true);
             g.text(this.font, "§7Chims: §e2 §7| Looting VII: §e1", hx, hy + 11, 0xFFFFFFFF, true);
-            g.fill(lx - 3, ly - 3, lx + 142, ly + 42, 0xAA0F111A);
+            g.fill(lx - 3, ly - 3, lx + 142, ly + 42, 0xF205070B);
             g.text(this.font, "§6§lLootshare: §eMinos Inquisitor", lx, ly, 0xFFFFFFFF, true);
             g.text(this.font, "§7Spawner: §fStrok3z", lx, ly + 10, 0xFFFFFFFF, true);
             g.text(this.font, "§aReady (§e1§7/§e2§a):", lx, ly + 20, 0xFFFFFFFF, true);
