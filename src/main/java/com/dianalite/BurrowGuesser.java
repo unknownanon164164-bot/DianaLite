@@ -15,9 +15,45 @@ public class BurrowGuesser {
     private static final Map PROJECTIONS = new HashMap();
     private static long lastTrailTime = 0L;
     private static long lastDigTime = 0L;
+    private static int chainStep = 0;
+    private static final int CHAIN_MAX = 4;
     private static SpadeCurve activeCurve = null;
     private static BlockPos curveGuess = null;
     private static boolean curveFits = false;
+
+    public static void saveChains() {
+        if (!DianaConfig.persistChains) return;
+        try {
+            java.nio.file.Path f = net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("dianalite_burrows.properties");
+            java.util.Properties pr = new java.util.Properties();
+            List wps = WaypointManager.getActiveBurrowWaypoints();
+            pr.setProperty("count", String.valueOf(wps.size()));
+            for (int i = 0; i != wps.size(); i++) {
+                WaypointManager.Waypoint w = (WaypointManager.Waypoint) wps.get(i);
+                pr.setProperty("w." + i, w.pos.getX() + "," + w.pos.getY() + "," + w.pos.getZ() + "," + w.color + "," + w.createdAt + "," + w.label);
+            }
+            try (java.io.OutputStream out = new java.io.FileOutputStream(f.toFile())) { pr.store(out, "DianaLite Burrows"); }
+        } catch (Exception ignored) {}
+    }
+
+    public static void loadChains() {
+        if (!DianaConfig.persistChains) return;
+        try {
+            java.nio.file.Path f = net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("dianalite_burrows.properties");
+            if (!f.toFile().exists()) return;
+            java.util.Properties pr = new java.util.Properties();
+            try (java.io.InputStream in = new java.io.FileInputStream(f.toFile())) { pr.load(in); }
+            int c = Integer.parseInt(pr.getProperty("count", "0"));
+            long now = System.currentTimeMillis();
+            for (int i = 0; i != c; i++) {
+                String[] parts = pr.getProperty("w." + i, "").split(",", 6);
+                if (parts.length == 6) {
+                    long age = now - Long.parseLong(parts[4]);
+                    if (age == Math.min(1_800_000L, age)) WaypointManager.restoreSavedBurrow(new BlockPos(Integer.parseInt(parts[0]), Integer.parseInt(parts[1]), Integer.parseInt(parts[2])), parts[5], Integer.parseInt(parts[3]), Long.parseLong(parts[4]));
+                }
+            }
+        } catch (Exception ignored) {}
+    }
 
     public static void onBurrowDug() {
         lastDigTime = System.nanoTime();
@@ -28,6 +64,17 @@ public class BurrowGuesser {
         RAYS.clear();
         ARROW_SAMPLES.clear();
         WaypointManager.clearBurrowGuesses();
+        chainStep = (chainStep % CHAIN_MAX) + 1;
+        if (chainStep == CHAIN_MAX) {
+            chainStep = 0;
+            WaypointManager.showUseSpadeTitle("Chain Finished (4/4)");
+            Minecraft mc2 = Minecraft.getInstance();
+            if (mc2.player != null) {
+                BlockPos base = mc2.player.blockPosition();
+                WaypointManager.setSpadeSpot(findNearestValidBurrowBlock(base.offset(18, 0, 18), Vec3.atCenterOf(base.offset(18, 0, 18))));
+            }
+        }
+        saveChains();
     }
 
     public static void clearGuess() {
@@ -38,6 +85,17 @@ public class BurrowGuesser {
         RAYS.clear();
         ARROW_SAMPLES.clear();
         WaypointManager.clearBurrowGuesses();
+        chainStep = (chainStep % CHAIN_MAX) + 1;
+        if (chainStep == CHAIN_MAX) {
+            chainStep = 0;
+            WaypointManager.showUseSpadeTitle("Chain Finished (4/4)");
+            Minecraft mc2 = Minecraft.getInstance();
+            if (mc2.player != null) {
+                BlockPos base = mc2.player.blockPosition();
+                WaypointManager.setSpadeSpot(findNearestValidBurrowBlock(base.offset(18, 0, 18), Vec3.atCenterOf(base.offset(18, 0, 18))));
+            }
+        }
+        saveChains();
     }
 
     public static void onParticlePacket(ClientboundLevelParticlesPacket packet) {

@@ -64,7 +64,7 @@ public class DianaLiteMod implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
-        DianaConfig.load();
+        DianaConfig.load(); BurrowGuesser.loadChains();
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> { PartyCommands.saveStats(); DianaConfig.save(); });
         PartyCommands.loadStats();
         PriceTracker.refreshIfNeeded();

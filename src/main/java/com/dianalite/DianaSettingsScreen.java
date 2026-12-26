@@ -61,6 +61,14 @@ public class DianaSettingsScreen extends Screen {
         l.add(new Entry("Guesser", "Multi Guesses", "Keep multiple burrow guesses active", () -> DianaConfig.multiGuesses, v -> DianaConfig.multiGuesses = v, null, 0));
         l.add(new Entry("Guesser", "Guess From Arrow", "Predict next burrow from dug arrow", () -> DianaConfig.guessFromArrow, v -> DianaConfig.guessFromArrow = v, null, 0));
         l.add(new Entry("Guesser", "Show Nearby Burrows", "Highlight nearby active burrows", () -> DianaConfig.showNearbyBurrows, v -> DianaConfig.showNearbyBurrows = v, null, 0));
+        l.add(new Entry("Guesser", "Guess Tracer Line", "3D crosshair line to closest guess/burrow", () -> DianaConfig.guessTracerLine, v -> DianaConfig.guessTracerLine = v, null, 0));
+        l.add(new Entry("Guesser", "Optimal Order Lines", "Route lines between active burrows/guesses", () -> DianaConfig.optimalOrderLines, v -> DianaConfig.optimalOrderLines = v, null, 0));
+        l.add(new Entry("Guesser", "Sub Guesses", "Show secondary arrow candidates in gray", () -> DianaConfig.subGuesses, v -> DianaConfig.subGuesses = v, null, 0));
+        l.add(new Entry("Guesser", "Chain Step & End Color", "Show 1/4..4/4 step & highlight chain end", () -> DianaConfig.chainStepColor, v -> DianaConfig.chainStepColor = v, null, 0));
+        l.add(new Entry("Guesser", "Use Spade Titles", "Title alert when chain ends or arrow misses", () -> DianaConfig.useSpadeTitles, v -> DianaConfig.useSpadeTitles = v, null, 0));
+        l.add(new Entry("Guesser", "Spade Guess Optimizer", "Mark best spot to use spade after chain", () -> DianaConfig.spadeOptimizer, v -> DianaConfig.spadeOptimizer = v, null, 0));
+        l.add(new Entry("Guesser", "Group Nearby Burrows", "Prefer warping to burrow clusters", () -> DianaConfig.groupNearbyWarps, v -> DianaConfig.groupNearbyWarps = v, null, 0));
+        l.add(new Entry("Guesser", "Persist Chains", "Save guesses & chains across restarts (30m)", () -> DianaConfig.persistChains, v -> DianaConfig.persistChains = v, null, 0));
         l.add(new Entry("Warps", "/warp hub", "Hub spawn warp", () -> DianaConfig.warpHub, v -> DianaConfig.warpHub = v, null, 0));
         l.add(new Entry("Warps", "/warp castle", "Castle warp", () -> DianaConfig.warpCastle, v -> DianaConfig.warpCastle = v, null, 0));
         l.add(new Entry("Warps", "/warp museum", "Museum warp", () -> DianaConfig.warpMuseum, v -> DianaConfig.warpMuseum = v, null, 0));

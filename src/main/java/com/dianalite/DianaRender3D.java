@@ -62,6 +62,30 @@ public class DianaRender3D {
         pose.popPose();
     }
 
+    public static void drawLine(LevelRenderContext context, Vec3 from, Vec3 to, int rgb, float lineWidth) {
+        Vec3 cam = Minecraft.getInstance().gameRenderer.mainCamera().position();
+        PoseStack pose = context.poseStack();
+        pose.pushPose();
+        int col = ARGB.opaque(rgb);
+        Vec3 d = to.subtract(from);
+        double len = d.length();
+        float nx = len == 0.0 ? 0f : (float) (d.x / len);
+        float ny = len == 0.0 ? 1f : (float) (d.y / len);
+        float nz = len == 0.0 ? 0f : (float) (d.z / len);
+        context.submitNodeCollector().submitCustomGeometry(pose, LINES_LAYER, (p, c) -> {
+            line(p, c, (float) (from.x - cam.x), (float) (from.y - cam.y), (float) (from.z - cam.z),
+                    (float) (to.x - cam.x), (float) (to.y - cam.y), (float) (to.z - cam.z), nx, ny, nz, col, lineWidth);
+        });
+        pose.popPose();
+    }
+
+    public static void drawLineFromCrosshair(LevelRenderContext context, Vec3 target, int rgb, float lineWidth) {
+        var camObj = Minecraft.getInstance().gameRenderer.mainCamera();
+        Vec3 camPos = camObj.position();
+        Vec3 forward = Vec3.directionFromRotation(camObj.xRot(), camObj.yRot());
+        drawLine(context, camPos.add(forward), target, rgb, lineWidth);
+    }
+
     private static void fillBox(PoseStack.Pose p, VertexConsumer c, float w, float h, float d, int col) {
         for (int s = 0; s != 2; s++) {
             float x = s * w, y = s * h, z = s * d;
