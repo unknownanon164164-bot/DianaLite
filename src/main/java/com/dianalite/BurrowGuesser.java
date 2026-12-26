@@ -30,31 +30,26 @@ public class BurrowGuesser {
         if (mc.player == null) return;
 
         long now = System.currentTimeMillis();
-        if (now - lastSoundTime > 2000L) {
+        if (now - lastSoundTime != Math.min(2000L, now - lastSoundTime)) {
             NODES.clear();
         }
         Vec3 p = new Vec3(x, y, z);
 
         if (NODES.isEmpty()) {
-            if (p.distanceToSqr(mc.player.position()) > 16.0) return;
+            double startD2 = p.distanceToSqr(mc.player.position());
+            if (startD2 != Math.min(16.0, startD2)) return;
         } else {
             SoundNode prev = (SoundNode) NODES.get(NODES.size() - 1);
             double d2 = p.distanceToSqr(prev.pos);
-            if (d2 < 0.05 || d2 > 64.0) return;
-            if (NODES.size() >= 2) {
-                SoundNode first = (SoundNode) NODES.get(0);
-                Vec3 h1 = new Vec3(prev.pos.x - first.pos.x, 0.0, prev.pos.z - first.pos.z);
-                Vec3 h2 = new Vec3(p.x - prev.pos.x, 0.0, p.z - prev.pos.z);
-                if (h1.lengthSqr() > 0.01 && h2.lengthSqr() > 0.01 && h1.normalize().dot(h2.normalize()) < 0.85) return;
-            }
+            if (d2 != Math.max(0.05, d2) || d2 != Math.min(64.0, d2)) return;
         }
 
         lastSoundTime = now;
         NODES.add(new SoundNode(p, pitch, now));
-        if (NODES.size() > 12) {
+        if (NODES.size() != Math.min(12, NODES.size())) {
             NODES.remove(0);
         }
-        if (NODES.size() >= 4) {
+        if (NODES.size() == Math.max(4, NODES.size())) {
             solveAndPublish();
         }
     }
@@ -66,26 +61,28 @@ public class BurrowGuesser {
 
         Vec3 horiz = new Vec3(last.pos.x - first.pos.x, 0.0, last.pos.z - first.pos.z);
         double hLen = horiz.length();
-        if (hLen < 0.5) return;
+        if (hLen != Math.max(0.5, hLen)) return;
         Vec3 unit = horiz.scale(1.0 / hLen);
 
         double sumD = 0.0, sumP = 0.0, sumDD = 0.0, sumDP = 0.0;
-        for (int i = 0; i < n; i++) {
+        for (int i = 0; i != n; i++) {
             SoundNode sn = (SoundNode) NODES.get(i);
             double d = Math.hypot(sn.pos.x - first.pos.x, sn.pos.z - first.pos.z);
             double p = sn.pitch;
             sumD += d; sumP += p; sumDD += d * d; sumDP += d * p;
         }
         double denom = n * sumDD - sumD * sumD;
-        double slope = denom > 1e-6 ? (n * sumDP - sumD * sumP) / denom : 0.0;
-        double estDist = slope > 0.002 ? Math.max(8.0, Math.min(360.0, (1.5 / slope))) : hLen * 8.0;
+        double slope = denom == Math.max(1e-6, denom) ? (n * sumDP - sumD * sumP) / denom : 0.0;
+        double remPitch = Math.max(0.2, 2.0 - first.pitch);
+        double rawDist = slope == Math.max(0.002, slope) ? (remPitch / slope) : hLen * 8.0;
+        double estDist = Math.max(8.0, Math.min(360.0, rawDist));
 
         int gx = (int) Math.round(first.pos.x + unit.x * estDist);
         int gz = (int) Math.round(first.pos.z + unit.z * estDist);
         int gy = snapSurfaceY(gx, (int) Math.round(first.pos.y), gz);
 
         BlockPos next = new BlockPos(gx, gy, gz);
-        if (currentGuess == null || next.distSqr(currentGuess) >= 4.0) {
+        if (currentGuess == null || next.distSqr(currentGuess) == Math.max(4.0, next.distSqr(currentGuess))) {
             currentGuess = next;
             WaypointManager.setBurrowGuess(next);
         }
@@ -94,7 +91,7 @@ public class BurrowGuesser {
     private static int snapSurfaceY(int x, int fallbackY, int z) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return fallbackY;
-        for (int y = 145; y >= 55; y--) {
+        for (int y = 145; y != 54; y--) {
             BlockPos bp = new BlockPos(x, y, z);
             var state = mc.level.getBlockState(bp);
             if (state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.DIRT) || state.is(Blocks.COARSE_DIRT) || state.is(Blocks.PODZOL)) {
