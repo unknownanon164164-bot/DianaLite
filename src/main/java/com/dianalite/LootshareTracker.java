@@ -31,6 +31,7 @@ public class LootshareTracker {
     private static boolean sawMobEntity = false;
     private static boolean countedMobKill = false;
     private static int tickCounter = 0;
+    private static final Set<String> partyMembers = new LinkedHashSet<>();
     private static final Set<String> lootsharedPlayers = new LinkedHashSet<>();
     private static final Set<Integer> rareMobEntityIds = new HashSet<>();
     private static final List<net.minecraft.world.phys.Vec3> rareMobPositions = new ArrayList<>();
@@ -60,6 +61,7 @@ public class LootshareTracker {
         if (cleaned.equals(activeMob) && (now - mobStartTime) < 45_000L) return;
         activeMob = cleaned;
         spawner = mobSpawner;
+        if (mobSpawner != null && !mobSpawner.equals("Party") && !mobSpawner.equals("Unknown")) partyMembers.add(mobSpawner);
         mobStartTime = now;
         selfSentLs = false;
         sawMobEntity = false;
@@ -79,7 +81,7 @@ public class LootshareTracker {
                 if (DianaConfig.killTimeMode > 0 && mobStartTime > 0L) {
                     double sec = (System.currentTimeMillis() - mobStartTime) / 1000.0;
                     if (DianaConfig.killTimeMode == 2 && mc.getConnection() != null) {
-                        mc.getConnection().sendCommand(String.format("pc [SBO] %s took %.2fs to kill!", activeMob, sec));
+                        mc.getConnection().sendCommand(String.format("pc %s took %.2fs to kill!", activeMob, sec));
                     } else {
                         DianaLiteMod.chatMsg(String.format("§6§l[DianaLite] §e%s §7took §a%.2fs §7to kill!", activeMob, sec));
                     }
@@ -218,6 +220,19 @@ public class LootshareTracker {
             return;
         }
 
+        if (clean.startsWith("Party > ")) {
+            Matcher pm = Pattern.compile("^Party > (?:\\[[^\\]]+\\] )*([A-Za-z0-9_]{1,16}):").matcher(clean);
+            if (pm.find()) partyMembers.add(pm.group(1));
+        } else if (clean.contains(" joined the party.") || clean.contains(" joined the party!")) {
+            Matcher jm = Pattern.compile("^(?:\\[[^\\]]+\\] )*([A-Za-z0-9_]{1,16}) joined the party").matcher(clean);
+            if (jm.find()) partyMembers.add(jm.group(1));
+        } else if (clean.contains(" has left the party.") || clean.contains(" was removed from your party")) {
+            Matcher lm = Pattern.compile("^(?:\\[[^\\]]+\\] )*([A-Za-z0-9_]{1,16}) (?:has left|was removed)").matcher(clean);
+            if (lm.find()) { partyMembers.remove(lm.group(1)); lootsharedPlayers.remove(lm.group(1)); }
+        } else if (clean.equals("You have been kicked from the party.") || clean.equals("You left the party.") || clean.contains("has disbanded the party")) {
+            partyMembers.clear();
+            lootsharedPlayers.clear();
+        }
         Matcher m = PARTY_LS_PATTERN.matcher(clean);
         if (m.matches()) {
             String player = m.group(1);
@@ -226,6 +241,7 @@ public class LootshareTracker {
                 spawner = "Party";
                 mobStartTime = System.currentTimeMillis();
             }
+            partyMembers.add(player);
             lootsharedPlayers.add(player);
         }
     }
@@ -285,14 +301,18 @@ public class LootshareTracker {
         if (!DianaConfig.lootshareOverlay || !PartyCommands.isInHub() || activeMob == null) return;
         Minecraft mc = Minecraft.getInstance();
         int x = DianaConfig.lsHudX, y = DianaConfig.lsHudY, lineHeight = 10;
+        if (mc.player != null) partyMembers.add(mc.player.getName().getString());
         graphics.text(mc.font, "§6§lLootshare: §e" + activeMob, x, y, 0xFFFFFFFF, true);
         y += lineHeight;
         graphics.text(mc.font, "§7Spawner: §f" + (spawner != null ? spawner : "Unknown"), x, y, 0xFFFFFFFF, true);
         y += lineHeight;
-        graphics.text(mc.font, "§aLootshared (§e" + lootsharedPlayers.size() + "§a):", x, y, 0xFFFFFFFF, true);
+        graphics.text(mc.font, "§aReady (§e" + lootsharedPlayers.size() + "§7/§e" + Math.max(lootsharedPlayers.size(), partyMembers.size()) + "§a):", x, y, 0xFFFFFFFF, true);
         y += lineHeight;
-        for (String member : lootsharedPlayers) {
-            graphics.text(mc.font, " §8- §a" + member, x, y, 0xFFFFFFFF, true);
+        Set<String> allShown = new LinkedHashSet<>(lootsharedPlayers);
+        allShown.addAll(partyMembers);
+        for (String member : allShown) {
+            boolean ready = lootsharedPlayers.contains(member);
+            graphics.text(mc.font, (ready ? " §a:heavy_check_mark: §f" : " §c✘ §7") + member, x, y, 0xFFFFFFFF, true);
             y += lineHeight;
         }
     }

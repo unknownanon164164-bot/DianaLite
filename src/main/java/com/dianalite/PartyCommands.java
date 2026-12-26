@@ -369,7 +369,6 @@ public class PartyCommands {
         if (!clean.contains(":") && lower.contains("you dug out a griffin feather")) { lastActiveTime = System.currentTimeMillis(); inc("feather"); lastBurrowFeatherTime = System.currentTimeMillis(); saveStats(); }
         else if (!clean.contains(":") && lower.contains("you dug out ") && isDianaMobSpawn(lower)) {
             lastActiveTime = System.currentTimeMillis();
-            inc("burrows");
             inc("mobs");
             incSince("inq"); incSince("king"); incSince("manti"); incSince("sphinx");
             if (lower.contains("inquisitor")) { inc("inq"); resetSince("inq"); incSince("chim"); incSince("chimls"); }
