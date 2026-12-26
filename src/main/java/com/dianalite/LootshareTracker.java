@@ -360,6 +360,7 @@ public class LootshareTracker {
             net.minecraft.world.phys.Vec3 lerp = target.getPosition(pt);
             AABB smoothBox = target.getBoundingBox().move(lerp.x - target.getX(), lerp.y - target.getY(), lerp.z - target.getZ());
             DianaRender3D.drawHitbox(context, smoothBox, 0x00BFFF, 3.5f);
+            DianaRender3D.drawLineFromCrosshair(context, smoothBox.getCenter(), 0x00BFFF, 2.5f);
         }
     }
 

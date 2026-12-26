@@ -50,6 +50,29 @@ public class DianaRender3D {
     );
     private static final RenderType LINES_DEPTH_LAYER = RenderType.create("dianalite/lines_depth_tested", RenderSetup.builder(LINES_DEPTH_PIPELINE).createRenderSetup());
 
+    private static final RenderPipeline XRAY_LINES_PIPELINE = RenderPipelines.register(
+        RenderPipeline.builder(RenderPipelines.LINES_SNIPPET)
+            .withLocation(Identifier.fromNamespaceAndPath("dianalite", "pipeline/xray_lines"))
+            .withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, false, 0.0f, 0.0f))
+            .build()
+    );
+    private static final RenderType XRAY_LINES_LAYER = RenderType.create("dianalite/xray_lines", RenderSetup.builder(XRAY_LINES_PIPELINE).createRenderSetup());
+
+    public static void drawLineFromCrosshair(LevelRenderContext context, Vec3 target, int rgb, float lineWidth) {
+        var camObj = Minecraft.getInstance().gameRenderer.mainCamera();
+        Vec3 camPos = camObj.position();
+        Vec3 forward = Vec3.directionFromRotation(camObj.xRot(), camObj.yRot());
+        Vec3 from = camPos.add(forward.scale(2.5));
+        PoseStack pose = context.poseStack();
+        pose.pushPose();
+        int col = ARGB.opaque(rgb);
+        Vec3 d = target.subtract(from);
+        double len = d.length();
+        float nx = len == 0.0 ? 0f : (float) (d.x / len), ny = len == 0.0 ? 1f : (float) (d.y / len), nz = len == 0.0 ? 0f : (float) (d.z / len);
+        context.submitNodeCollector().submitCustomGeometry(pose, XRAY_LINES_LAYER, (p, c) -> line(p, c, (float) (from.x - camPos.x), (float) (from.y - camPos.y), (float) (from.z - camPos.z), (float) (target.x - camPos.x), (float) (target.y - camPos.y), (float) (target.z - camPos.z), nx, ny, nz, col, lineWidth));
+        pose.popPose();
+    }
+
     public static void drawHitbox(LevelRenderContext context, AABB box, int rgb, float lineWidth) {
         Vec3 cam = Minecraft.getInstance().gameRenderer.mainCamera().position();
         float w = (float) box.getXsize(), h = (float) box.getYsize(), d = (float) box.getZsize();
@@ -57,7 +80,7 @@ public class DianaRender3D {
         pose.pushPose();
         pose.translate(box.minX - cam.x, box.minY - cam.y, box.minZ - cam.z);
         int col = ARGB.opaque(rgb);
-        context.submitNodeCollector().submitCustomGeometry(pose, LINES_DEPTH_LAYER, (p, c) -> outlineBox(p, c, w, h, d, col, lineWidth));
+        context.submitNodeCollector().submitCustomGeometry(pose, XRAY_LINES_LAYER, (p, c) -> outlineBox(p, c, w, h, d, col, lineWidth));
         pose.popPose();
     }
 
