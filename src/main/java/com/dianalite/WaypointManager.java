@@ -268,7 +268,7 @@ public class WaypointManager {
         PoseStack pose = context.poseStack();
         Vec3 cam = mc.gameRenderer.mainCamera().position();
         for (Waypoint wp : WAYPOINTS) {
-            LootshareTracker.drawFilledBlock(context, pose, cam, wp.pos.getX(), wp.pos.getY() - 1.0, wp.pos.getZ(), (wp.color & 0x00FFFFFF) | 0xFF000000);
+            DianaRender3D.drawBox(context, new net.minecraft.world.phys.AABB(wp.pos.getX(), wp.pos.getY() - 1.0, wp.pos.getZ(), wp.pos.getX() + 1.0, wp.pos.getY(), wp.pos.getZ() + 1.0), wp.color & 0x00FFFFFF, 0.45f, 3.0f);
             double dist = Math.sqrt(mc.player.blockPosition().distSqr(wp.pos));
             double wx = wp.pos.getX() + 0.5 - cam.x, wy = wp.pos.getY() + 1.6 - cam.y, wz = wp.pos.getZ() + 0.5 - cam.z;
             double actual = Math.sqrt(wx * wx + wy * wy + wz * wz);

@@ -356,7 +356,7 @@ public class LootshareTracker {
             }
             if (!drawn.add(target.getId())) continue;
             AABB box = target.getBoundingBox();
-            drawBoldBox(context, pose, cam, box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ, 0xFF00BFFF);
+            DianaRender3D.drawBox(context, box, 0x00BFFF, 0.15f, 4.0f);
         }
     }
 

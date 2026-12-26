@@ -15,10 +15,16 @@ public class BurrowGuesser {
     private static final Map PROJECTIONS = new HashMap();
     private static long lastTrailTime = 0L;
     private static long lastDigTime = 0L;
+    private static SpadeCurve activeCurve = null;
+    private static BlockPos curveGuess = null;
+    private static boolean curveFits = false;
 
     public static void onBurrowDug() {
         lastDigTime = System.nanoTime();
         TRAIL.clear();
+        activeCurve = null;
+        curveGuess = null;
+        curveFits = false;
         RAYS.clear();
         ARROW_SAMPLES.clear();
         WaypointManager.clearBurrowGuesses();
@@ -26,6 +32,9 @@ public class BurrowGuesser {
 
     public static void clearGuess() {
         TRAIL.clear();
+        activeCurve = null;
+        curveGuess = null;
+        curveFits = false;
         RAYS.clear();
         ARROW_SAMPLES.clear();
         WaypointManager.clearBurrowGuesses();
@@ -204,7 +213,7 @@ public class BurrowGuesser {
         if (isValidBurrowSurface(bp)) WaypointManager.upsertNearbyBurrow(bp.above(), label, color);
     }
 
-    private static boolean isValidBurrowSurface(BlockPos bp) {
+    public static boolean isValidBurrowSurface(BlockPos bp) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || !mc.level.hasChunkAt(bp)) return true;
         var st = mc.level.getBlockState(bp);
