@@ -2,11 +2,10 @@ package com.dianalite.mixin;
 
 import com.dianalite.BurrowGuesser;
 import com.dianalite.SafariHighlighter;
-import net.minecraft.network.protocol.game.ClientboundSoundPacket;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -28,7 +27,8 @@ public class ClientPacketListenerMixin {
 
     @Inject(method = "handleSoundEvent", at = @At("TAIL"))
     private void dianalite$onSound(ClientboundSoundPacket packet, CallbackInfo ci) {
-        if (packet.getSound().value() == SoundEvents.NOTE_BLOCK_HARP.value()) {
+        String path = packet.getSound().unwrapKey().map(k -> k.identifier().getPath()).orElse("");
+        if (path.contains("note_block.harp")) {
             BurrowGuesser.onHarpSound(packet.getX(), packet.getY(), packet.getZ(), packet.getVolume(), packet.getPitch());
         }
     }

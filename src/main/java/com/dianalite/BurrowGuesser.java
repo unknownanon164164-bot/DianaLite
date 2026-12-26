@@ -10,7 +10,7 @@ import java.util.List;
 public class BurrowGuesser {
     private record SoundNode(Vec3 pos, float pitch, long time) {}
 
-    private static final List<SoundNode> NODES = new ArrayList<>();
+    private static final List NODES = new ArrayList();
     private static BlockPos currentGuess = null;
     private static long lastSoundTime = 0L;
 
@@ -26,21 +26,32 @@ public class BurrowGuesser {
 
     public static void onHarpSound(double x, double y, double z, float volume, float pitch) {
         if (!DianaConfig.burrowGuesser || !PartyCommands.isInHub()) return;
-        if (Math.abs(volume - 1.0f) > 0.05f) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null) return;
 
         long now = System.currentTimeMillis();
-        if (now - lastSoundTime > 2500L) {
+        if (now - lastSoundTime > 2000L) {
             NODES.clear();
         }
-        lastSoundTime = now;
-
         Vec3 p = new Vec3(x, y, z);
-        if (!NODES.isEmpty()) {
-            SoundNode prev = NODES.get(NODES.size() - 1);
-            if (p.distanceToSqr(prev.pos) < 0.04) return;
+
+        if (NODES.isEmpty()) {
+            if (p.distanceToSqr(mc.player.position()) > 16.0) return;
+        } else {
+            SoundNode prev = (SoundNode) NODES.get(NODES.size() - 1);
+            double d2 = p.distanceToSqr(prev.pos);
+            if (d2 < 0.05 || d2 > 64.0) return;
+            if (NODES.size() >= 2) {
+                SoundNode first = (SoundNode) NODES.get(0);
+                Vec3 v1 = prev.pos.subtract(first.pos).normalize();
+                Vec3 v2 = p.subtract(prev.pos).normalize();
+                if (v1.dot(v2) < 0.85) return;
+            }
         }
+
+        lastSoundTime = now;
         NODES.add(new SoundNode(p, pitch, now));
-        if (NODES.size() > 12) {
+        if (NODES.size() > 10) {
             NODES.remove(0);
         }
         if (NODES.size() >= 3) {
@@ -49,10 +60,8 @@ public class BurrowGuesser {
     }
 
     private static void solveAndPublish() {
-        int n = NODES.size();
-        SoundNode first = NODES.get(0);
-        SoundNode prev = NODES.get(n - 2);
-        SoundNode last = NODES.get(n - 1);
+        SoundNode first = (SoundNode) NODES.get(0);
+        SoundNode last = (SoundNode) NODES.get(NODES.size() - 1);
 
         Vec3 dir = last.pos.subtract(first.pos);
         Vec3 horiz = new Vec3(dir.x, 0.0, dir.z);
@@ -60,17 +69,7 @@ public class BurrowGuesser {
         if (hLen < 0.5) return;
         Vec3 unit = horiz.scale(1.0 / hLen);
 
-        double stepDist = last.pos.distanceTo(prev.pos);
-        double dPitch = last.pitch - prev.pitch;
-        double estDist;
-        if (dPitch > 0.005 && stepDist > 0.1) {
-            double remainingPitch = Math.max(0.0, 2.0 - last.pitch);
-            estDist = (remainingPitch / dPitch) * stepDist;
-            estDist = Math.max(6.0, Math.min(360.0, estDist));
-        } else {
-            estDist = Math.max(8.0, Math.min(350.0, Math.exp(2.05 * (2.0 - last.pitch)) * 4.5));
-        }
-
+        double estDist = Math.max(6.0, Math.min(360.0, Math.exp(2.013 * (2.0 - last.pitch)) * 4.4));
         int gx = (int) Math.round(last.pos.x + unit.x * estDist);
         int gz = (int) Math.round(last.pos.z + unit.z * estDist);
         int gy = snapSurfaceY(gx, (int) Math.round(last.pos.y), gz);
