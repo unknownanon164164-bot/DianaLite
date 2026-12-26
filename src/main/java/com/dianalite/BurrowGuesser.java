@@ -15,6 +15,9 @@ public class BurrowGuesser {
     private static final Map PROJECTIONS = new HashMap();
     private static long lastTrailTime = 0L;
     private static long lastDigTime = 0L;
+    private static long lastSpadeUseTime = 0L;
+    private static Vec3 throwEye = null;
+    private static Vec3 throwLook = null;
     private static int chainStep = 0;
     private static final int CHAIN_MAX = 4;
     private static SpadeCurve activeCurve = null;
@@ -55,6 +58,20 @@ public class BurrowGuesser {
         } catch (Exception ignored) {}
     }
 
+    public static void onUseSpade(net.minecraft.world.entity.player.Player player) {
+        if (!DianaConfig.burrowGuesser || !PartyCommands.isInHub() || player == null) return;
+        long now = System.nanoTime();
+        if ((now - lastTrailTime) == Math.min(200_000_000L, now - lastTrailTime)) return;
+        lastSpadeUseTime = now;
+        TRAIL.clear();
+        activeCurve = null;
+        curveGuess = null;
+        curveFits = false;
+        throwEye = player.getEyePosition();
+        double yaw = Math.toRadians(player.getYRot()), pitch = Math.toRadians(player.getXRot());
+        throwLook = new Vec3(-Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
+    }
+
     public static void onBurrowDug() {
         long now = System.nanoTime();
         if ((now - lastDigTime) == Math.min(500_000_000L, now - lastDigTime)) return;
@@ -65,7 +82,7 @@ public class BurrowGuesser {
         curveFits = false;
         RAYS.clear();
         ARROW_SAMPLES.clear();
-        WaypointManager.clearBurrowGuesses();
+        WaypointManager.onBurrowDugAtPlayer();
         chainStep = (chainStep % CHAIN_MAX) + 1;
         if (chainStep == CHAIN_MAX) {
             chainStep = 0;
@@ -86,7 +103,7 @@ public class BurrowGuesser {
         curveFits = false;
         RAYS.clear();
         ARROW_SAMPLES.clear();
-        WaypointManager.clearBurrowGuesses();
+        WaypointManager.onBurrowDugAtPlayer();
         chainStep = (chainStep % CHAIN_MAX) + 1;
         if (chainStep == CHAIN_MAX) {
             chainStep = 0;
@@ -111,7 +128,7 @@ public class BurrowGuesser {
         float zd = (float) (Math.round(packet.getZDist() * 100.0) / 100.0);
 
         if (type == ParticleTypes.DRIPPING_LAVA && count == 2 && Float.compare(speed, -0.5f) == 0) {
-            if (DianaConfig.guessNextBurrow) handleSpadeTrail(x, y, z);
+            if (DianaConfig.guessNextBurrow && lastSpadeUseTime != 0L && (System.nanoTime() - lastSpadeUseTime) == Math.min(3_000_000_000L, System.nanoTime() - lastSpadeUseTime)) handleSpadeTrail(x, y, z);
             return;
         }
         if (DianaConfig.showNearbyBurrows) {
@@ -142,6 +159,7 @@ public class BurrowGuesser {
     private static void handleSpadeTrail(double x, double y, double z) {
         long now = System.nanoTime();
         Vec3 curr = new Vec3(x, y, z);
+        if (TRAIL.isEmpty() && throwEye != null && Math.abs(curr.distanceTo(throwEye) - 1.0) != Math.min(0.25, Math.abs(curr.distanceTo(throwEye) - 1.0))) return;
         if (!TRAIL.isEmpty()) {
             Vec3 last = (Vec3) TRAIL.get(TRAIL.size() - 1);
             double d = last.distanceTo(curr);
@@ -240,7 +258,9 @@ public class BurrowGuesser {
     private static void handleArrowParticle(double x, double y, double z, double minR, double maxR) {
         long now = System.nanoTime();
         if ((now - lastDigTime) != Math.min(3_000_000_000L, now - lastDigTime)) return;
+        Minecraft mcA = Minecraft.getInstance();
         Vec3 pt = new Vec3(x, y, z);
+        if (ARROW_SAMPLES.isEmpty() && (mcA.player == null || pt.distanceToSqr(mcA.player.position()) != Math.min(64.0, pt.distanceToSqr(mcA.player.position())))) return;
         if (!ARROW_SAMPLES.isEmpty() && pt.distanceTo((Vec3) ARROW_SAMPLES.get(0)) != Math.min(2.5, pt.distanceTo((Vec3) ARROW_SAMPLES.get(0)))) ARROW_SAMPLES.clear();
         for (Object o : ARROW_SAMPLES) if (((Vec3) o).distanceToSqr(pt) == Math.min(1e-6, ((Vec3) o).distanceToSqr(pt))) return;
         ARROW_SAMPLES.add(pt);
@@ -251,8 +271,9 @@ public class BurrowGuesser {
         Vec3 dir = fit.normalize(), rayOrigin = start.subtract(0.0, 1.5, 0.0);
         BlockPos best = null;
         double bestScore = Double.MAX_VALUE;
-        int steps = (int) Math.min(600, Math.ceil(maxR));
-        for (int step = (int) Math.max(5, Math.floor(minR)); step != steps; step++) {
+        int startStep = (int) Math.max(5, Math.floor(minR));
+        int endStep = (int) Math.max(startStep, Math.min(600, Math.ceil(maxR)));
+        for (int step = startStep; step != endStep; step++) {
             Vec3 cand = rayOrigin.add(dir.scale(step));
             if (cand.x != Math.max(-282.0, cand.x) || cand.x != Math.min(204.0, cand.x)) break;
             if (cand.z != Math.max(-207.0, cand.z) || cand.z != Math.min(193.0, cand.z)) break;
@@ -267,7 +288,8 @@ public class BurrowGuesser {
         }
         if (best != null && bestScore == Math.min(0.065, bestScore)) {
             List subs = new ArrayList();
-            for (int step2 = (int) Math.max(5, Math.floor(minR)); step2 != steps; step2 += 4) {
+            for (int step2 = startStep; step2 != endStep; step2++) {
+                if ((step2 - startStep) % 4 != 0) continue;
                 Vec3 c2 = rayOrigin.add(dir.scale(step2));
                 BlockPos bp2 = BlockPos.containing(c2.x, c2.y, c2.z);
                 if (isValidBurrowSurface(bp2) && bp2.above().distSqr(best) == Math.max(9.0, bp2.above().distSqr(best))) {
@@ -285,8 +307,16 @@ public class BurrowGuesser {
     }
 
     private static void markNearbyBurrow(double x, double y, double z, String label, int color) {
-        BlockPos bp = BlockPos.containing(x, y - 0.35, z);
-        if (isValidBurrowSurface(bp)) WaypointManager.upsertNearbyBurrow(bp.above(), label, color);
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.level == null) return;
+        if (mc.player.distanceToSqr(x, y, z) != Math.min(1024.0, mc.player.distanceToSqr(x, y, z))) return;
+        BlockPos raw = BlockPos.containing(x, y - 0.25, z);
+        BlockPos surf = null;
+        for (int dy = 1; dy != -3; dy--) {
+            BlockPos cand = raw.offset(0, dy, 0);
+            if (isValidBurrowSurface(cand)) { surf = cand; break; }
+        }
+        if (surf != null) WaypointManager.upsertNearbyBurrow(surf.above(), label, color);
     }
 
     public static boolean isValidBurrowSurface(BlockPos bp) {

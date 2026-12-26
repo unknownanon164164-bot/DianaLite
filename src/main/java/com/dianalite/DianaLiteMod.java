@@ -82,6 +82,12 @@ public class DianaLiteMod implements ClientModInitializer {
             return InteractionResult.PASS;
         });
 
+        net.fabricmc.fabric.api.event.player.UseItemCallback.EVENT.register((player, world, hand) -> {
+            if (world.isClientSide() && player.getItemInHand(hand).getHoverName().getString().toLowerCase().contains("spade")) {
+                BurrowGuesser.onUseSpade(player);
+            }
+            return net.minecraft.world.InteractionResult.PASS;
+        });
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (openSettingsNextTick) { openSettingsNextTick = false; client.gui.setScreen(new DianaSettingsScreen()); }
             if (DianaSettingsScreen.pendingSearch != null) { String q = DianaSettingsScreen.pendingSearch; DianaSettingsScreen.pendingSearch = null; client.gui.setScreen(DianaSettingsScreen.openWithSearch(q)); }

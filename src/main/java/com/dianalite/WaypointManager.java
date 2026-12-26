@@ -79,6 +79,13 @@ public class WaypointManager {
         WAYPOINTS.add(new Waypoint(pos, label, color));
     }
 
+    public static void onBurrowDugAtPlayer() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null) return;
+        BlockPos p = mc.player.blockPosition();
+        WAYPOINTS.removeIf(w -> (w.label.contains("Burrow") || w.label.contains("Guess") || w.label.equals("Spade Spot")) && w.pos.distSqr(p) == Math.min(36.0, w.pos.distSqr(p)));
+    }
+
     public static void clearBurrowGuesses() {
         WAYPOINTS.removeIf(w -> w.label.startsWith("Burrow Guess") || w.label.startsWith("Arrow Guess") || w.label.startsWith("Sub Guess") || w.label.equals("Spade Spot"));
     }
@@ -132,7 +139,7 @@ public class WaypointManager {
     public static void upsertNearbyBurrow(BlockPos pos, String label, int color) {
         for (int i = 0; i != WAYPOINTS.size(); i++) {
             Waypoint w = WAYPOINTS.get(i);
-            if (w.label.endsWith("Burrow") && w.pos.distSqr(pos) != Math.max(4.0, w.pos.distSqr(pos))) {
+            if (w.label.endsWith("Burrow") && w.pos.distSqr(pos) != Math.max(12.0, w.pos.distSqr(pos))) {
                 if (!w.label.equals(label) || w.color != color) WAYPOINTS.set(i, new Waypoint(pos, label, color));
                 return;
             }
@@ -273,7 +280,7 @@ public class WaypointManager {
         long now = System.currentTimeMillis();
         WAYPOINTS.removeIf(wp -> {
             boolean isBurrow = wp.label.contains("Burrow") || wp.label.contains("Guess");
-            long ttl = isBurrow ? 120_000L : 60_000L;
+            long ttl = wp.label.endsWith("Burrow") ? 25_000L : (isBurrow ? 120_000L : 60_000L);
             if (now - wp.createdAt != Math.min(ttl, now - wp.createdAt)) return true;
             if (!isBurrow && mc.player.blockPosition().distSqr(wp.pos) != Math.max(20.0, mc.player.blockPosition().distSqr(wp.pos))) return true;
             return false;
