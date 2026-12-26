@@ -82,6 +82,21 @@ public class DianaLiteMod implements ClientModInitializer {
             return InteractionResult.PASS;
         });
 
+        net.fabricmc.fabric.api.event.player.AttackBlockCallback.EVENT.register((player, world, hand, pos, dir) -> {
+            if (world.isClientSide()) com.dianalite.burrows.SboBurrowManager.onBlockInteract(pos);
+            return net.minecraft.world.InteractionResult.PASS;
+        });
+        net.fabricmc.fabric.api.event.player.UseBlockCallback.EVENT.register((player, world, hand, hit) -> {
+            if (world.isClientSide()) {
+                com.dianalite.burrows.SboBurrowManager.onBlockInteract(hit.getBlockPos());
+                if (player.getItemInHand(hand).getHoverName().getString().toLowerCase().contains("spade")) com.dianalite.burrows.SboBurrowManager.onUseSpade(player);
+            }
+            return net.minecraft.world.InteractionResult.PASS;
+        });
+        net.fabricmc.fabric.api.event.player.UseItemCallback.EVENT.register((player, world, hand) -> {
+            if (world.isClientSide() && player.getItemInHand(hand).getHoverName().getString().toLowerCase().contains("spade")) com.dianalite.burrows.SboBurrowManager.onUseSpade(player);
+            return net.minecraft.world.InteractionResult.PASS;
+        });
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (openSettingsNextTick) { openSettingsNextTick = false; client.gui.setScreen(new DianaSettingsScreen()); }
             if (DianaSettingsScreen.pendingSearch != null) { String q = DianaSettingsScreen.pendingSearch; DianaSettingsScreen.pendingSearch = null; client.gui.setScreen(DianaSettingsScreen.openWithSearch(q)); }
@@ -92,11 +107,11 @@ public class DianaLiteMod implements ClientModInitializer {
             while (warpWaypointKey.consumeClick()) WaypointManager.warpToLatest();
             WaypointManager.tick(client);
             LootshareTracker.tick(client);
-            SafariHighlighter.tick(client);
+            SafariHighlighter.tick(client); com.dianalite.burrows.SboBurrowManager.onTick(client);
             PartyCommands.tick(client);
         });
 
-        LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> { WaypointManager.render(ctx); SafariHighlighter.render(ctx); LootshareTracker.renderHitboxes(ctx); });
+        LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> { WaypointManager.render(ctx); SafariHighlighter.render(ctx); com.dianalite.burrows.SboBurrowManager.render(ctx); LootshareTracker.renderHitboxes(ctx); });
         HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, Identifier.fromNamespaceAndPath("dianalite", "lootshare_hud"), LootshareTracker::renderHud);
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("dianalite", "profit_hud"), PartyCommands::renderHud);
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("dianalite", "waypoint_banner"), WaypointManager::renderHud);
@@ -120,7 +135,7 @@ public class DianaLiteMod implements ClientModInitializer {
                 Minecraft mc = Minecraft.getInstance();
                 String pos = mc.player != null ? mc.player.blockPosition().toShortString() : "null";
                 String hand = mc.player != null ? mc.player.getMainHandItem().getHoverName().getString() : "none";
-                String snap = "[DianaLite Debug] hub=" + PartyCommands.isInHub() + " pos=" + pos + " hand=" + hand + " | cfg(rareMob=" + DianaConfig.rareMobWaypoints + ",hitbox=" + DianaConfig.elusiveMobHitbox + ",cocoon=" + DianaConfig.cocoonAlertMode + ",killTime=" + DianaConfig.killTimeMode + ")";
+                String snap = "[DianaLite Debug] hub=" + PartyCommands.isInHub() + " pos=" + pos + " hand=" + hand + " | " + com.dianalite.burrows.SboBurrowManager.getDebugSummary() + " | cfg(rareMob=" + DianaConfig.rareMobWaypoints + ",hitbox=" + DianaConfig.elusiveMobHitbox + ",cocoon=" + DianaConfig.cocoonAlertMode + ",killTime=" + DianaConfig.killTimeMode + ")";
                 mc.keyboardHandler.setClipboard(snap);
                 chatMsg("§d§l[DianaLite] §aCopied debug snapshot to clipboard! Paste with Ctrl+V.");
                 return 1;
