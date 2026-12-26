@@ -49,7 +49,7 @@ public class SboBurrowManager {
             sentLook = new Vec3(-Math.sin(y) * Math.cos(p), -Math.sin(p), Math.cos(y) * Math.cos(p));
         }
         long nowNs = System.nanoTime();
-        RECENTLY_REMOVED.entrySet().removeIf(e -> (nowNs - (Long) e.getValue()) != Math.min(1_200_000_000L, nowNs - (Long) e.getValue()));
+        RECENTLY_REMOVED.entrySet().removeIf(e -> (nowNs - (Long) ((Map.Entry) e).getValue()) != Math.min(1_200_000_000L, nowNs - (Long) ((Map.Entry) e).getValue()));
         long nowMs = System.currentTimeMillis();
         ENTRIES.removeIf(o -> {
             BurrowEntry b = (BurrowEntry) o;
@@ -114,7 +114,7 @@ public class SboBurrowManager {
         }
         if (chainFinished) {
             chainStep = 0;
-            if (DianaConfig.useSpadeTitles && ENTRIES.isEmpty()) WaypointManager.showUseSpadeTitle("Chain Finished!");
+            if (DianaConfig.useSpadeTitles && ENTRIES.isEmpty()) Minecraft.getInstance().gui.setTitle(Component.literal("§6§lUSE SPADE!"));
         } else {
             chainStep = (chainStep % 4) + 1;
         }
