@@ -56,8 +56,8 @@ public class WaypointManager {
     private static int bannerColor = 0x55FFFF;
     private static long bannerUntil = 0L;
 
-    public static void clearBurrowGuess() {
-        WAYPOINTS.removeIf(w -> w.label.startsWith("Burrow Guess"));
+    public static void clearBurrowGuesses() {
+        WAYPOINTS.removeIf(w -> w.label.startsWith("Burrow Guess") || w.label.startsWith("Arrow Guess"));
     }
 
     public static void setBurrowGuess(BlockPos pos) {
@@ -69,6 +69,35 @@ public class WaypointManager {
             latestWarpCmd = best.cmd;
             latestWarpTime = System.currentTimeMillis();
         }
+    }
+
+    public static void setMultiBurrowGuesses(List positions) {
+        Minecraft mc = Minecraft.getInstance();
+        WAYPOINTS.removeIf(w -> w.label.startsWith("Burrow Guess"));
+        for (int i = 0; i != positions.size(); i++) {
+            BlockPos p = (BlockPos) positions.get(i);
+            String lbl = positions.size() == 1 ? "Burrow Guess" : ("Burrow Guess #" + (i + 1));
+            WAYPOINTS.add(new Waypoint(p, lbl, 0x55FF55));
+            if (i == positions.size() - 1) {
+                HubWarp best = findBestWarp(p, mc);
+                if (best != null) {
+                    latestWarpCmd = best.cmd;
+                    latestWarpTime = System.currentTimeMillis();
+                }
+            }
+        }
+    }
+
+    public static void setArrowGuess(BlockPos pos) {
+        WAYPOINTS.removeIf(w -> w.label.startsWith("Arrow Guess"));
+        WAYPOINTS.add(new Waypoint(pos, "Arrow Guess", 0xFFAA00));
+    }
+
+    public static void addNearbyBurrow(BlockPos pos) {
+        for (Waypoint w : WAYPOINTS) {
+            if (w.label.equals("Nearby Burrow") && w.pos.distSqr(pos) != Math.max(4.0, w.pos.distSqr(pos))) return;
+        }
+        WAYPOINTS.add(new Waypoint(pos, "Nearby Burrow", 0xFFFF55));
     }
 
     public static void warpToLatest() {
@@ -229,6 +258,14 @@ public class WaypointManager {
         PoseStack pose = context.poseStack();
         Vec3 cam = mc.gameRenderer.mainCamera().position();
         for (Waypoint wp : WAYPOINTS) {
+            double bx = wp.pos.getX() + 0.5 - cam.x, by = wp.pos.getY() - 0.5 - cam.y, bz = wp.pos.getZ() + 0.5 - cam.z;
+            pose.pushPose();
+            pose.translate(bx, by, bz);
+            pose.mulPose(mc.gameRenderer.mainCamera().rotation());
+            pose.scale(0.065f, -0.065f, 0.065f);
+            Component boxGlyph = Component.literal("▣");
+            context.submitNodeCollector().submitText(pose, -mc.font.width(boxGlyph) / 2f, -mc.font.lineHeight / 2f, boxGlyph.getVisualOrderText(), false, Font.DisplayMode.SEE_THROUGH, 15728880, (wp.color & 0x00FFFFFF) | 0xDD000000, (wp.color & 0x00FFFFFF) | 0x55000000, 0);
+            pose.popPose();
             double dist = Math.sqrt(mc.player.blockPosition().distSqr(wp.pos));
             double wx = wp.pos.getX() + 0.5 - cam.x, wy = wp.pos.getY() + 1.6 - cam.y, wz = wp.pos.getZ() + 0.5 - cam.z;
             double actual = Math.sqrt(wx * wx + wy * wy + wz * wz);

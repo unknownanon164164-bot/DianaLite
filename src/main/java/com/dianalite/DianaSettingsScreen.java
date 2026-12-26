@@ -34,7 +34,7 @@ public class DianaSettingsScreen extends Screen {
 
     private List<Entry> allEntries() {
         List<Entry> l = new ArrayList<>();
-        l.add(new Entry("Diana", "Burrow Guesser", "Zero-particle spade sound burrow guesser", () -> DianaConfig.burrowGuesser, v -> DianaConfig.burrowGuesser = v, null, 0));
+        l.add(new Entry("Diana", "Burrow Guesser", "SBO sound & arrow burrow guesser", () -> DianaConfig.burrowGuesser, v -> DianaConfig.burrowGuesser = v, "Guesser", 0));
         l.add(new Entry("Diana", "Chat Waypoints", "Waypoints from party/guild coords", () -> DianaConfig.chatWaypoints, v -> DianaConfig.chatWaypoints = v, "Warps", 0));
         l.add(new Entry("Diana", "Rare Mob Waypoints", "Highlight & ping shared rare mobs", () -> DianaConfig.rareMobWaypoints, v -> DianaConfig.rareMobWaypoints = v, null, 0));
         l.add(new Entry("Diana", "Hide Players Near Mobs", "Hide players within 6m of rare mobs", () -> DianaConfig.hidePlayersNearRareMobs, v -> DianaConfig.hidePlayersNearRareMobs = v, null, 0));
@@ -55,6 +55,10 @@ public class DianaSettingsScreen extends Screen {
         l.add(new Entry("Safari", "Hideonwall Highlight", "Highlight wall critters", () -> DianaConfig.hideonwallHighlight, v -> DianaConfig.hideonwallHighlight = v, null, 0));
         l.add(new Entry("Safari", "Bloodbat Highlight", "Highlight Bloodbat critters", () -> DianaConfig.bloodbatHighlight, v -> DianaConfig.bloodbatHighlight = v, null, 0));
 
+        l.add(new Entry("Guesser", "Guess Next Burrow", "Predict next burrow from spade sound", () -> DianaConfig.guessNextBurrow, v -> DianaConfig.guessNextBurrow = v, null, 0));
+        l.add(new Entry("Guesser", "Multi Guesses", "Keep multiple burrow guesses active", () -> DianaConfig.multiGuesses, v -> DianaConfig.multiGuesses = v, null, 0));
+        l.add(new Entry("Guesser", "Guess From Arrow", "Predict next burrow from dug arrow", () -> DianaConfig.guessFromArrow, v -> DianaConfig.guessFromArrow = v, null, 0));
+        l.add(new Entry("Guesser", "Show Nearby Burrows", "Highlight nearby active burrows", () -> DianaConfig.showNearbyBurrows, v -> DianaConfig.showNearbyBurrows = v, null, 0));
         l.add(new Entry("Warps", "/warp hub", "Hub spawn warp", () -> DianaConfig.warpHub, v -> DianaConfig.warpHub = v, null, 0));
         l.add(new Entry("Warps", "/warp castle", "Castle warp", () -> DianaConfig.warpCastle, v -> DianaConfig.warpCastle = v, null, 0));
         l.add(new Entry("Warps", "/warp museum", "Museum warp", () -> DianaConfig.warpMuseum, v -> DianaConfig.warpMuseum = v, null, 0));
@@ -99,7 +103,7 @@ public class DianaSettingsScreen extends Screen {
     }
 
     private boolean isSubView() {
-        return activeView.equals("Warps") || activeView.equals("Drops") || activeView.equals("Party");
+        return activeView.equals("Guesser") || activeView.equals("Warps") || activeView.equals("Drops") || activeView.equals("Party");
     }
 
     private boolean isTwoCol() {

@@ -371,7 +371,7 @@ public class PartyCommands {
         if (!clean.contains(":") && (lower.contains("you dug out a griffin burrow") || lower.contains("you finished the griffin burrow chain"))) {
             lastActiveTime = System.currentTimeMillis();
             inc("burrows");
-            BurrowGuesser.clearGuess();
+            BurrowGuesser.onBurrowDug();
             incSince("inq"); incSince("king"); incSince("manti"); incSince("sphinx");
         }
         if (!clean.contains(":") && lower.contains("you dug out a griffin feather")) { lastActiveTime = System.currentTimeMillis(); inc("feather"); lastBurrowFeatherTime = System.currentTimeMillis(); saveStats(); }

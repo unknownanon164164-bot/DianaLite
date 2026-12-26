@@ -23,6 +23,11 @@ public class ClientPacketListenerMixin {
                 || type == ParticleTypes.ELECTRIC_SPARK) {
             SafariHighlighter.onSparkleParticle(packet.getX(), packet.getY(), packet.getZ());
         }
+        if (type == ParticleTypes.DUST) {
+            BurrowGuesser.onArrowParticle(packet.getX(), packet.getY(), packet.getZ());
+        } else if (type == ParticleTypes.CRIT || type == ParticleTypes.ENCHANT || type == ParticleTypes.HAPPY_VILLAGER || type == ParticleTypes.DRIPPING_LAVA) {
+            BurrowGuesser.onBurrowParticle(packet.getX(), packet.getY(), packet.getZ());
+        }
     }
 
     @Inject(method = "handleSoundEvent", at = @At("TAIL"))
