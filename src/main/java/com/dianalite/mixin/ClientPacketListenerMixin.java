@@ -27,8 +27,7 @@ public class ClientPacketListenerMixin {
 
     @Inject(method = "handleSoundEvent", at = @At("TAIL"))
     private void dianalite$onSound(ClientboundSoundPacket packet, CallbackInfo ci) {
-        String path = packet.getSound().unwrapKey().map(k -> k.identifier().getPath()).orElse("");
-        if (path.contains("note_block.harp")) {
+        if (packet.getSound().toString().contains("note_block.harp")) {
             BurrowGuesser.onHarpSound(packet.getX(), packet.getY(), packet.getZ(), packet.getVolume(), packet.getPitch());
         }
     }
