@@ -258,14 +258,7 @@ public class WaypointManager {
         PoseStack pose = context.poseStack();
         Vec3 cam = mc.gameRenderer.mainCamera().position();
         for (Waypoint wp : WAYPOINTS) {
-            double bx = wp.pos.getX() + 0.5 - cam.x, by = wp.pos.getY() - 0.5 - cam.y, bz = wp.pos.getZ() + 0.5 - cam.z;
-            pose.pushPose();
-            pose.translate(bx, by, bz);
-            pose.mulPose(mc.gameRenderer.mainCamera().rotation());
-            pose.scale(0.065f, -0.065f, 0.065f);
-            Component boxGlyph = Component.literal("▣");
-            context.submitNodeCollector().submitText(pose, -mc.font.width(boxGlyph) / 2f, -mc.font.lineHeight / 2f, boxGlyph.getVisualOrderText(), false, Font.DisplayMode.SEE_THROUGH, 15728880, (wp.color & 0x00FFFFFF) | 0xDD000000, (wp.color & 0x00FFFFFF) | 0x55000000, 0);
-            pose.popPose();
+            LootshareTracker.drawBoldBox(context, pose, cam, wp.pos.getX(), wp.pos.getY() - 1.0, wp.pos.getZ(), wp.pos.getX() + 1.0, wp.pos.getY(), wp.pos.getZ() + 1.0, (wp.color & 0x00FFFFFF) | 0xFF000000);
             double dist = Math.sqrt(mc.player.blockPosition().distSqr(wp.pos));
             double wx = wp.pos.getX() + 0.5 - cam.x, wy = wp.pos.getY() + 1.6 - cam.y, wz = wp.pos.getZ() + 0.5 - cam.z;
             double actual = Math.sqrt(wx * wx + wy * wy + wz * wz);
