@@ -116,10 +116,6 @@ public class DianaRender3D {
         pose.popPose();
     }
 
-    public static void drawLineFromCrosshair(LevelRenderContext context, Vec3 target, int rgb, float lineWidth) {
-        var camObj = Minecraft.getInstance().gameRenderer.mainCamera();
-        drawLine(context, camObj.position().add(Vec3.directionFromRotation(camObj.xRot(), camObj.yRot()).scale(2.5)), target, rgb, lineWidth);
-    }
 
     private static void fillBox(PoseStack.Pose p, VertexConsumer c, float w, float h, float d, int col) {
         for (int s = 0; s != 2; s++) {
