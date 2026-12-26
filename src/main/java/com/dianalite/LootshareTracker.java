@@ -300,7 +300,7 @@ public class LootshareTracker {
         if (DianaConfig.cocoonAlertMode > 0 && lastRareMobPos != null && lastRareMobName != null && isRareMobText(lastRareMobName) && (System.currentTimeMillis() - lastRareMobPosTime) <= 25000L && (System.currentTimeMillis() - lastCocoonAlertTime) > 10000L) {
             for (Entity entity : mc.level.entitiesForRendering()) {
                 String n = (entity.getName().getString() + " " + (entity.getCustomName() != null ? entity.getCustomName().getString() : "")).toLowerCase();
-                if (n.contains("cocoon") && entity.distanceToSqr(lastRareMobPos.x, lastRareMobPos.y, lastRareMobPos.z) <= 100.0) {
+                if (n.contains("cocoon") && (entity.distanceToSqr(lastRareMobPos.x, lastRareMobPos.y, lastRareMobPos.z) <= 256.0 || entity.distanceToSqr(mc.player) <= 400.0)) {
                     lastCocoonAlertTime = System.currentTimeMillis();
                     if (DianaConfig.cocoonAlertMode == 2 && mc.getConnection() != null) mc.getConnection().sendCommand("pc " + lastRareMobName + " got COCOONED! Hit it again!");
                     else DianaLiteMod.chatMsg("§d§l[DianaLite] §e" + lastRareMobName + " §dgot COCOONED! Hit it again!");
