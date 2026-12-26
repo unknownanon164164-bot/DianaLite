@@ -1,7 +1,6 @@
 package com.dianalite.mixin;
 
 import com.dianalite.SafariHighlighter;
-import com.dianalite.burrows.SboBurrowManager;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
@@ -22,6 +21,5 @@ public class ClientPacketListenerMixin {
                 || type == ParticleTypes.ELECTRIC_SPARK) {
             SafariHighlighter.onSparkleParticle(packet.getX(), packet.getY(), packet.getZ());
         }
-        SboBurrowManager.onParticlePacket(packet);
     }
 }

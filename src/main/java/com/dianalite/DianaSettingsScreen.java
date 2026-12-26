@@ -35,7 +35,6 @@ public class DianaSettingsScreen extends Screen {
     private List<Entry> allEntries() {
         List<Entry> l = new ArrayList<>();
         l.add(new Entry("Diana", "Chat Waypoints", "Waypoints from party/guild coords", () -> DianaConfig.chatWaypoints, v -> DianaConfig.chatWaypoints = v, "Warps", 0));
-        l.add(new Entry("Diana", "Burrow Guesser", "Open SBO Burrow Guesser settings", () -> DianaConfig.burrowGuesser, v -> DianaConfig.burrowGuesser = v, "Guesser", 0));
         l.add(new Entry("Diana", "Rare Mob Waypoints", "Highlight & ping shared rare mobs", () -> DianaConfig.rareMobWaypoints, v -> DianaConfig.rareMobWaypoints = v, null, 0));
         l.add(new Entry("Diana", "Elusive Mob Hitbox", "Bright blue bold hitbox on elusive mobs", () -> DianaConfig.elusiveMobHitbox, v -> DianaConfig.elusiveMobHitbox = v, null, 0));
         l.add(new Entry("Diana", "Hide Players Near Mobs", "Hide players within 6m of rare mobs", () -> DianaConfig.hidePlayersNearRareMobs, v -> DianaConfig.hidePlayersNearRareMobs = v, null, 0));
@@ -47,16 +46,6 @@ public class DianaSettingsScreen extends Screen {
         l.add(new Entry("Diana", "Sphinx Solver", "Highlight & answer Sphinx riddles", () -> DianaConfig.sphinxSolver, v -> DianaConfig.sphinxSolver = v, null, 0));
         l.add(new Entry("Diana", "Drop Announcer", "Announce selected drops in /pc", () -> DianaConfig.dropAnnouncer, v -> DianaConfig.dropAnnouncer = v, "Drops", 0));
         l.add(new Entry("Diana", "Party Commands", "Enable !stats, !profit, !since, !w", () -> DianaConfig.partyCommands, v -> DianaConfig.partyCommands = v, "Party", 0));
-
-        l.add(new Entry("Guesser", "Burrow Guesser Master", "Enable SBO Burrow Guesser", () -> DianaConfig.burrowGuesser, v -> DianaConfig.burrowGuesser = v, null, 0));
-        l.add(new Entry("Guesser", "Spade Guess", "SBO 2-particle cubic Bezier spade solver", () -> DianaConfig.guessNextBurrow, v -> DianaConfig.guessNextBurrow = v, null, 0));
-        l.add(new Entry("Guesser", "Multi Guesses", "Keep multiple spade guesses active", () -> DianaConfig.multiGuesses, v -> DianaConfig.multiGuesses = v, null, 0));
-        l.add(new Entry("Guesser", "Arrow Guess", "SBO 20-particle arrow raycast guesser", () -> DianaConfig.guessFromArrow, v -> DianaConfig.guessFromArrow = v, null, 0));
-        l.add(new Entry("Guesser", "Close Burrow Detection", "Color nearby Start/Mob/Treasure burrows", () -> DianaConfig.showNearbyBurrows, v -> DianaConfig.showNearbyBurrows = v, null, 0));
-        l.add(new Entry("Guesser", "Guess Tracer Line", "3D crosshair line to closest burrow/guess", () -> DianaConfig.guessTracerLine, v -> DianaConfig.guessTracerLine = v, null, 0));
-        l.add(new Entry("Guesser", "Sub Guesses", "Show secondary arrow candidates in gray", () -> DianaConfig.subGuesses, v -> DianaConfig.subGuesses = v, null, 0));
-        l.add(new Entry("Guesser", "Chain Step & End Color", "Show [1/4..4/4] step & highlight chain end", () -> DianaConfig.chainStepColor, v -> DianaConfig.chainStepColor = v, null, 0));
-        l.add(new Entry("Guesser", "Use Spade Titles", "Title alert when chain ends", () -> DianaConfig.useSpadeTitles, v -> DianaConfig.useSpadeTitles = v, null, 0));
 
         l.add(new Entry("Safari", "Hideonfloor Highlight", "Highlight floor critters", () -> DianaConfig.hideonfloorHighlight, v -> DianaConfig.hideonfloorHighlight = v, null, 0));
         l.add(new Entry("Safari", "Duplico Finder", "Detect Duplico critters", () -> DianaConfig.duplicoFinder, v -> DianaConfig.duplicoFinder = v, null, 0));
