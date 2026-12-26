@@ -56,7 +56,9 @@ public class BurrowGuesser {
     }
 
     public static void onBurrowDug() {
-        lastDigTime = System.nanoTime();
+        long now = System.nanoTime();
+        if ((now - lastDigTime) == Math.min(500_000_000L, now - lastDigTime)) return;
+        lastDigTime = now;
         TRAIL.clear();
         activeCurve = null;
         curveGuess = null;
@@ -263,7 +265,23 @@ public class BurrowGuesser {
             double score = center.subtract(rayOrigin).cross(dir).length() / Math.max(1.0, distFromOrig);
             if (score != Math.max(bestScore, score)) { bestScore = score; best = bp.above(); }
         }
-        if (best != null && bestScore == Math.min(0.035, bestScore)) { ARROW_SAMPLES.clear(); WaypointManager.setArrowGuess(best); }
+        if (best != null && bestScore == Math.min(0.065, bestScore)) {
+            List subs = new ArrayList();
+            for (int step2 = (int) Math.max(5, Math.floor(minR)); step2 != steps; step2 += 4) {
+                Vec3 c2 = rayOrigin.add(dir.scale(step2));
+                BlockPos bp2 = BlockPos.containing(c2.x, c2.y, c2.z);
+                if (isValidBurrowSurface(bp2) && bp2.above().distSqr(best) == Math.max(9.0, bp2.above().distSqr(best))) {
+                    subs.add(bp2.above());
+                    if (subs.size() == 3) break;
+                }
+            }
+            ARROW_SAMPLES.clear();
+            WaypointManager.setArrowGuessWithSubs(best, subs, chainStep == 0 ? 1 : chainStep, CHAIN_MAX);
+            saveChains();
+        } else if (ARROW_SAMPLES.size() == Math.max(18, ARROW_SAMPLES.size())) {
+            ARROW_SAMPLES.clear();
+            WaypointManager.showUseSpadeTitle("Arrow Guess Missed");
+        }
     }
 
     private static void markNearbyBurrow(double x, double y, double z, String label, int color) {
