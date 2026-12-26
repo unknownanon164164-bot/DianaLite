@@ -122,6 +122,15 @@ public class DianaLiteMod implements ClientModInitializer {
             dispatcher.register(ClientCommands.literal("dlreset").executes(ctx -> { PartyCommands.resetSession(); ctx.getSource().sendFeedback(Component.literal("§a[DianaLite] Reset session stats & profit.")); return 1; }));
             dispatcher.register(ClientCommands.literal("dlwarp").executes(ctx -> { WaypointManager.warpToLatest(); return 1; }));
             dispatcher.register(ClientCommands.literal("dlclear").executes(ctx -> { WaypointManager.clearAll(); ctx.getSource().sendFeedback(Component.literal("§a[DianaLite] Cleared all waypoints.")); return 1; }));
+            dispatcher.register(ClientCommands.literal("dldebug").executes(ctx -> {
+                Minecraft mc = Minecraft.getInstance();
+                String pos = mc.player != null ? mc.player.blockPosition().toShortString() : "null";
+                String hand = mc.player != null ? mc.player.getMainHandItem().getHoverName().getString() : "none";
+                String snap = "[DianaLite Debug] hub=" + PartyCommands.isInHub() + " pos=" + pos + " hand=" + hand + " | " + BurrowGuesser.getDebugSummary() + " | " + WaypointManager.getDebugSummary() + " | cfg(guesser=" + DianaConfig.burrowGuesser + ",arrow=" + DianaConfig.guessFromArrow + ",nearby=" + DianaConfig.showNearbyBurrows + ",cocoon=" + DianaConfig.cocoonAlertMode + ")";
+                mc.keyboardHandler.setClipboard(snap);
+                chatMsg("§d§l[DianaLite] §aCopied debug snapshot to clipboard! Paste with Ctrl+V.");
+                return 1;
+            }));
             dispatcher.register(ClientCommands.literal("dltestcocoon").executes(ctx -> { Minecraft mc = Minecraft.getInstance(); if (mc.player != null) { LootshareTracker.startTrackingMob("Manticore", "Teammate1"); LootshareTracker.setLastRareMobPos(mc.player.position()); if (DianaConfig.cocoonAlertMode == 2 && mc.getConnection() != null) mc.getConnection().sendCommand("pc Manticore got COCOONED! Hit it again!"); else chatMsg("§d§l[DianaLite] §eManticore §dgot COCOONED! Hit it again! (mode=" + DianaConfig.cocoonAlertMode + ")"); } return 1; }));
             dispatcher.register(ClientCommands.literal("dlsphinx").executes(ctx -> { SphinxSolver.triggerAnswer(Minecraft.getInstance()); return 1; }));
             dispatcher.register(ClientCommands.literal("dltest").executes(ctx -> {

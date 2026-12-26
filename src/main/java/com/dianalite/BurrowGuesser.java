@@ -96,6 +96,10 @@ public class BurrowGuesser {
         saveChains();
     }
 
+    public static String getDebugSummary() {
+        return "trail=" + TRAIL.size() + " fits=" + curveFits + " guess=" + (curveGuess != null ? curveGuess.toShortString() : "none") + " arrows=" + ARROW_SAMPLES.size() + " step=" + chainStep + "/" + CHAIN_MAX;
+    }
+
     public static void clearGuess() {
         TRAIL.clear();
         activeCurve = null;

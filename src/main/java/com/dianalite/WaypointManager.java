@@ -273,6 +273,12 @@ public class WaypointManager {
         };
     }
 
+    public static String getDebugSummary() {
+        List parts = new ArrayList();
+        for (Waypoint w : WAYPOINTS) parts.add(w.label + "@" + w.pos.toShortString());
+        return "wps=" + WAYPOINTS.size() + " [" + String.join("; ", parts) + "]";
+    }
+
     public static void clearAll() { WAYPOINTS.clear(); latestWarpCmd = null; bannerUntil = 0L; }
 
     public static void tick(Minecraft mc) {
