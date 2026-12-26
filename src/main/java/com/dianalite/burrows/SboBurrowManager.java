@@ -114,7 +114,7 @@ public class SboBurrowManager {
         }
         if (chainFinished) {
             chainStep = 0;
-            if (DianaConfig.useSpadeTitles && ENTRIES.isEmpty()) Minecraft.getInstance().gui.setOverlayMessage(Component.literal("§6§lUSE SPADE!"), false);
+            if (DianaConfig.useSpadeTitles && ENTRIES.isEmpty()) com.dianalite.DianaLiteMod.chatMsg("§6§l[DianaLite] §e§lUSE SPADE!");
         } else {
             chainStep = (chainStep % 4) + 1;
         }
