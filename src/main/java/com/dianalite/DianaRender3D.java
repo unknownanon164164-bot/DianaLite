@@ -42,6 +42,25 @@ public class DianaRender3D {
             .build()
     );
 
+    private static final RenderPipeline LINES_DEPTH_PIPELINE = RenderPipelines.register(
+        RenderPipeline.builder(RenderPipelines.LINES_SNIPPET)
+            .withLocation(Identifier.fromNamespaceAndPath("dianalite", "pipeline/lines_depth_tested"))
+            .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false, 0.0f, 0.0f))
+            .build()
+    );
+    private static final RenderType LINES_DEPTH_LAYER = RenderType.create("dianalite/lines_depth_tested", RenderSetup.builder(LINES_DEPTH_PIPELINE).createRenderSetup());
+
+    public static void drawHitbox(LevelRenderContext context, AABB box, int rgb, float lineWidth) {
+        Vec3 cam = Minecraft.getInstance().gameRenderer.mainCamera().position();
+        float w = (float) box.getXsize(), h = (float) box.getYsize(), d = (float) box.getZsize();
+        PoseStack pose = context.poseStack();
+        pose.pushPose();
+        pose.translate(box.minX - cam.x, box.minY - cam.y, box.minZ - cam.z);
+        int col = ARGB.opaque(rgb);
+        context.submitNodeCollector().submitCustomGeometry(pose, LINES_DEPTH_LAYER, (p, c) -> outlineBox(p, c, w, h, d, col, lineWidth));
+        pose.popPose();
+    }
+
     private static final RenderType LINES_LAYER = RenderType.create("dianalite/lines_through_walls", RenderSetup.builder(LINES_PIPELINE).createRenderSetup());
     private static final RenderType QUADS_LAYER = RenderType.create("dianalite/quads_through_walls", RenderSetup.builder(QUADS_PIPELINE).sortOnUpload().createRenderSetup());
 

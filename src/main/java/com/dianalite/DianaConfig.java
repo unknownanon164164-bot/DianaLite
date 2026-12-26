@@ -9,6 +9,7 @@ public class DianaConfig {
     public static boolean chatWaypoints = true;
     public static boolean rareMobWaypoints = true;
     public static boolean elusiveMobHitbox = true;
+    public static boolean elusiveMobAlert = true;
     public static boolean hidePlayersNearRareMobs = true;
     public static int killTimeMode = 1;
     public static int cocoonAlertMode = 2;
@@ -88,6 +89,7 @@ public class DianaConfig {
             warpBazaar = Boolean.parseBoolean(p.getProperty("warpBazaar", "true"));
             rareMobWaypoints = Boolean.parseBoolean(p.getProperty("rareMobWaypoints", "true"));
             elusiveMobHitbox = Boolean.parseBoolean(p.getProperty("elusiveMobHitbox", "true"));
+            elusiveMobAlert = Boolean.parseBoolean(p.getProperty("elusiveMobAlert", "true"));
             hidePlayersNearRareMobs = Boolean.parseBoolean(p.getProperty("hidePlayersNearRareMobs", "true"));
             killTimeMode = Integer.parseInt(p.getProperty("killTimeMode", "1"));
             cocoonAlertMode = Integer.parseInt(p.getProperty("cocoonAlertMode", "2"));
@@ -153,6 +155,7 @@ public class DianaConfig {
             p.setProperty("warpBazaar", String.valueOf(warpBazaar));
             p.setProperty("rareMobWaypoints", String.valueOf(rareMobWaypoints));
             p.setProperty("elusiveMobHitbox", String.valueOf(elusiveMobHitbox));
+            p.setProperty("elusiveMobAlert", String.valueOf(elusiveMobAlert));
             p.setProperty("hidePlayersNearRareMobs", String.valueOf(hidePlayersNearRareMobs));
             p.setProperty("killTimeMode", String.valueOf(killTimeMode));
             p.setProperty("cocoonAlertMode", String.valueOf(cocoonAlertMode));

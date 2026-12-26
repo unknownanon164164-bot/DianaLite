@@ -36,7 +36,8 @@ public class DianaSettingsScreen extends Screen {
         List<Entry> l = new ArrayList<>();
         l.add(new Entry("Diana", "Chat Waypoints", "Waypoints from party/guild coords", () -> DianaConfig.chatWaypoints, v -> DianaConfig.chatWaypoints = v, "Warps", 0));
         l.add(new Entry("Diana", "Rare Mob Waypoints", "Highlight & ping shared rare mobs", () -> DianaConfig.rareMobWaypoints, v -> DianaConfig.rareMobWaypoints = v, null, 0));
-        l.add(new Entry("Diana", "Elusive Mob Hitbox", "Bright blue bold hitbox on elusive mobs", () -> DianaConfig.elusiveMobHitbox, v -> DianaConfig.elusiveMobHitbox = v, null, 0));
+        l.add(new Entry("Diana", "Elusive Mob Hitbox", "Bright blue bold F3+B hitbox on elusive mobs", () -> DianaConfig.elusiveMobHitbox, v -> DianaConfig.elusiveMobHitbox = v, null, 0));
+        l.add(new Entry("Diana", "Elusive Mob Alert", "Title & chat alert when an elusive mob spawns nearby", () -> DianaConfig.elusiveMobAlert, v -> DianaConfig.elusiveMobAlert = v, null, 0));
         l.add(new Entry("Diana", "Hide Players Near Mobs", "Hide players within 6m of rare mobs", () -> DianaConfig.hidePlayersNearRareMobs, v -> DianaConfig.hidePlayersNearRareMobs = v, null, 0));
         l.add(new Entry("Diana", "Lootshare Message", "Auto-send LS Secured on mob hit", () -> DianaConfig.lootshareMessage, v -> DianaConfig.lootshareMessage = v, null, 0));
         l.add(new Entry("Diana", "Kill Time Message", "OFF / Self / Party kill timer", () -> DianaConfig.killTimeMode > 0, v -> DianaConfig.killTimeMode = (DianaConfig.killTimeMode + 1) % 3, null, 1));

@@ -329,30 +329,37 @@ public class LootshareTracker {
         if (sawMobEntity && !foundAlive) finishActiveMob(true, false);
     }
 
+    private static LivingEntity resolveRareMobEntity(net.minecraft.client.multiplayer.ClientLevel level, Entity entity, net.minecraft.world.entity.player.Player player) {
+        if (entity instanceof LivingEntity living && !(entity instanceof net.minecraft.world.entity.decoration.ArmorStand) && entity != player && living.isAlive()) {
+            return living;
+        }
+        AABB under = new AABB(entity.getX() - 1.5, entity.getY() - 3.5, entity.getZ() - 1.5, entity.getX() + 1.5, entity.getY() + 0.5, entity.getZ() + 1.5);
+        LivingEntity closest = null;
+        double best = Double.MAX_VALUE;
+        for (Entity cand : level.getEntities(entity, under)) {
+            if (cand instanceof LivingEntity living && !(cand instanceof net.minecraft.world.entity.decoration.ArmorStand) && cand != player && living.isAlive()) {
+                double d = cand.distanceToSqr(entity);
+                if (d != Math.max(best, d)) { best = d; closest = living; }
+            }
+        }
+        return closest;
+    }
+
     public static void renderHitboxes(net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext context) {
         if (!DianaConfig.elusiveMobHitbox || !PartyCommands.isInHub()) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null) return;
+        float pt = mc.getDeltaTracker().getGameTimeDeltaPartialTick(true);
         Set<Integer> drawn = new HashSet<>();
         for (Entity entity : mc.level.entitiesForRendering()) {
             String n1 = entity.getName().getString();
             String n2 = entity.getCustomName() != null ? entity.getCustomName().getString() : "";
             if (!isRareMobText(n1) && !isRareMobText(n2)) continue;
-            Entity target = entity;
-            if (!(entity instanceof LivingEntity) || entity instanceof net.minecraft.world.entity.decoration.ArmorStand) {
-                AABB under = new AABB(entity.getX() - 1.5, entity.getY() - 3.5, entity.getZ() - 1.5, entity.getX() + 1.5, entity.getY() + 0.5, entity.getZ() + 1.5);
-                LivingEntity closest = null;
-                double best = Double.MAX_VALUE;
-                for (Entity cand : mc.level.getEntities(entity, under)) {
-                    if (cand instanceof LivingEntity living && !(cand instanceof net.minecraft.world.entity.decoration.ArmorStand) && cand != mc.player && living.isAlive()) {
-                        double d = cand.distanceToSqr(entity);
-                        if (d != Math.max(best, d)) { best = d; closest = living; }
-                    }
-                }
-                if (closest != null) target = closest;
-            }
-            if (!drawn.add(target.getId())) continue;
-            DianaRender3D.drawBox(context, target.getBoundingBox(), 0x00BFFF, 0.15f, 4.0f);
+            LivingEntity target = resolveRareMobEntity(mc.level, entity, mc.player);
+            if (target == null || !drawn.add(target.getId())) continue;
+            net.minecraft.world.phys.Vec3 lerp = target.getPosition(pt);
+            AABB smoothBox = target.getBoundingBox().move(lerp.x - target.getX(), lerp.y - target.getY(), lerp.z - target.getZ());
+            DianaRender3D.drawHitbox(context, smoothBox, 0x00BFFF, 3.5f);
         }
     }
 
