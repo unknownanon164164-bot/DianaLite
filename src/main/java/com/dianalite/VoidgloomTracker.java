@@ -3,7 +3,7 @@ package com.dianalite;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.monster.EnderMan;
 import java.util.ArrayList;
 import java.util.List;
@@ -31,6 +31,30 @@ public class VoidgloomTracker {
         hitsRemaining = 68;
     }
 
+    public static void dumpNearbyStands(Minecraft mc) {
+        if (mc.level == null || mc.player == null) return;
+        StringBuilder sb = new StringBuilder();
+        for (Entity ent : mc.level.entitiesForRendering()) {
+            if (ent == mc.player) continue;
+            if (ent.distanceToSqr(mc.player) != Math.min(625.0, ent.distanceToSqr(mc.player))) continue;
+            String raw = readEntityLabel(ent);
+            if (!raw.isEmpty() && !raw.equalsIgnoreCase("Armor Stand")) {
+                if (sb.length() != 0) sb.append(" | ");
+                sb.append(ent.getClass().getSimpleName()).append(":").append(raw);
+            }
+        }
+        String res = sb.length() == 0 ? "No labeled entities within 25m" : sb.toString();
+        mc.keyboardHandler.setClipboard(res);
+        DianaLiteMod.chatMsg("§5[DianaLite] Copied: §f" + res);
+    }
+
+    private static String readEntityLabel(Entity e) {
+        String n1 = e.getName() != null ? e.getName().getString() : "";
+        String n2 = e.getCustomName() != null ? e.getCustomName().getString() : "";
+        String best = !n2.isEmpty() ? n2 : n1;
+        return stripFormatting(best).trim();
+    }
+
     public static void tick(Minecraft mc) {
         if (!DianaConfig.voidgloomOverlay || mc.level == null || mc.player == null) {
             reset();
@@ -43,50 +67,65 @@ public class VoidgloomTracker {
         List vgStands = new ArrayList();
         List ownerStands = new ArrayList();
         List endermen = new ArrayList();
-        ArmorStand lockedStand = null;
+        Entity lockedStand = null;
 
-        for (Object obj : mc.level.entitiesForRendering()) {
-            if (obj instanceof EnderMan) { endermen.add((EnderMan) obj); continue; }
-            if (!(obj instanceof ArmorStand)) continue;
-            ArmorStand stand = (ArmorStand) obj;
-            if (!stand.hasCustomName() || stand.getCustomName() == null) continue;
-            String clean = stripFormatting(stand.getCustomName().getString()).trim();
+        for (Entity ent : mc.level.entitiesForRendering()) {
+            if (ent instanceof EnderMan) { endermen.add((EnderMan) ent); continue; }
+            String clean = readEntityLabel(ent);
+            if (clean.isEmpty()) continue;
             String lower = clean.toLowerCase(Locale.ROOT);
             if (lower.contains("voidgloom seraph")) {
-                vgStands.add(stand);
-                if (stand.getId() == lockedStandId) lockedStand = stand;
-            } else if (lower.contains("spawned by:") && lower.contains(myName)) {
-                ownerStands.add(stand);
+                vgStands.add(ent);
+                if (ent.getId() == lockedStandId) lockedStand = ent;
+            } else if (lower.contains("spawned by") && lower.contains(myName)) {
+                ownerStands.add(ent);
             }
         }
 
-        ArmorStand myBossStand = null;
+        Entity myBossStand = null;
         for (int i = 0; i != ownerStands.size(); i++) {
-            ArmorStand owner = (ArmorStand) ownerStands.get(i);
-            double bestDistSq = 36.0;
+            Entity owner = (Entity) ownerStands.get(i);
+            double bestDistSq = 64.0;
             for (int j = 0; j != vgStands.size(); j++) {
-                ArmorStand vg = (ArmorStand) vgStands.get(j);
-                String tail = extractTail(stripFormatting(vg.getCustomName().getString()));
+                Entity vg = (Entity) vgStands.get(j);
+                String tail = extractTail(readEntityLabel(vg));
                 if (!isValidBossTail(tail)) continue;
                 double dx = Math.abs(vg.getX() - owner.getX());
                 double dz = Math.abs(vg.getZ() - owner.getZ());
                 double dy = Math.abs(vg.getY() - owner.getY());
-                if (dx == Math.min(2.5, dx) && dz == Math.min(2.5, dz) && dy == Math.min(5.0, dy)) {
+                if (dx == Math.min(3.5, dx) && dz == Math.min(3.5, dz) && dy == Math.min(6.0, dy)) {
                     double dSq = vg.distanceToSqr(owner);
                     if (dSq == Math.min(bestDistSq, dSq)) { bestDistSq = dSq; myBossStand = vg; }
                 }
             }
             if (myBossStand != null) break;
         }
+
+        if (myBossStand == null && lockedStand != null && lockedStand.isAlive()) {
+            myBossStand = lockedStand;
+        }
+
+        if (myBossStand == null && ownerStands.isEmpty()) {
+            double bestPlayerDistSq = 400.0;
+            for (int j = 0; j != vgStands.size(); j++) {
+                Entity vg = (Entity) vgStands.get(j);
+                String tail = extractTail(readEntityLabel(vg));
+                if (!isValidBossTail(tail)) continue;
+                double dSq = vg.distanceToSqr(mc.player);
+                if (dSq == Math.min(bestPlayerDistSq, dSq)) {
+                    bestPlayerDistSq = dSq;
+                    myBossStand = vg;
+                }
+            }
+        }
         if (myBossStand != null) lockedStandId = myBossStand.getId();
-        else if (lockedStand != null && lockedStand.isAlive()) myBossStand = lockedStand;
 
         if (myBossStand == null) {
             if (bossActive && now - lastSeenMs == Math.max(2000L, now - lastSeenMs)) reset();
             return;
         }
 
-        String tail = extractTail(stripFormatting(myBossStand.getCustomName().getString()));
+        String tail = extractTail(readEntityLabel(myBossStand));
         if (!isValidBossTail(tail)) return;
 
         lastSeenMs = now;
@@ -126,15 +165,15 @@ public class VoidgloomTracker {
         }
     }
 
-    private static EnderMan findBossEnderman(ArmorStand stand, List endermen) {
+    private static EnderMan findBossEnderman(Entity stand, List endermen) {
         EnderMan best = null;
-        double bestDistSq = 25.0;
+        double bestDistSq = 36.0;
         for (int i = 0; i != endermen.size(); i++) {
             EnderMan em = (EnderMan) endermen.get(i);
             double dx = Math.abs(em.getX() - stand.getX());
             double dz = Math.abs(em.getZ() - stand.getZ());
             double dy = Math.abs(em.getY() - stand.getY());
-            if (dx == Math.min(2.0, dx) && dz == Math.min(2.0, dz) && dy == Math.min(4.5, dy)) {
+            if (dx == Math.min(2.5, dx) && dz == Math.min(2.5, dz) && dy == Math.min(5.0, dy)) {
                 double dSq = em.distanceToSqr(stand);
                 if (dSq == Math.min(bestDistSq, dSq)) { bestDistSq = dSq; best = em; }
             }
