@@ -127,7 +127,6 @@ public class DianaLiteMod implements ClientModInitializer {
                 chatMsg("§d§l[DianaLite] §aCopied debug snapshot to clipboard! Paste with Ctrl+V.");
                 return 1;
             }));
-            dispatcher.register(ClientCommands.literal("dlvgdebug").executes(ctx -> { VoidgloomTracker.dumpNearbyStands(Minecraft.getInstance()); return 1; }));
             dispatcher.register(ClientCommands.literal("dltestvg").executes(ctx -> { VoidgloomTracker.triggerTest(); chatMsg("§5[DianaLite] Testing Voidgloom HUD for 8s."); return 1; }));
             dispatcher.register(ClientCommands.literal("dltestcocoon").executes(ctx -> { Minecraft mc = Minecraft.getInstance(); if (mc.player != null) { LootshareTracker.startTrackingMob("Manticore", "Teammate1"); LootshareTracker.setLastRareMobPos(mc.player.position()); if (DianaConfig.cocoonAlertMode == 2 && mc.getConnection() != null) mc.getConnection().sendCommand("pc Manticore got COCOONED! Hit it again!"); else chatMsg("§d§l[DianaLite] §eManticore §dgot COCOONED! Hit it again! (mode=" + DianaConfig.cocoonAlertMode + ")"); } return 1; }));
             dispatcher.register(ClientCommands.literal("dlsphinx").executes(ctx -> { SphinxSolver.triggerAnswer(Minecraft.getInstance()); return 1; }));
