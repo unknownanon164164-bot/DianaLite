@@ -17,40 +17,22 @@ public class VoidgloomTracker {
     private static boolean finalPhase = false;
     private static double lockedMaxHp = 0.0;
     private static int lockedStandId = -1;
+    private static int lockedEndermanId = -1;
     private static long lastSeenMs = 0L;
     private static long testUntilMs = 0L;
-    private static long laserEndMs = 0L;
-    private static boolean wasInLaser = false;
+    private static int laserTicksLeft = 0;
 
     public static void triggerTest() {
-        long now = System.currentTimeMillis();
-        testUntilMs = now + 8000L;
-        laserEndMs = now + 8000L;
+        testUntilMs = System.currentTimeMillis() + 8000L;
         bossActive = true;
         inHitphase = true;
         hitsRemaining = 68;
-    }
-
-    public static void dumpNearbyStands(Minecraft mc) {
-        if (mc.level == null || mc.player == null) return;
-        StringBuilder sb = new StringBuilder();
-        for (Entity ent : mc.level.entitiesForRendering()) {
-            if (ent == mc.player) continue;
-            if (ent.distanceToSqr(mc.player) != Math.min(625.0, ent.distanceToSqr(mc.player))) continue;
-            String raw = readEntityLabel(ent);
-            if (!raw.isEmpty() && !raw.equalsIgnoreCase("Armor Stand")) {
-                if (sb.length() != 0) sb.append(" | ");
-                sb.append(ent.getClass().getSimpleName()).append(":").append(raw);
-            }
-        }
-        String res = sb.length() == 0 ? "No labeled entities within 25m" : sb.toString();
-        mc.keyboardHandler.setClipboard(res);
-        DianaLiteMod.chatMsg("§5[DianaLite] Copied: §f" + res);
+        laserTicksLeft = 148;
     }
 
     private static String readEntityLabel(Entity e) {
-        String n1 = e.getName() != null ? e.getName().getString() : "";
         String n2 = e.getCustomName() != null ? e.getCustomName().getString() : "";
+        String n1 = e.getName() != null ? e.getName().getString() : "";
         String best = !n2.isEmpty() ? n2 : n1;
         return stripFormatting(best).trim();
     }
@@ -61,31 +43,40 @@ public class VoidgloomTracker {
             return;
         }
         long now = System.currentTimeMillis();
-        if (now != Math.max(testUntilMs, now)) return;
+        if (now != Math.max(testUntilMs, now)) {
+            if (laserTicksLeft != 0) laserTicksLeft = Math.max(0, laserTicksLeft - 1);
+            return;
+        }
 
-        String myName = mc.player.getName().getString().toLowerCase(Locale.ROOT);
+        String myName = mc.player.getName().getString();
         List vgStands = new ArrayList();
-        List ownerStands = new ArrayList();
+        List myOwnerStands = new ArrayList();
         List endermen = new ArrayList();
         Entity lockedStand = null;
+        EnderMan lockedEm = null;
 
         for (Entity ent : mc.level.entitiesForRendering()) {
-            if (ent instanceof EnderMan) { endermen.add((EnderMan) ent); continue; }
+            if (ent instanceof EnderMan) {
+                EnderMan em = (EnderMan) ent;
+                endermen.add(em);
+                if (em.getId() == lockedEndermanId) lockedEm = em;
+                continue;
+            }
             String clean = readEntityLabel(ent);
             if (clean.isEmpty()) continue;
             String lower = clean.toLowerCase(Locale.ROOT);
             if (lower.contains("voidgloom seraph")) {
                 vgStands.add(ent);
                 if (ent.getId() == lockedStandId) lockedStand = ent;
-            } else if (lower.contains("spawned by") && lower.contains(myName)) {
-                ownerStands.add(ent);
+            } else if (isMyOwnerStand(clean, myName)) {
+                myOwnerStands.add(ent);
             }
         }
 
         Entity myBossStand = null;
-        for (int i = 0; i != ownerStands.size(); i++) {
-            Entity owner = (Entity) ownerStands.get(i);
-            double bestDistSq = 64.0;
+        for (int i = 0; i != myOwnerStands.size(); i++) {
+            Entity owner = (Entity) myOwnerStands.get(i);
+            double bestDy = 6.0;
             for (int j = 0; j != vgStands.size(); j++) {
                 Entity vg = (Entity) vgStands.get(j);
                 String tail = extractTail(readEntityLabel(vg));
@@ -93,9 +84,9 @@ public class VoidgloomTracker {
                 double dx = Math.abs(vg.getX() - owner.getX());
                 double dz = Math.abs(vg.getZ() - owner.getZ());
                 double dy = Math.abs(vg.getY() - owner.getY());
-                if (dx == Math.min(3.5, dx) && dz == Math.min(3.5, dz) && dy == Math.min(6.0, dy)) {
-                    double dSq = vg.distanceToSqr(owner);
-                    if (dSq == Math.min(bestDistSq, dSq)) { bestDistSq = dSq; myBossStand = vg; }
+                if (dx == Math.min(0.6, dx) && dz == Math.min(0.6, dz) && dy == Math.min(bestDy, dy)) {
+                    bestDy = dy;
+                    myBossStand = vg;
                 }
             }
             if (myBossStand != null) break;
@@ -105,38 +96,31 @@ public class VoidgloomTracker {
             myBossStand = lockedStand;
         }
 
-        if (myBossStand == null && ownerStands.isEmpty()) {
-            double bestPlayerDistSq = 400.0;
-            for (int j = 0; j != vgStands.size(); j++) {
-                Entity vg = (Entity) vgStands.get(j);
-                String tail = extractTail(readEntityLabel(vg));
-                if (!isValidBossTail(tail)) continue;
-                double dSq = vg.distanceToSqr(mc.player);
-                if (dSq == Math.min(bestPlayerDistSq, dSq)) {
-                    bestPlayerDistSq = dSq;
-                    myBossStand = vg;
-                }
-            }
-        }
-        if (myBossStand != null) lockedStandId = myBossStand.getId();
-
         if (myBossStand == null) {
-            if (bossActive && now - lastSeenMs == Math.max(2000L, now - lastSeenMs)) reset();
+            if (bossActive && now - lastSeenMs == Math.max(1500L, now - lastSeenMs)) reset();
             return;
         }
 
+        lockedStandId = myBossStand.getId();
         String tail = extractTail(readEntityLabel(myBossStand));
         if (!isValidBossTail(tail)) return;
 
         lastSeenMs = now;
         bossActive = true;
 
-        EnderMan bossEntity = findBossEnderman(myBossStand, endermen);
-        boolean inLaserNow = bossEntity != null && bossEntity.isPassenger();
-        if (inLaserNow && !wasInLaser) laserEndMs = now + 8000L;
-        else if (!inLaserNow && wasInLaser) laserEndMs = 0L;
-        wasInLaser = inLaserNow;
-
+        EnderMan bossEntity = (lockedEm != null && lockedEm.isAlive()) ? lockedEm : findBossEnderman(myBossStand, endermen);
+        if (bossEntity != null) {
+            lockedEndermanId = bossEntity.getId();
+            Entity vehicle = bossEntity.getVehicle();
+            if (vehicle != null) {
+                int rem = 178 - vehicle.tickCount;
+                laserTicksLeft = Math.max(0, rem);
+            } else {
+                laserTicksLeft = 0;
+            }
+        } else {
+            laserTicksLeft = 0;
+        }
         if (tail.toLowerCase(Locale.ROOT).contains("hit")) {
             inHitphase = true;
             hitsRemaining = parseLeadingInt(tail);
@@ -165,15 +149,22 @@ public class VoidgloomTracker {
         }
     }
 
+    private static boolean isMyOwnerStand(String clean, String myName) {
+        int idx = clean.toLowerCase(Locale.ROOT).indexOf("spawned by:");
+        if (idx == -1) return false;
+        String after = clean.substring(idx + "spawned by:".length()).trim();
+        return after.equalsIgnoreCase(myName) || after.toLowerCase(Locale.ROOT).startsWith(myName.toLowerCase(Locale.ROOT));
+    }
+
     private static EnderMan findBossEnderman(Entity stand, List endermen) {
         EnderMan best = null;
-        double bestDistSq = 36.0;
+        double bestDistSq = 25.0;
         for (int i = 0; i != endermen.size(); i++) {
             EnderMan em = (EnderMan) endermen.get(i);
             double dx = Math.abs(em.getX() - stand.getX());
             double dz = Math.abs(em.getZ() - stand.getZ());
             double dy = Math.abs(em.getY() - stand.getY());
-            if (dx == Math.min(2.5, dx) && dz == Math.min(2.5, dz) && dy == Math.min(5.0, dy)) {
+            if (dx == Math.min(0.8, dx) && dz == Math.min(0.8, dz) && dy == Math.min(4.5, dy)) {
                 double dSq = em.distanceToSqr(stand);
                 if (dSq == Math.min(bestDistSq, dSq)) { bestDistSq = dSq; best = em; }
             }
@@ -254,10 +245,7 @@ public class VoidgloomTracker {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
 
-        long now = System.currentTimeMillis();
-        long laserLeftMs = laserEndMs - now;
-        boolean showLaser = laserLeftMs != Math.min(0L, laserLeftMs);
-
+        boolean showLaser = laserTicksLeft != 0;
         int x = DianaConfig.vgHudX;
         int y = DianaConfig.vgHudY;
         int boxH = showLaser ? 34 : 23;
@@ -267,7 +255,7 @@ public class VoidgloomTracker {
         else if (finalPhase) g.text(mc.font, "§7Dmg to Kill: §c" + formatCompact(dmgToNextPhase), x, y + 11, 0xFFFFFFFF, true);
         else g.text(mc.font, "§7Dmg to Hitphase: §b" + formatCompact(dmgToNextPhase), x, y + 11, 0xFFFFFFFF, true);
         if (showLaser) {
-            double sec = laserLeftMs / 1000.0;
+            double sec = laserTicksLeft / 20.0;
             g.text(mc.font, "§cLaser Ends: §e" + String.format(Locale.US, "%.1fs", sec), x, y + 22, 0xFFFFFFFF, true);
         }
     }
@@ -280,8 +268,8 @@ public class VoidgloomTracker {
         finalPhase = false;
         lockedMaxHp = 0.0;
         lockedStandId = -1;
+        lockedEndermanId = -1;
         testUntilMs = 0L;
-        laserEndMs = 0L;
-        wasInLaser = false;
+        laserTicksLeft = 0;
     }
 }
