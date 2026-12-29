@@ -6,6 +6,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.monster.EnderMan;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -19,6 +20,7 @@ public class VoidgloomTracker {
     private static double lockedMaxHp = 0.0;
     private static int lockedStandId = -1;
     private static int lockedEndermanId = -1;
+    private static Vec3 lastBossPos = null;
     private static long lastSeenMs = 0L;
     private static long testUntilMs = 0L;
     private static long mySpawnWindowUntilMs = 0L;
@@ -35,10 +37,14 @@ public class VoidgloomTracker {
     public static void onChatMessage(String raw) {
         if (!DianaConfig.voidgloomOverlay || raw == null) return;
         String clean = stripFormatting(raw).toLowerCase(Locale.ROOT).trim();
-        if (clean.contains("boss spawned")) {
+        if (clean.contains("slayer boss!") && clean.contains("voidgloom seraph")) {
             reset();
-            mySpawnWindowUntilMs = System.currentTimeMillis() + 4000L;
-        } else if (clean.contains("boss slain") || clean.contains("slayer quest failed")) {
+            mySpawnWindowUntilMs = System.currentTimeMillis() + 6000L;
+        } else if (clean.contains("you cocooned your slayer boss")) {
+            lockedStandId = -1;
+            lockedEndermanId = -1;
+            mySpawnWindowUntilMs = System.currentTimeMillis() + 8000L;
+        } else if (clean.contains("slayer quest complete") || clean.contains("slayer quest failed")) {
             reset();
         }
     }
@@ -92,8 +98,8 @@ public class VoidgloomTracker {
         if (myBossStand == null) {
             for (int i = 0; i != myOwnerStands.size(); i++) {
                 Entity owner = (Entity) myOwnerStands.get(i);
-                AABB col = new AABB(owner.getX() - 2.0, owner.getY() - 1.0, owner.getZ() - 2.0,
-                        owner.getX() + 2.0, owner.getY() + 5.0, owner.getZ() + 2.0);
+                AABB col = new AABB(owner.getX() - 2.5, owner.getY() - 1.5, owner.getZ() - 2.5,
+                        owner.getX() + 2.5, owner.getY() + 5.5, owner.getZ() + 2.5);
                 double bestDist = 64.0;
                 for (Entity cand : mc.level.getEntities(owner, col)) {
                     String tail = extractTail(readCleanName(cand));
@@ -106,21 +112,23 @@ public class VoidgloomTracker {
         }
 
         if (myBossStand == null && now != Math.max(mySpawnWindowUntilMs, now)) {
-            double bestDist = 64.0;
+            Vec3 anchor = lastBossPos != null ? lastBossPos : mc.player.position();
+            double bestDist = 144.0;
             for (int j = 0; j != vgStands.size(); j++) {
                 Entity vg = (Entity) vgStands.get(j);
                 String tail = extractTail(readCleanName(vg));
                 if (!isValidBossTail(tail)) continue;
-                double d = vg.distanceToSqr(mc.player);
+                double d = vg.distanceToSqr(anchor);
                 if (d == Math.min(bestDist, d)) { bestDist = d; myBossStand = vg; }
             }
         }
         if (myBossStand == null) {
-            if (bossActive && now - lastSeenMs == Math.max(3000L, now - lastSeenMs)) reset();
+            if (bossActive && now - lastSeenMs == Math.max(8000L, now - lastSeenMs)) reset();
             return;
         }
 
         lockedStandId = myBossStand.getId();
+        lastBossPos = myBossStand.position();
         mySpawnWindowUntilMs = 0L;
         String tail = extractTail(readCleanName(myBossStand));
         if (!isValidBossTail(tail)) return;
@@ -284,6 +292,7 @@ public class VoidgloomTracker {
         lockedMaxHp = 0.0;
         lockedStandId = -1;
         lockedEndermanId = -1;
+        lastBossPos = null;
         testUntilMs = 0L;
         mySpawnWindowUntilMs = 0L;
         laserTicksLeft = 0;
