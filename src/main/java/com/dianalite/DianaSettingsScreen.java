@@ -12,7 +12,7 @@ import java.util.function.Consumer;
 
 public class DianaSettingsScreen extends Screen {
     private record Entry(String group, String name, String desc, BooleanSupplier get, Consumer<Boolean> set, String subTarget, int modeType) {}
-    private static final String[] TABS = {"Diana", "Safari"};
+    private static final String[] TABS = {"Diana", "Safari", "Slayer"};
     private static String activeView = "Diana";
     private static int page = 0;
     public static String pendingSearch = null;
@@ -54,6 +54,7 @@ public class DianaSettingsScreen extends Screen {
         l.add(new Entry("Safari", "Safari Drop Highlight", "Highlight string/silk drops", () -> DianaConfig.safariDropHighlight, v -> DianaConfig.safariDropHighlight = v, null, 0));
         l.add(new Entry("Safari", "Hideyho Finder", "Highlight Hideyho critters", () -> DianaConfig.hideyhoFinder, v -> DianaConfig.hideyhoFinder = v, null, 0));
         l.add(new Entry("Safari", "Hideonwall Highlight", "Highlight wall critters", () -> DianaConfig.hideonwallHighlight, v -> DianaConfig.hideonwallHighlight = v, null, 0));
+        l.add(new Entry("Slayer", "Voidgloom Hitphase HUD", "Live hits left & damage until next Voidgloom hitphase", () -> DianaConfig.voidgloomOverlay, v -> DianaConfig.voidgloomOverlay = v, null, 0));
         l.add(new Entry("Safari", "Bloodbat Highlight", "Highlight Bloodbat critters", () -> DianaConfig.bloodbatHighlight, v -> DianaConfig.bloodbatHighlight = v, null, 0));
 
         l.add(new Entry("Warps", "/warp hub", "Hub spawn warp", () -> DianaConfig.warpHub, v -> DianaConfig.warpHub = v, null, 0));
@@ -183,15 +184,17 @@ public class DianaSettingsScreen extends Screen {
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
         if (movingHud) {
-            int hx = DianaConfig.hudX, hy = DianaConfig.hudY, lx = DianaConfig.lsHudX, ly = DianaConfig.lsHudY;
+            int hx = DianaConfig.hudX, hy = DianaConfig.hudY, lx = DianaConfig.lsHudX, ly = DianaConfig.lsHudY, vx = DianaConfig.vgHudX, vy = DianaConfig.vgHudY;
             boolean down = this.minecraft != null && GLFW.glfwGetMouseButton(this.minecraft.getWindow().handle(), GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
             if (down) {
                 if (dragTarget == 0) {
-                    if (mouseX >= lx - 4 && mouseX <= lx + 145 && mouseY >= ly - 4 && mouseY <= ly + 44) { dragTarget = 2; dragOffX = mouseX - lx; dragOffY = mouseY - ly; }
+                    if (mouseX == Math.max(vx - 4, Math.min(vx + 150, mouseX)) && mouseY == Math.max(vy - 4, Math.min(vy + 24, mouseY))) { dragTarget = 3; dragOffX = mouseX - vx; dragOffY = mouseY - vy; }
+                    else if (mouseX >= lx - 4 && mouseX <= lx + 145 && mouseY >= ly - 4 && mouseY <= ly + 44) { dragTarget = 2; dragOffX = mouseX - lx; dragOffY = mouseY - ly; }
                     else if (mouseX >= hx - 4 && mouseX <= hx + 165 && mouseY >= hy - 4 && mouseY <= hy + 36) { dragTarget = 1; dragOffX = mouseX - hx; dragOffY = mouseY - hy; }
                 }
                 if (dragTarget == 1) { DianaConfig.hudX = Math.max(2, Math.min(this.width - 165, mouseX - dragOffX)); DianaConfig.hudY = Math.max(2, Math.min(this.height - 36, mouseY - dragOffY)); }
                 else if (dragTarget == 2) { DianaConfig.lsHudX = Math.max(2, Math.min(this.width - 145, mouseX - dragOffX)); DianaConfig.lsHudY = Math.max(2, Math.min(this.height - 44, mouseY - dragOffY)); }
+                else if (dragTarget == 3) { DianaConfig.vgHudX = Math.max(2, Math.min(this.width - 150, mouseX - dragOffX)); DianaConfig.vgHudY = Math.max(2, Math.min(this.height - 24, mouseY - dragOffY)); }
             } else if (dragTarget != 0) { dragTarget = 0; DianaConfig.save(); }
             hx = DianaConfig.hudX; hy = DianaConfig.hudY; lx = DianaConfig.lsHudX; ly = DianaConfig.lsHudY;
             g.fill(hx - 3, hy - 3, hx + 162, hy + 28, 0xF205070B);
@@ -202,7 +205,11 @@ public class DianaSettingsScreen extends Screen {
             g.text(this.font, "§7Spawner: §fStrok3z", lx, ly + 10, 0xFFFFFFFF, true);
             g.text(this.font, "§aReady (§e1§7/§e2§a):", lx, ly + 20, 0xFFFFFFFF, true);
             g.text(this.font, " §a:heavy_check_mark: §fStrok3z §c✘ §7Party2", lx, ly + 30, 0xFFFFFFFF, true);
-            g.centeredText(this.font, "§fDrag either HUD overlay with your mouse", this.width / 2, 12, 0xFFCBD5E1);
+            vx = DianaConfig.vgHudX; vy = DianaConfig.vgHudY;
+            g.fill(vx - 3, vy - 3, vx + 150, vy + 23, 0xF205070B);
+            g.text(this.font, "§5§lVoidgloom Seraph", vx, vy, 0xFFFFFFFF, true);
+            g.text(this.font, "§dHits Left: §e§l42", vx, vy + 11, 0xFFFFFFFF, true);
+            g.centeredText(this.font, "§fDrag any HUD overlay with your mouse", this.width / 2, 12, 0xFFCBD5E1);
             super.extractRenderState(g, mouseX, mouseY, delta);
             return;
         }

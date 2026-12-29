@@ -16,6 +16,7 @@ public class DianaConfig {
     public static boolean lootshareMessage = true;
     public static boolean lootshareOverlay = true;
     public static boolean profitOverlay = true;
+    public static boolean voidgloomOverlay = true;
     public static boolean sphinxSolver = true;
     public static boolean hideonfloorHighlight = true;
     public static boolean duplicoFinder = true;
@@ -67,6 +68,8 @@ public class DianaConfig {
     public static int hudY = 40;
     public static int lsHudX = 175;
     public static int lsHudY = 40;
+    public static int vgHudX = 10;
+    public static int vgHudY = 85;
 
     private static final Path CONFIG_PATH = FabricLoader.getInstance().getConfigDir().resolve("dianalite.properties");
 
@@ -96,6 +99,7 @@ public class DianaConfig {
             lootshareMessage = Boolean.parseBoolean(p.getProperty("lootshareMessage", "true"));
             lootshareOverlay = Boolean.parseBoolean(p.getProperty("lootshareOverlay", "true"));
             profitOverlay = Boolean.parseBoolean(p.getProperty("profitOverlay", "true"));
+            voidgloomOverlay = Boolean.parseBoolean(p.getProperty("voidgloomOverlay", "true"));
             sphinxSolver = Boolean.parseBoolean(p.getProperty("sphinxSolver", "true"));
             hideonfloorHighlight = Boolean.parseBoolean(p.getProperty("hideonfloorHighlight", "true"));
             duplicoFinder = Boolean.parseBoolean(p.getProperty("duplicoFinder", "true"));
@@ -136,6 +140,8 @@ public class DianaConfig {
             hudY = Integer.parseInt(p.getProperty("hudY", "40"));
             lsHudX = Integer.parseInt(p.getProperty("lsHudX", "175"));
             lsHudY = Integer.parseInt(p.getProperty("lsHudY", "40"));
+            vgHudX = Integer.parseInt(p.getProperty("vgHudX", "10"));
+            vgHudY = Integer.parseInt(p.getProperty("vgHudY", "85"));
         } catch (Exception ignored) {}
     }
 
@@ -162,6 +168,7 @@ public class DianaConfig {
             p.setProperty("lootshareMessage", String.valueOf(lootshareMessage));
             p.setProperty("lootshareOverlay", String.valueOf(lootshareOverlay));
             p.setProperty("profitOverlay", String.valueOf(profitOverlay));
+            p.setProperty("voidgloomOverlay", String.valueOf(voidgloomOverlay));
             p.setProperty("sphinxSolver", String.valueOf(sphinxSolver));
             p.setProperty("hideonfloorHighlight", String.valueOf(hideonfloorHighlight));
             p.setProperty("duplicoFinder", String.valueOf(duplicoFinder));
@@ -202,6 +209,8 @@ public class DianaConfig {
             p.setProperty("hudY", String.valueOf(hudY));
             p.setProperty("lsHudX", String.valueOf(lsHudX));
             p.setProperty("lsHudY", String.valueOf(lsHudY));
+            p.setProperty("vgHudX", String.valueOf(vgHudX));
+            p.setProperty("vgHudY", String.valueOf(vgHudY));
             p.store(out, "DianaLite Settings");
         } catch (Exception ignored) {}
     }

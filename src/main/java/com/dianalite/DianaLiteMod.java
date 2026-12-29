@@ -94,12 +94,14 @@ public class DianaLiteMod implements ClientModInitializer {
             LootshareTracker.tick(client);
             SafariHighlighter.tick(client);
             PartyCommands.tick(client);
+            VoidgloomTracker.tick(client);
         });
 
         LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> { WaypointManager.render(ctx); SafariHighlighter.render(ctx); LootshareTracker.renderHitboxes(ctx); });
         HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, Identifier.fromNamespaceAndPath("dianalite", "lootshare_hud"), LootshareTracker::renderHud);
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("dianalite", "profit_hud"), PartyCommands::renderHud);
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("dianalite", "waypoint_banner"), WaypointManager::renderHud);
+        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("dianalite", "voidgloom_hud"), VoidgloomTracker::renderHud);
 
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {
             dispatcher.register(ClientCommands.literal("dianalite").executes(ctx -> { openSettingsNextTick = true; return 1; }));
