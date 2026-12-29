@@ -57,6 +57,7 @@ public class DianaLiteMod implements ClientModInitializer {
             RareDropAnnouncer.onChatMessage(raw);
         }
         PartyCommands.onChatMessage(raw);
+        VoidgloomTracker.onChatMessage(raw);
         if (PartyCommands.isInHub()) {
             LootshareTracker.onChatMessage(raw);
         }

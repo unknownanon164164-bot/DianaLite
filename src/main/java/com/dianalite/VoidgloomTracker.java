@@ -5,6 +5,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.monster.EnderMan;
+import net.minecraft.world.phys.AABB;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -20,6 +21,7 @@ public class VoidgloomTracker {
     private static int lockedEndermanId = -1;
     private static long lastSeenMs = 0L;
     private static long testUntilMs = 0L;
+    private static long mySpawnWindowUntilMs = 0L;
     private static int laserTicksLeft = 0;
 
     public static void triggerTest() {
@@ -30,7 +32,18 @@ public class VoidgloomTracker {
         laserTicksLeft = 148;
     }
 
-    private static String readEntityLabel(Entity e) {
+    public static void onChatMessage(String raw) {
+        if (!DianaConfig.voidgloomOverlay || raw == null) return;
+        String clean = stripFormatting(raw).toLowerCase(Locale.ROOT).trim();
+        if (clean.contains("boss spawned")) {
+            reset();
+            mySpawnWindowUntilMs = System.currentTimeMillis() + 4000L;
+        } else if (clean.contains("boss slain") || clean.contains("slayer quest failed")) {
+            reset();
+        }
+    }
+
+    private static String readCleanName(Entity e) {
         String n2 = e.getCustomName() != null ? e.getCustomName().getString() : "";
         String n1 = e.getName() != null ? e.getName().getString() : "";
         String best = !n2.isEmpty() ? n2 : n1;
@@ -48,67 +61,74 @@ public class VoidgloomTracker {
             return;
         }
 
-        String myName = mc.player.getName().getString();
+        String myName = mc.player.getName().getString().toLowerCase(Locale.ROOT);
         List vgStands = new ArrayList();
         List myOwnerStands = new ArrayList();
-        List endermen = new ArrayList();
         Entity lockedStand = null;
         EnderMan lockedEm = null;
 
         for (Entity ent : mc.level.entitiesForRendering()) {
+            if (ent == mc.player) continue;
             if (ent instanceof EnderMan) {
-                EnderMan em = (EnderMan) ent;
-                endermen.add(em);
-                if (em.getId() == lockedEndermanId) lockedEm = em;
+                if (ent.getId() == lockedEndermanId) lockedEm = (EnderMan) ent;
                 continue;
             }
-            String clean = readEntityLabel(ent);
+            String clean = readCleanName(ent);
             if (clean.isEmpty()) continue;
             String lower = clean.toLowerCase(Locale.ROOT);
             if (lower.contains("voidgloom seraph")) {
                 vgStands.add(ent);
                 if (ent.getId() == lockedStandId) lockedStand = ent;
-            } else if (isMyOwnerStand(clean, myName)) {
+            } else if (lower.contains("spawned by") && lower.contains(myName)) {
                 myOwnerStands.add(ent);
             }
         }
 
         Entity myBossStand = null;
-        for (int i = 0; i != myOwnerStands.size(); i++) {
-            Entity owner = (Entity) myOwnerStands.get(i);
-            double bestDy = 6.0;
-            for (int j = 0; j != vgStands.size(); j++) {
-                Entity vg = (Entity) vgStands.get(j);
-                String tail = extractTail(readEntityLabel(vg));
-                if (!isValidBossTail(tail)) continue;
-                double dx = Math.abs(vg.getX() - owner.getX());
-                double dz = Math.abs(vg.getZ() - owner.getZ());
-                double dy = Math.abs(vg.getY() - owner.getY());
-                if (dx == Math.min(0.6, dx) && dz == Math.min(0.6, dz) && dy == Math.min(bestDy, dy)) {
-                    bestDy = dy;
-                    myBossStand = vg;
-                }
-            }
-            if (myBossStand != null) break;
-        }
-
-        if (myBossStand == null && lockedStand != null && lockedStand.isAlive()) {
+        if (lockedStand != null && lockedStand.isAlive()) {
             myBossStand = lockedStand;
         }
 
         if (myBossStand == null) {
-            if (bossActive && now - lastSeenMs == Math.max(1500L, now - lastSeenMs)) reset();
+            for (int i = 0; i != myOwnerStands.size(); i++) {
+                Entity owner = (Entity) myOwnerStands.get(i);
+                AABB col = new AABB(owner.getX() - 2.0, owner.getY() - 1.0, owner.getZ() - 2.0,
+                        owner.getX() + 2.0, owner.getY() + 5.0, owner.getZ() + 2.0);
+                double bestDist = 64.0;
+                for (Entity cand : mc.level.getEntities(owner, col)) {
+                    String tail = extractTail(readCleanName(cand));
+                    if (!isValidBossTail(tail)) continue;
+                    double d = cand.distanceToSqr(owner);
+                    if (d == Math.min(bestDist, d)) { bestDist = d; myBossStand = cand; }
+                }
+                if (myBossStand != null) break;
+            }
+        }
+
+        if (myBossStand == null && now != Math.max(mySpawnWindowUntilMs, now)) {
+            double bestDist = 64.0;
+            for (int j = 0; j != vgStands.size(); j++) {
+                Entity vg = (Entity) vgStands.get(j);
+                String tail = extractTail(readCleanName(vg));
+                if (!isValidBossTail(tail)) continue;
+                double d = vg.distanceToSqr(mc.player);
+                if (d == Math.min(bestDist, d)) { bestDist = d; myBossStand = vg; }
+            }
+        }
+        if (myBossStand == null) {
+            if (bossActive && now - lastSeenMs == Math.max(3000L, now - lastSeenMs)) reset();
             return;
         }
 
         lockedStandId = myBossStand.getId();
-        String tail = extractTail(readEntityLabel(myBossStand));
+        mySpawnWindowUntilMs = 0L;
+        String tail = extractTail(readCleanName(myBossStand));
         if (!isValidBossTail(tail)) return;
 
         lastSeenMs = now;
         bossActive = true;
 
-        EnderMan bossEntity = (lockedEm != null && lockedEm.isAlive()) ? lockedEm : findBossEnderman(myBossStand, endermen);
+        EnderMan bossEntity = (lockedEm != null && lockedEm.isAlive()) ? lockedEm : findBossEnderman(mc, myBossStand);
         if (bossEntity != null) {
             lockedEndermanId = bossEntity.getId();
             Entity vehicle = bossEntity.getVehicle();
@@ -121,6 +141,7 @@ public class VoidgloomTracker {
         } else {
             laserTicksLeft = 0;
         }
+
         if (tail.toLowerCase(Locale.ROOT).contains("hit")) {
             inHitphase = true;
             hitsRemaining = parseLeadingInt(tail);
@@ -149,27 +170,21 @@ public class VoidgloomTracker {
         }
     }
 
-    private static boolean isMyOwnerStand(String clean, String myName) {
-        int idx = clean.toLowerCase(Locale.ROOT).indexOf("spawned by:");
-        if (idx == -1) return false;
-        String after = clean.substring(idx + "spawned by:".length()).trim();
-        return after.equalsIgnoreCase(myName) || after.toLowerCase(Locale.ROOT).startsWith(myName.toLowerCase(Locale.ROOT));
-    }
-
-    private static EnderMan findBossEnderman(Entity stand, List endermen) {
-        EnderMan best = null;
-        double bestDistSq = 25.0;
-        for (int i = 0; i != endermen.size(); i++) {
-            EnderMan em = (EnderMan) endermen.get(i);
-            double dx = Math.abs(em.getX() - stand.getX());
-            double dz = Math.abs(em.getZ() - stand.getZ());
-            double dy = Math.abs(em.getY() - stand.getY());
-            if (dx == Math.min(0.8, dx) && dz == Math.min(0.8, dz) && dy == Math.min(4.5, dy)) {
-                double dSq = em.distanceToSqr(stand);
-                if (dSq == Math.min(bestDistSq, dSq)) { bestDistSq = dSq; best = em; }
+    private static EnderMan findBossEnderman(Minecraft mc, Entity stand) {
+        AABB under = new AABB(stand.getX() - 1.5, stand.getY() - 3.5, stand.getZ() - 1.5,
+                stand.getX() + 1.5, stand.getY() + 0.5, stand.getZ() + 1.5);
+        EnderMan closest = null;
+        double bestDist = 36.0;
+        for (Entity cand : mc.level.getEntities(stand, under)) {
+            if (cand instanceof EnderMan) {
+                EnderMan em = (EnderMan) cand;
+                if (em.isAlive()) {
+                    double d = em.distanceToSqr(stand);
+                    if (d == Math.min(bestDist, d)) { bestDist = d; closest = em; }
+                }
             }
         }
-        return best;
+        return closest;
     }
 
     private static String extractTail(String cleanName) {
@@ -270,6 +285,7 @@ public class VoidgloomTracker {
         lockedStandId = -1;
         lockedEndermanId = -1;
         testUntilMs = 0L;
+        mySpawnWindowUntilMs = 0L;
         laserTicksLeft = 0;
     }
 }
