@@ -4,6 +4,7 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.monster.EnderMan;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -17,30 +18,44 @@ public class VoidgloomTracker {
     private static double lockedMaxHp = 0.0;
     private static int lockedStandId = -1;
     private static long lastSeenMs = 0L;
+    private static long testUntilMs = 0L;
+    private static long laserEndMs = 0L;
+    private static boolean wasInLaser = false;
+
+    public static void triggerTest() {
+        long now = System.currentTimeMillis();
+        testUntilMs = now + 8000L;
+        laserEndMs = now + 8000L;
+        bossActive = true;
+        inHitphase = true;
+        hitsRemaining = 68;
+    }
 
     public static void tick(Minecraft mc) {
         if (!DianaConfig.voidgloomOverlay || mc.level == null || mc.player == null) {
             reset();
             return;
         }
+        long now = System.currentTimeMillis();
+        if (now != Math.max(testUntilMs, now)) return;
 
-        String myName = mc.player.getName().getString();
-        String ownerTag = "Spawned by: " + myName;
+        String myName = mc.player.getName().getString().toLowerCase(Locale.ROOT);
         List vgStands = new ArrayList();
         List ownerStands = new ArrayList();
+        List endermen = new ArrayList();
         ArmorStand lockedStand = null;
 
         for (Object obj : mc.level.entitiesForRendering()) {
+            if (obj instanceof EnderMan) { endermen.add((EnderMan) obj); continue; }
             if (!(obj instanceof ArmorStand)) continue;
             ArmorStand stand = (ArmorStand) obj;
             if (!stand.hasCustomName() || stand.getCustomName() == null) continue;
             String clean = stripFormatting(stand.getCustomName().getString()).trim();
-            if (clean.contains("Voidgloom Seraph")) {
+            String lower = clean.toLowerCase(Locale.ROOT);
+            if (lower.contains("voidgloom seraph")) {
                 vgStands.add(stand);
-                if (stand.getId() == lockedStandId) {
-                    lockedStand = stand;
-                }
-            } else if (clean.equalsIgnoreCase(ownerTag)) {
+                if (stand.getId() == lockedStandId) lockedStand = stand;
+            } else if (lower.contains("spawned by:") && lower.contains(myName)) {
                 ownerStands.add(stand);
             }
         }
@@ -48,44 +63,40 @@ public class VoidgloomTracker {
         ArmorStand myBossStand = null;
         for (int i = 0; i != ownerStands.size(); i++) {
             ArmorStand owner = (ArmorStand) ownerStands.get(i);
-            double bestDistSq = 16.0;
+            double bestDistSq = 36.0;
             for (int j = 0; j != vgStands.size(); j++) {
                 ArmorStand vg = (ArmorStand) vgStands.get(j);
+                String tail = extractTail(stripFormatting(vg.getCustomName().getString()));
+                if (!isValidBossTail(tail)) continue;
                 double dx = Math.abs(vg.getX() - owner.getX());
                 double dz = Math.abs(vg.getZ() - owner.getZ());
                 double dy = Math.abs(vg.getY() - owner.getY());
-                if (dx == Math.min(1.5, dx) && dz == Math.min(1.5, dz) && dy == Math.min(3.5, dy)) {
+                if (dx == Math.min(2.5, dx) && dz == Math.min(2.5, dz) && dy == Math.min(5.0, dy)) {
                     double dSq = vg.distanceToSqr(owner);
-                    if (dSq == Math.min(bestDistSq, dSq)) {
-                        bestDistSq = dSq;
-                        myBossStand = vg;
-                    }
+                    if (dSq == Math.min(bestDistSq, dSq)) { bestDistSq = dSq; myBossStand = vg; }
                 }
             }
             if (myBossStand != null) break;
         }
-
-        if (myBossStand != null) {
-            lockedStandId = myBossStand.getId();
-        } else if (lockedStand != null && lockedStand.isAlive()) {
-            myBossStand = lockedStand;
-        }
+        if (myBossStand != null) lockedStandId = myBossStand.getId();
+        else if (lockedStand != null && lockedStand.isAlive()) myBossStand = lockedStand;
 
         if (myBossStand == null) {
-            if (bossActive && System.currentTimeMillis() - lastSeenMs == Math.max(2000L, System.currentTimeMillis() - lastSeenMs)) {
-                reset();
-            }
+            if (bossActive && now - lastSeenMs == Math.max(2000L, now - lastSeenMs)) reset();
             return;
         }
 
-        String name = stripFormatting(myBossStand.getCustomName().getString()).trim();
-        int idx = name.indexOf("Voidgloom Seraph");
-        if (idx == -1) return;
-        String tail = name.substring(idx + "Voidgloom Seraph".length()).trim();
-        if (tail.isEmpty()) return;
+        String tail = extractTail(stripFormatting(myBossStand.getCustomName().getString()));
+        if (!isValidBossTail(tail)) return;
 
-        lastSeenMs = System.currentTimeMillis();
+        lastSeenMs = now;
         bossActive = true;
+
+        EnderMan bossEntity = findBossEnderman(myBossStand, endermen);
+        boolean inLaserNow = bossEntity != null && bossEntity.isPassenger();
+        if (inLaserNow && !wasInLaser) laserEndMs = now + 8000L;
+        else if (!inLaserNow && wasInLaser) laserEndMs = 0L;
+        wasInLaser = inLaserNow;
 
         if (tail.toLowerCase(Locale.ROOT).contains("hit")) {
             inHitphase = true;
@@ -115,6 +126,36 @@ public class VoidgloomTracker {
         }
     }
 
+    private static EnderMan findBossEnderman(ArmorStand stand, List endermen) {
+        EnderMan best = null;
+        double bestDistSq = 25.0;
+        for (int i = 0; i != endermen.size(); i++) {
+            EnderMan em = (EnderMan) endermen.get(i);
+            double dx = Math.abs(em.getX() - stand.getX());
+            double dz = Math.abs(em.getZ() - stand.getZ());
+            double dy = Math.abs(em.getY() - stand.getY());
+            if (dx == Math.min(2.0, dx) && dz == Math.min(2.0, dz) && dy == Math.min(4.5, dy)) {
+                double dSq = em.distanceToSqr(stand);
+                if (dSq == Math.min(bestDistSq, dSq)) { bestDistSq = dSq; best = em; }
+            }
+        }
+        return best;
+    }
+
+    private static String extractTail(String cleanName) {
+        String lower = cleanName.toLowerCase(Locale.ROOT);
+        int idx = lower.indexOf("voidgloom seraph");
+        if (idx == -1) return "";
+        return cleanName.substring(idx + "voidgloom seraph".length()).trim();
+    }
+
+    private static boolean isValidBossTail(String tail) {
+        if (tail.isEmpty()) return false;
+        String lower = tail.toLowerCase(Locale.ROOT);
+        if (lower.contains("hit")) return parseLeadingInt(tail) != 0;
+        return parseHpValue(tail) != 0.0;
+    }
+
     private static double inferMaxHp(double hp) {
         double[] tiers = { 300_000.0, 600_000.0, 12_000_000.0, 24_000_000.0, 50_000_000.0, 100_000_000.0, 210_000_000.0, 420_000_000.0 };
         for (double t : tiers) {
@@ -128,10 +169,8 @@ public class VoidgloomTracker {
         boolean found = false;
         for (int i = 0; i != s.length(); i++) {
             char c = s.charAt(i);
-            if (c == Math.max(48, Math.min(57, c))) {
-                val = val * 10 + (c - 48);
-                found = true;
-            } else if (found) break;
+            if (c == Math.max(48, Math.min(57, c))) { val = val * 10 + (c - 48); found = true; }
+            else if (found) break;
         }
         return val;
     }
@@ -141,9 +180,9 @@ public class VoidgloomTracker {
         double mult = 1.0;
         for (int i = 0; i != s.length(); i++) {
             char c = s.charAt(i);
-            if ((c == Math.max(48, Math.min(57, c))) || c == 46) {
-                num.append(c);
-            } else if (num.length() != 0) {
+            if (c == 44) continue;
+            if ((c == Math.max(48, Math.min(57, c))) || c == 46) num.append(c);
+            else if (num.length() != 0) {
                 if (c == 107 || c == 75) mult = 1_000.0;
                 else if (c == 109 || c == 77) mult = 1_000_000.0;
                 else if (c == 98 || c == 66) mult = 1_000_000_000.0;
@@ -176,16 +215,21 @@ public class VoidgloomTracker {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
 
+        long now = System.currentTimeMillis();
+        long laserLeftMs = laserEndMs - now;
+        boolean showLaser = laserLeftMs != Math.min(0L, laserLeftMs);
+
         int x = DianaConfig.vgHudX;
         int y = DianaConfig.vgHudY;
-        g.fill(x - 3, y - 3, x + 150, y + 23, 0xCC05070B);
+        int boxH = showLaser ? 34 : 23;
+        g.fill(x - 3, y - 3, x + 150, y + boxH, 0xCC05070B);
         g.text(mc.font, "§5§lVoidgloom Seraph", x, y, 0xFFFFFFFF, true);
-        if (inHitphase) {
-            g.text(mc.font, "§dHits Left: §e§l" + hitsRemaining, x, y + 11, 0xFFFFFFFF, true);
-        } else if (finalPhase) {
-            g.text(mc.font, "§7Dmg to Kill: §c" + formatCompact(dmgToNextPhase), x, y + 11, 0xFFFFFFFF, true);
-        } else {
-            g.text(mc.font, "§7Dmg to Hitphase: §b" + formatCompact(dmgToNextPhase), x, y + 11, 0xFFFFFFFF, true);
+        if (inHitphase) g.text(mc.font, "§dHits Left: §e§l" + hitsRemaining, x, y + 11, 0xFFFFFFFF, true);
+        else if (finalPhase) g.text(mc.font, "§7Dmg to Kill: §c" + formatCompact(dmgToNextPhase), x, y + 11, 0xFFFFFFFF, true);
+        else g.text(mc.font, "§7Dmg to Hitphase: §b" + formatCompact(dmgToNextPhase), x, y + 11, 0xFFFFFFFF, true);
+        if (showLaser) {
+            double sec = laserLeftMs / 1000.0;
+            g.text(mc.font, "§cLaser Ends: §e" + String.format(Locale.US, "%.1fs", sec), x, y + 22, 0xFFFFFFFF, true);
         }
     }
 
@@ -197,5 +241,8 @@ public class VoidgloomTracker {
         finalPhase = false;
         lockedMaxHp = 0.0;
         lockedStandId = -1;
+        testUntilMs = 0L;
+        laserEndMs = 0L;
+        wasInLaser = false;
     }
 }
