@@ -1,11 +1,22 @@
-name: Build DianaLite 26.2
+name: Build DianaLite (26.2 & 26.3)
 on:
   push:
+    branches: [ main ]
   workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - mc: "26.2"
+            loader: "0.19.3"
+            fapi: "0.161.0+26.2"
+          - mc: "26.3"
+            loader: "0.20.1"
+            fapi: "0.170.0+26.3"
     steps:
       - uses: actions/checkout@v4
       - name: Set up JDK 25
@@ -17,10 +28,10 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.7.1'
-      - name: Build Mod
-        run: gradle build
-      - name: Upload JAR
+      - name: Build Mod (${{ matrix.mc }})
+        run: gradle build -Ptarget_mc=${{ matrix.mc }} -Pminecraft_version=${{ matrix.mc }} -Ploader_version=${{ matrix.loader }} -Pfabric_version=${{ matrix.fapi }} -Parchives_base_name=dianalite-${{ matrix.mc }}
+      - name: Upload JAR (${{ matrix.mc }})
         uses: actions/upload-artifact@v4
         with:
-          name: DianaLite-26.2
-          path: build/libs/dianalite-*.jar
+          name: DianaLite-${{ matrix.mc }}
+          path: build/libs/dianalite-${{ matrix.mc }}-*.jar

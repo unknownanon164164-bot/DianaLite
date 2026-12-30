@@ -35,3 +35,12 @@ java {
     sourceCompatibility = JavaVersion.VERSION_25
     targetCompatibility = JavaVersion.VERSION_25
 }
+
+def targetMc = project.hasProperty("target_mc") ? project.property("target_mc") : "26.2"
+sourceSets {
+    main {
+        java {
+            srcDir(targetMc == "26.3" ? "src/v26_3/java" : "src/v26_2/java")
+        }
+    }
+}
