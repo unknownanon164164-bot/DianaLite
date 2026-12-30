@@ -4,7 +4,7 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.monster.EnderMan;
+import net.minecraft.world.entity.monster.Enderman;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.scores.DisplaySlot;
@@ -133,12 +133,12 @@ public class VoidgloomTracker {
         List myOwnerStands = new ArrayList();
         List otherOwnerStands = new ArrayList();
         Entity lockedStand = null;
-        EnderMan lockedEm = null;
+        Enderman lockedEm = null;
 
         for (Entity ent : mc.level.entitiesForRendering()) {
             if (ent == mc.player) continue;
-            if (ent instanceof EnderMan) {
-                if (ent.getId() == lockedEndermanId) lockedEm = (EnderMan) ent;
+            if (ent instanceof Enderman) {
+                if (ent.getId() == lockedEndermanId) lockedEm = (Enderman) ent;
                 continue;
             }
             String clean = readCleanName(ent);
@@ -227,7 +227,7 @@ public class VoidgloomTracker {
         lastSeenMs = now;
         bossActive = true;
 
-        EnderMan bossEntity = (lockedEm != null && lockedEm.isAlive()) ? lockedEm : findBossEnderman(mc, myBossStand);
+        Enderman bossEntity = (lockedEm != null && lockedEm.isAlive()) ? lockedEm : findBossEnderman(mc, myBossStand);
         if (bossEntity != null) {
             lockedEndermanId = bossEntity.getId();
             Entity vehicle = bossEntity.getVehicle();
@@ -269,14 +269,14 @@ public class VoidgloomTracker {
         }
     }
 
-    private static EnderMan findBossEnderman(Minecraft mc, Entity stand) {
+    private static Enderman findBossEnderman(Minecraft mc, Entity stand) {
         AABB under = new AABB(stand.getX() - 1.5, stand.getY() - 3.5, stand.getZ() - 1.5,
                 stand.getX() + 1.5, stand.getY() + 0.5, stand.getZ() + 1.5);
-        EnderMan closest = null;
+        Enderman closest = null;
         double bestDist = 36.0;
         for (Entity cand : mc.level.getEntities(stand, under)) {
-            if (cand instanceof EnderMan) {
-                EnderMan em = (EnderMan) cand;
+            if (cand instanceof Enderman) {
+                Enderman em = (Enderman) cand;
                 if (em.isAlive()) {
                     double d = em.distanceToSqr(stand);
                     if (d == Math.min(bestDist, d)) { bestDist = d; closest = em; }

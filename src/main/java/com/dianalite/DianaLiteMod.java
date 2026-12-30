@@ -18,7 +18,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionResult;
-import org.lwjgl.glfw.GLFW;
+
 
 public class DianaLiteMod implements ClientModInitializer {
     public static KeyMapping clearWaypointsKey;
@@ -69,11 +69,11 @@ public class DianaLiteMod implements ClientModInitializer {
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> { PartyCommands.saveStats(); DianaConfig.save(); });
         PartyCommands.loadStats();
         PriceTracker.refreshIfNeeded();
-        openMenuKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.dianalite.open_menu", GLFW.GLFW_KEY_UNKNOWN, KeyMapping.Category.MISC));
-        clearWaypointsKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.dianalite.clear_waypoints", GLFW.GLFW_KEY_UNKNOWN, KeyMapping.Category.MISC));
-        sphinxAnswerKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.dianalite.sphinx_answer", GLFW.GLFW_KEY_UNKNOWN, KeyMapping.Category.MISC));
-        lootshareKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.dianalite.lootshare", GLFW.GLFW_KEY_UNKNOWN, KeyMapping.Category.MISC));
-        warpWaypointKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.dianalite.warp_waypoint", GLFW.GLFW_KEY_UNKNOWN, KeyMapping.Category.MISC));
+        openMenuKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.dianalite.open_menu", com.mojang.blaze3d.platform.InputConstants.UNKNOWN.getValue(), KeyMapping.Category.MISC));
+        clearWaypointsKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.dianalite.clear_waypoints", com.mojang.blaze3d.platform.InputConstants.UNKNOWN.getValue(), KeyMapping.Category.MISC));
+        sphinxAnswerKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.dianalite.sphinx_answer", com.mojang.blaze3d.platform.InputConstants.UNKNOWN.getValue(), KeyMapping.Category.MISC));
+        lootshareKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.dianalite.lootshare", com.mojang.blaze3d.platform.InputConstants.UNKNOWN.getValue(), KeyMapping.Category.MISC));
+        warpWaypointKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.dianalite.warp_waypoint", com.mojang.blaze3d.platform.InputConstants.UNKNOWN.getValue(), KeyMapping.Category.MISC));
 
         ClientReceiveMessageEvents.GAME.register((message, overlay) -> { if (!overlay) handleIncoming(message); });
         ClientReceiveMessageEvents.CHAT.register((message, signed, sender, params, ts) -> handleIncoming(message));

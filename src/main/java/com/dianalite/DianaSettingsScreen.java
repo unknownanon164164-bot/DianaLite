@@ -7,7 +7,6 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import org.lwjgl.glfw.GLFW;
 import java.util.*;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
@@ -20,13 +19,16 @@ public class DianaSettingsScreen extends Screen {
     public static String pendingSearch = null;
     private static boolean autoFocusSearch = false, movingHud = false;
     private static int dragTarget = 0, dragOffX = 0, dragOffY = 0;
+    private static boolean mouseDown = false;
     private EditBox searchBox;
     private String lastQuery = "";
     private final List<Entry> visibleEntries = new ArrayList<>();
 
     public DianaSettingsScreen() { super(Component.literal("DianaLite")); }
     public static boolean isMovingHud() { return movingHud; }
-    @Override public void removed() { movingHud = false; super.removed(); }
+    @Override public void removed() { movingHud = false; mouseDown = false; super.removed(); }
+    @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent e, boolean d) { if (movingHud && e.button() == 0) { mouseDown = true; return true; } return super.mouseClicked(e, d); }
+    @Override public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent e) { if (e.button() == 0) mouseDown = false; return super.mouseReleased(e); }
 
     public static DianaSettingsScreen openWithSearch(String query) {
         DianaSettingsScreen scr = new DianaSettingsScreen();
@@ -194,7 +196,7 @@ public class DianaSettingsScreen extends Screen {
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
         if (movingHud) {
             int hx = DianaConfig.hudX, hy = DianaConfig.hudY, lx = DianaConfig.lsHudX, ly = DianaConfig.lsHudY, vx = DianaConfig.vgHudX, vy = DianaConfig.vgHudY, bx = (this.width / 2 - 91) + DianaConfig.bossBarOffsetX, by = 12 + DianaConfig.bossBarOffsetY;
-            boolean down = this.minecraft != null && GLFW.glfwGetMouseButton(this.minecraft.getWindow().handle(), GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
+            boolean down = mouseDown;
             if (down) {
                 if (dragTarget == 0) {
                     if (DianaConfig.moveBossBar && mouseX >= bx - 2 && mouseX <= bx + 184 && mouseY >= by - 11 && mouseY <= by + 7) { dragTarget = 4; dragOffX = mouseX - bx; dragOffY = mouseY - by; }

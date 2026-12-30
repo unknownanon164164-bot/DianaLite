@@ -17,18 +17,11 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.7.1'
-      - name: Inspect 26.3 Mappings
+      - name: Inspect 26.3 RenderPipelines
         run: |
           gradle compileJava || true
-          MC_JAR=$(find .gradle ~/.gradle -name "*minecraft*mapped*.jar" -o -name "*minecraft-clientOnly*.jar" 2>/dev/null | head -n 1)
+          MC_JAR=$(find .gradle ~/.gradle -name "*26.3*.jar" | grep -E "minecraft|merged" | head -n 1)
           echo "MC_JAR=$MC_JAR"
-          echo "=== RenderPipelines ==="
           javap -cp "$MC_JAR" net.minecraft.client.renderer.RenderPipelines | head -n 45
-          echo "=== PoseStack ==="
           javap -cp "$MC_JAR" com.mojang.blaze3d.vertex.PoseStack
-          echo "=== ClientboundLevelParticlesPacket ==="
           javap -cp "$MC_JAR" net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket
-          echo "=== Screen mouse ==="
-          javap -cp "$MC_JAR" net.minecraft.client.gui.screens.Screen | grep -i "mouse"
-          echo "=== Enderman ==="
-          javap -cp "$MC_JAR" net.minecraft.world.entity.monster.Enderman | head -n 5
