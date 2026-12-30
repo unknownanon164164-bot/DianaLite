@@ -208,7 +208,7 @@ public class SafariHighlighter {
             Vec3 rel = t.pos.subtract(camPos);
             context.poseStack().pushPose();
             context.poseStack().translate(rel.x, rel.y, rel.z);
-            context.poseStack().mulPose(mc.gameRenderer.mainCamera().rotation());
+            context.poseStack().rotate(mc.gameRenderer.mainCamera().rotation());
             float sc = t.label.contains("STRING") ? 0.044f : 0.028f;
             context.poseStack().scale(sc, -sc, sc);
             float xOffset = -font.width(text) / 2.0f;

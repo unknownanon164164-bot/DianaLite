@@ -13,13 +13,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public class ClientPacketListenerMixin {
     @Inject(method = "handleParticleEvent", at = @At("TAIL"))
     private void dianalite$onParticle(ClientboundLevelParticlesPacket packet, CallbackInfo ci) {
-        var type = packet.getParticle().getType();
+        var type = packet.particle().getType();
         if (type == ParticleTypes.END_ROD
                 || type == ParticleTypes.FIREWORK
                 || type == ParticleTypes.HAPPY_VILLAGER
                 || type == ParticleTypes.WAX_ON
                 || type == ParticleTypes.ELECTRIC_SPARK) {
-            SafariHighlighter.onSparkleParticle(packet.getX(), packet.getY(), packet.getZ());
+            SafariHighlighter.onSparkleParticle(packet.x(), packet.y(), packet.z());
         }
     }
 }
