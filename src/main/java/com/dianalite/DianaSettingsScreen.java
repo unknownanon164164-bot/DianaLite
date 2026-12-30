@@ -12,7 +12,7 @@ import java.util.function.Consumer;
 
 public class DianaSettingsScreen extends Screen {
     private record Entry(String group, String name, String desc, BooleanSupplier get, Consumer<Boolean> set, String subTarget, int modeType) {}
-    private static final String[] TABS = {"Diana", "Safari", "Slayer"};
+    private static final String[] TABS = {"Diana", "Safari", "Slayer", "Misc"};
     private static String activeView = "Diana";
     private static int page = 0;
     public static String pendingSearch = null;
@@ -55,7 +55,7 @@ public class DianaSettingsScreen extends Screen {
         l.add(new Entry("Safari", "Hideyho Finder", "Highlight Hideyho critters", () -> DianaConfig.hideyhoFinder, v -> DianaConfig.hideyhoFinder = v, null, 0));
         l.add(new Entry("Safari", "Hideonwall Highlight", "Highlight wall critters", () -> DianaConfig.hideonwallHighlight, v -> DianaConfig.hideonwallHighlight = v, null, 0));
         l.add(new Entry("Slayer", "Voidgloom Hitphase HUD", "Live hits left & damage until next Voidgloom hitphase", () -> DianaConfig.voidgloomOverlay, v -> DianaConfig.voidgloomOverlay = v, null, 0));
-        l.add(new Entry("Slayer", "Move Boss Bar", "Relocate vanilla Boss Bar in Move HUD", () -> DianaConfig.moveBossBar, v -> DianaConfig.moveBossBar = v, null, 0));
+        l.add(new Entry("Misc", "Move Boss Bar", "Relocate vanilla Boss Bar in Move HUD", () -> DianaConfig.moveBossBar, v -> DianaConfig.moveBossBar = v, null, 0));
         l.add(new Entry("Safari", "Bloodbat Highlight", "Highlight Bloodbat critters", () -> DianaConfig.bloodbatHighlight, v -> DianaConfig.bloodbatHighlight = v, null, 0));
 
         l.add(new Entry("Warps", "/warp hub", "Hub spawn warp", () -> DianaConfig.warpHub, v -> DianaConfig.warpHub = v, null, 0));
