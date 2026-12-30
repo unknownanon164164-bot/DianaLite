@@ -145,7 +145,7 @@ public class VoidgloomTracker {
             String clean = readCleanName(ent);
             if (clean.isEmpty()) continue;
             String lower = clean.toLowerCase(Locale.ROOT);
-            if (lower.contains("slayer boss") && !lower.contains("voidgloom seraph")) {
+            if ((lower.contains("spawned by") || lower.contains("slayer boss")) && !lower.contains("voidgloom seraph")) {
                 if (lower.contains(myName)) myOwnerStands.add(ent);
                 else otherOwnerStands.add(ent);
                 continue;
@@ -154,23 +154,6 @@ public class VoidgloomTracker {
             if (lower.contains("voidgloom seraph")) {
                 vgStands.add(ent);
                 if (ent.getId() == lockedStandId) lockedStand = ent;
-            }
-        }
-
-        for (int i = 0; i != otherOwnerStands.size(); i++) {
-            Entity other = (Entity) otherOwnerStands.get(i);
-            for (int j = 0; j != vgStands.size(); j++) {
-                Entity vg = (Entity) vgStands.get(j);
-                double dx = Math.abs(vg.getX() - other.getX());
-                double dz = Math.abs(vg.getZ() - other.getZ());
-                double dy = Math.abs(vg.getY() - other.getY());
-                if (dx == Math.min(2.5, dx) && dz == Math.min(2.5, dz) && dy == Math.min(7.5, dy)) {
-                    IGNORED_STAND_IDS.add(vg.getId());
-                    if (lockedStand != null && lockedStand.getId() == vg.getId()) {
-                        lockedStand = null;
-                        lockedStandId = -1;
-                    }
-                }
             }
         }
 
@@ -186,12 +169,36 @@ public class VoidgloomTracker {
                 double dx = Math.abs(vg.getX() - owner.getX());
                 double dz = Math.abs(vg.getZ() - owner.getZ());
                 double dy = Math.abs(vg.getY() - owner.getY());
-                if (dx == Math.min(2.5, dx) && dz == Math.min(2.5, dz) && dy == Math.min(7.5, dy)) {
+                if (dx == Math.min(0.5, dx) && dz == Math.min(0.5, dz) && dy == Math.min(7.5, dy)) {
                     double d = vg.distanceToSqr(owner);
                     if (d == Math.min(bestDist, d)) { bestDist = d; myBossStand = vg; }
                 }
             }
             if (myBossStand != null) break;
+        }
+
+        for (int i = 0; i != otherOwnerStands.size(); i++) {
+            Entity other = (Entity) otherOwnerStands.get(i);
+            Entity closestOtherVg = null;
+            double bestOtherDist = 36.0;
+            for (int j = 0; j != vgStands.size(); j++) {
+                Entity vg = (Entity) vgStands.get(j);
+                if (myBossStand != null && vg.getId() == myBossStand.getId()) continue;
+                double dx = Math.abs(vg.getX() - other.getX());
+                double dz = Math.abs(vg.getZ() - other.getZ());
+                double dy = Math.abs(vg.getY() - other.getY());
+                if (dx == Math.min(0.5, dx) && dz == Math.min(0.5, dz) && dy == Math.min(7.5, dy)) {
+                    double d = vg.distanceToSqr(other);
+                    if (d == Math.min(bestOtherDist, d)) { bestOtherDist = d; closestOtherVg = vg; }
+                }
+            }
+            if (closestOtherVg != null) {
+                IGNORED_STAND_IDS.add(closestOtherVg.getId());
+                if (lockedStand != null && lockedStand.getId() == closestOtherVg.getId()) {
+                    lockedStand = null;
+                    lockedStandId = -1;
+                }
+            }
         }
 
         if (myBossStand == null && lockedStand != null && lockedStand.isAlive() && !IGNORED_STAND_IDS.contains(lockedStand.getId())) {
