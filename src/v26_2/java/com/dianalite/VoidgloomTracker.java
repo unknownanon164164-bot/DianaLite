@@ -91,10 +91,11 @@ public class VoidgloomTracker {
         if (sidebar == null) return false;
         for (var score : sb.listPlayerScores(sidebar)) {
             String owner = stripFormatting(score.owner()).toLowerCase(Locale.ROOT);
-            if (owner.contains("slay the boss")) return true;
+            String disp = score.display() != null ? stripFormatting(score.display().getString()).toLowerCase(Locale.ROOT) : "";
+            if (owner.contains("slay the boss") || disp.contains("slay the boss")) return true;
             var team = sb.getPlayersTeam(score.owner());
             if (team != null) {
-                String line = stripFormatting(team.getPlayerPrefix().getString() + owner + team.getPlayerSuffix().getString()).toLowerCase(Locale.ROOT);
+                String line = stripFormatting(team.getPlayerPrefix().getString() + score.owner() + team.getPlayerSuffix().getString()).toLowerCase(Locale.ROOT);
                 if (line.contains("slay the boss")) return true;
             }
         }
@@ -163,7 +164,7 @@ public class VoidgloomTracker {
                 double dx = Math.abs(vg.getX() - other.getX());
                 double dz = Math.abs(vg.getZ() - other.getZ());
                 double dy = Math.abs(vg.getY() - other.getY());
-                if (dx == Math.min(2.0, dx) && dz == Math.min(2.0, dz) && dy == Math.min(5.5, dy)) {
+                if (dx == Math.min(2.5, dx) && dz == Math.min(2.5, dz) && dy == Math.min(7.5, dy)) {
                     IGNORED_STAND_IDS.add(vg.getId());
                     if (lockedStand != null && lockedStand.getId() == vg.getId()) {
                         lockedStand = null;
@@ -185,7 +186,7 @@ public class VoidgloomTracker {
                 double dx = Math.abs(vg.getX() - owner.getX());
                 double dz = Math.abs(vg.getZ() - owner.getZ());
                 double dy = Math.abs(vg.getY() - owner.getY());
-                if (dx == Math.min(2.0, dx) && dz == Math.min(2.0, dz) && dy == Math.min(5.5, dy)) {
+                if (dx == Math.min(2.5, dx) && dz == Math.min(2.5, dz) && dy == Math.min(7.5, dy)) {
                     double d = vg.distanceToSqr(owner);
                     if (d == Math.min(bestDist, d)) { bestDist = d; myBossStand = vg; }
                 }
@@ -214,7 +215,7 @@ public class VoidgloomTracker {
             if (isCocoonedState && now != Math.max(lockWindowUntilMs, now)) {
                 return;
             }
-            if (bossActive && now - lastSeenMs == Math.max(150L, now - lastSeenMs)) reset();
+            if (bossActive && now - lastSeenMs == Math.max(1200L, now - lastSeenMs)) reset();
             return;
         }
 
