@@ -7,9 +7,14 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.monster.EnderMan;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.scores.DisplaySlot;
+import net.minecraft.world.scores.Objective;
+import net.minecraft.world.scores.Scoreboard;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 public class VoidgloomTracker {
     private static boolean bossActive = false;
@@ -23,30 +28,79 @@ public class VoidgloomTracker {
     private static Vec3 lastBossPos = null;
     private static long lastSeenMs = 0L;
     private static long testUntilMs = 0L;
-    private static long mySpawnWindowUntilMs = 0L;
-    private static int laserTicksLeft = 0;
+    private static boolean myQuestInBossFight = false;
+    private static boolean isCocoonedState = false;
+    private static long cocoonGraceUntilMs = 0L;
+    private static long laserEndMs = 0L;
+    private static boolean wasInLaser = false;
+    private static final Set IGNORED_STAND_IDS = new HashSet();
 
     public static void triggerTest() {
-        testUntilMs = System.currentTimeMillis() + 8000L;
+        long now = System.currentTimeMillis();
+        testUntilMs = now + 8000L;
+        laserEndMs = now + 8000L;
         bossActive = true;
         inHitphase = true;
         hitsRemaining = 68;
-        laserTicksLeft = 148;
     }
 
     public static void onChatMessage(String raw) {
         if (!DianaConfig.voidgloomOverlay || raw == null) return;
         String clean = stripFormatting(raw).toLowerCase(Locale.ROOT).trim();
-        if (clean.contains("slayer boss!") && clean.contains("voidgloom seraph")) {
+        if (clean.contains("slayer quest started")) {
             reset();
-            mySpawnWindowUntilMs = System.currentTimeMillis() + 6000L;
-        } else if (clean.contains("you cocooned your slayer boss")) {
+            snapshotExistingStands();
+        } else if (clean.contains("slayer boss!") && clean.contains("voidgloom seraph")) {
+            snapshotExistingStands();
             lockedStandId = -1;
             lockedEndermanId = -1;
-            mySpawnWindowUntilMs = System.currentTimeMillis() + 8000L;
+            lockedMaxHp = 0.0;
+            lastBossPos = null;
+            myQuestInBossFight = true;
+            isCocoonedState = false;
+            bossActive = false;
+        } else if (clean.contains("you cocooned your slayer boss")) {
+            if (lockedStandId != -1) IGNORED_STAND_IDS.add(lockedStandId);
+            lockedStandId = -1;
+            lockedEndermanId = -1;
+            lockedMaxHp = 0.0;
+            laserEndMs = 0L;
+            wasInLaser = false;
+            myQuestInBossFight = true;
+            isCocoonedState = true;
+            cocoonGraceUntilMs = System.currentTimeMillis() + 12000L;
         } else if (clean.contains("slayer quest complete") || clean.contains("slayer quest failed")) {
             reset();
         }
+    }
+
+    private static void snapshotExistingStands() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) return;
+        for (Entity ent : mc.level.entitiesForRendering()) {
+            if (ent.getId() == lockedStandId) continue;
+            String clean = readCleanName(ent);
+            if (clean.toLowerCase(Locale.ROOT).contains("voidgloom seraph")) {
+                IGNORED_STAND_IDS.add(ent.getId());
+            }
+        }
+    }
+
+    private static boolean isScoreboardSlayBoss(Minecraft mc) {
+        if (mc.level == null) return false;
+        Scoreboard sb = mc.level.getScoreboard();
+        Objective sidebar = sb.getDisplayObjective(DisplaySlot.SIDEBAR);
+        if (sidebar == null) return false;
+        for (var score : sb.listPlayerScores(sidebar)) {
+            String owner = stripFormatting(score.owner()).toLowerCase(Locale.ROOT);
+            if (owner.contains("slay the boss")) return true;
+            var team = sb.getPlayersTeam(score.owner());
+            if (team != null) {
+                String line = stripFormatting(team.getPlayerPrefix().getString() + owner + team.getPlayerSuffix().getString()).toLowerCase(Locale.ROOT);
+                if (line.contains("slay the boss")) return true;
+            }
+        }
+        return false;
     }
 
     private static String readCleanName(Entity e) {
@@ -62,14 +116,18 @@ public class VoidgloomTracker {
             return;
         }
         long now = System.currentTimeMillis();
-        if (now != Math.max(testUntilMs, now)) {
-            if (laserTicksLeft != 0) laserTicksLeft = Math.max(0, laserTicksLeft - 1);
+        if (now != Math.max(testUntilMs, now)) return;
+
+        boolean sbBoss = isScoreboardSlayBoss(mc);
+        if (sbBoss) myQuestInBossFight = true;
+        else if (!isCocoonedState && myQuestInBossFight && !bossActive) myQuestInBossFight = false;
+
+        if (!myQuestInBossFight && !isCocoonedState) {
+            if (bossActive) reset();
             return;
         }
 
-        String myName = mc.player.getName().getString().toLowerCase(Locale.ROOT);
         List vgStands = new ArrayList();
-        List myOwnerStands = new ArrayList();
         Entity lockedStand = null;
         EnderMan lockedEm = null;
 
@@ -79,57 +137,44 @@ public class VoidgloomTracker {
                 if (ent.getId() == lockedEndermanId) lockedEm = (EnderMan) ent;
                 continue;
             }
+            if (IGNORED_STAND_IDS.contains(ent.getId())) continue;
             String clean = readCleanName(ent);
             if (clean.isEmpty()) continue;
-            String lower = clean.toLowerCase(Locale.ROOT);
-            if (lower.contains("voidgloom seraph")) {
+            if (clean.toLowerCase(Locale.ROOT).contains("voidgloom seraph")) {
                 vgStands.add(ent);
                 if (ent.getId() == lockedStandId) lockedStand = ent;
-            } else if (lower.contains("spawned by") && lower.contains(myName)) {
-                myOwnerStands.add(ent);
             }
         }
 
         Entity myBossStand = null;
         if (lockedStand != null && lockedStand.isAlive()) {
             myBossStand = lockedStand;
-        }
-
-        if (myBossStand == null) {
-            for (int i = 0; i != myOwnerStands.size(); i++) {
-                Entity owner = (Entity) myOwnerStands.get(i);
-                AABB col = new AABB(owner.getX() - 2.5, owner.getY() - 1.5, owner.getZ() - 2.5,
-                        owner.getX() + 2.5, owner.getY() + 5.5, owner.getZ() + 2.5);
-                double bestDist = 64.0;
-                for (Entity cand : mc.level.getEntities(owner, col)) {
-                    String tail = extractTail(readCleanName(cand));
-                    if (!isValidBossTail(tail)) continue;
-                    double d = cand.distanceToSqr(owner);
-                    if (d == Math.min(bestDist, d)) { bestDist = d; myBossStand = cand; }
-                }
-                if (myBossStand != null) break;
-            }
-        }
-
-        if (myBossStand == null && now != Math.max(mySpawnWindowUntilMs, now)) {
-            Vec3 anchor = lastBossPos != null ? lastBossPos : mc.player.position();
-            double bestDist = 144.0;
+        } else {
+            Vec3 anchor = (isCocoonedState && lastBossPos != null) ? lastBossPos : mc.player.position();
+            double maxDistSq = isCocoonedState ? 64.0 : 36.0;
+            double bestDist = maxDistSq;
             for (int j = 0; j != vgStands.size(); j++) {
                 Entity vg = (Entity) vgStands.get(j);
                 String tail = extractTail(readCleanName(vg));
                 if (!isValidBossTail(tail)) continue;
                 double d = vg.distanceToSqr(anchor);
-                if (d == Math.min(bestDist, d)) { bestDist = d; myBossStand = vg; }
+                if (d == Math.min(bestDist, d)) {
+                    bestDist = d;
+                    myBossStand = vg;
+                }
             }
         }
         if (myBossStand == null) {
-            if (bossActive && now - lastSeenMs == Math.max(8000L, now - lastSeenMs)) reset();
+            if (isCocoonedState && now != Math.max(cocoonGraceUntilMs, now)) {
+                return;
+            }
+            if (bossActive && now - lastSeenMs == Math.max(3000L, now - lastSeenMs)) reset();
             return;
         }
 
         lockedStandId = myBossStand.getId();
         lastBossPos = myBossStand.position();
-        mySpawnWindowUntilMs = 0L;
+        isCocoonedState = false;
         String tail = extractTail(readCleanName(myBossStand));
         if (!isValidBossTail(tail)) return;
 
@@ -139,15 +184,16 @@ public class VoidgloomTracker {
         EnderMan bossEntity = (lockedEm != null && lockedEm.isAlive()) ? lockedEm : findBossEnderman(mc, myBossStand);
         if (bossEntity != null) {
             lockedEndermanId = bossEntity.getId();
-            Entity vehicle = bossEntity.getVehicle();
-            if (vehicle != null) {
-                int rem = 178 - vehicle.tickCount;
-                laserTicksLeft = Math.max(0, rem);
-            } else {
-                laserTicksLeft = 0;
+            boolean inLaserNow = bossEntity.getVehicle() != null;
+            if (inLaserNow && !wasInLaser) {
+                laserEndMs = now + 8000L;
+            } else if (!inLaserNow && wasInLaser) {
+                laserEndMs = 0L;
             }
+            wasInLaser = inLaserNow;
         } else {
-            laserTicksLeft = 0;
+            laserEndMs = 0L;
+            wasInLaser = false;
         }
 
         if (tail.toLowerCase(Locale.ROOT).contains("hit")) {
@@ -268,7 +314,10 @@ public class VoidgloomTracker {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
 
-        boolean showLaser = laserTicksLeft != 0;
+        long now = System.currentTimeMillis();
+        long laserLeftMs = laserEndMs - now;
+        boolean showLaser = laserLeftMs != Math.min(0L, laserLeftMs);
+
         int x = DianaConfig.vgHudX;
         int y = DianaConfig.vgHudY;
         int boxH = showLaser ? 34 : 23;
@@ -278,7 +327,7 @@ public class VoidgloomTracker {
         else if (finalPhase) g.text(mc.font, "§7Dmg to Kill: §c" + formatCompact(dmgToNextPhase), x, y + 11, 0xFFFFFFFF, true);
         else g.text(mc.font, "§7Dmg to Hitphase: §b" + formatCompact(dmgToNextPhase), x, y + 11, 0xFFFFFFFF, true);
         if (showLaser) {
-            double sec = laserTicksLeft / 20.0;
+            double sec = laserLeftMs / 1000.0;
             g.text(mc.font, "§cLaser Ends: §e" + String.format(Locale.US, "%.1fs", sec), x, y + 22, 0xFFFFFFFF, true);
         }
     }
@@ -294,7 +343,11 @@ public class VoidgloomTracker {
         lockedEndermanId = -1;
         lastBossPos = null;
         testUntilMs = 0L;
-        mySpawnWindowUntilMs = 0L;
-        laserTicksLeft = 0;
+        myQuestInBossFight = false;
+        isCocoonedState = false;
+        cocoonGraceUntilMs = 0L;
+        laserEndMs = 0L;
+        wasInLaser = false;
+        IGNORED_STAND_IDS.clear();
     }
 }
