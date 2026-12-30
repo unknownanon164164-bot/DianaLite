@@ -69,11 +69,11 @@ public class DianaLiteMod implements ClientModInitializer {
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> { PartyCommands.saveStats(); DianaConfig.save(); });
         PartyCommands.loadStats();
         PriceTracker.refreshIfNeeded();
-        openMenuKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.dianalite.open_menu", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, KeyMapping.Category.MISC));
-        clearWaypointsKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.dianalite.clear_waypoints", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, KeyMapping.Category.MISC));
-        sphinxAnswerKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.dianalite.sphinx_answer", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, KeyMapping.Category.MISC));
-        lootshareKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.dianalite.lootshare", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, KeyMapping.Category.MISC));
-        warpWaypointKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.dianalite.warp_waypoint", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, KeyMapping.Category.MISC));
+        openMenuKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.dianalite.open_menu", GLFW.GLFW_KEY_UNKNOWN, KeyMapping.Category.MISC));
+        clearWaypointsKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.dianalite.clear_waypoints", GLFW.GLFW_KEY_UNKNOWN, KeyMapping.Category.MISC));
+        sphinxAnswerKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.dianalite.sphinx_answer", GLFW.GLFW_KEY_UNKNOWN, KeyMapping.Category.MISC));
+        lootshareKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.dianalite.lootshare", GLFW.GLFW_KEY_UNKNOWN, KeyMapping.Category.MISC));
+        warpWaypointKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.dianalite.warp_waypoint", GLFW.GLFW_KEY_UNKNOWN, KeyMapping.Category.MISC));
 
         ClientReceiveMessageEvents.GAME.register((message, overlay) -> { if (!overlay) handleIncoming(message); });
         ClientReceiveMessageEvents.CHAT.register((message, signed, sender, params, ts) -> handleIncoming(message));
