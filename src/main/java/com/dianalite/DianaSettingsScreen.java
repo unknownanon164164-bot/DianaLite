@@ -4,7 +4,9 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import org.lwjgl.glfw.GLFW;
 import java.util.*;
 import java.util.function.BooleanSupplier;
@@ -218,7 +220,7 @@ public class DianaSettingsScreen extends Screen {
             g.fill(vx - 3, vy - 3, vx + 150, vy + 23, 0xF205070B);
             g.text(this.font, "§5§lVoidgloom Seraph", vx, vy, 0xFFFFFFFF, true);
             g.text(this.font, "§dHits Left: §e§l42", vx, vy + 11, 0xFFFFFFFF, true);
-            if (DianaConfig.moveBossBar) { bx = (this.width / 2 - 91) + DianaConfig.bossBarOffsetX; by = 12 + DianaConfig.bossBarOffsetY; g.fill(bx, by, bx + 182, by + 5, 0xFF3A123A); g.fill(bx, by, bx + 145, by + 5, 0xFFEC00EC); g.centeredText(this.font, "§fBoss Bar", bx + 91, by - 9, 0xFFFFFFFF); }
+            if (DianaConfig.moveBossBar) { bx = (this.width / 2 - 91) + DianaConfig.bossBarOffsetX; by = 12 + DianaConfig.bossBarOffsetY; g.blitSprite(RenderPipelines.GUI_TEXTURED, Identifier.withDefaultNamespace("boss_bar/pink_background"), bx, by, 182, 5); g.blitSprite(RenderPipelines.GUI_TEXTURED, Identifier.withDefaultNamespace("boss_bar/pink_progress"), 182, 5, 0, 0, bx, by, 145, 5); g.centeredText(this.font, "§fBoss Bar", bx + 91, by - 9, 0xFFFFFFFF); }
             g.centeredText(this.font, "§fDrag any HUD overlay with your mouse", this.width / 2, this.height - 22, 0xFFCBD5E1);
             super.extractRenderState(g, mouseX, mouseY, delta);
             return;
