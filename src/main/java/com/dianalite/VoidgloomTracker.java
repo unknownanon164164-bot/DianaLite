@@ -31,17 +31,15 @@ public class VoidgloomTracker {
     private static boolean myQuestInBossFight = false;
     private static boolean isCocoonedState = false;
     private static long cocoonGraceUntilMs = 0L;
-    private static long laserEndMs = 0L;
-    private static boolean wasInLaser = false;
+    private static int laserTicksLeft = 0;
     private static final Set IGNORED_STAND_IDS = new HashSet();
 
     public static void triggerTest() {
-        long now = System.currentTimeMillis();
-        testUntilMs = now + 8000L;
-        laserEndMs = now + 8000L;
+        testUntilMs = System.currentTimeMillis() + 8000L;
         bossActive = true;
         inHitphase = true;
         hitsRemaining = 68;
+        laserTicksLeft = 164;
     }
 
     public static void onChatMessage(String raw) {
@@ -64,8 +62,7 @@ public class VoidgloomTracker {
             lockedStandId = -1;
             lockedEndermanId = -1;
             lockedMaxHp = 0.0;
-            laserEndMs = 0L;
-            wasInLaser = false;
+            laserTicksLeft = 0;
             myQuestInBossFight = true;
             isCocoonedState = true;
             cocoonGraceUntilMs = System.currentTimeMillis() + 12000L;
@@ -116,7 +113,10 @@ public class VoidgloomTracker {
             return;
         }
         long now = System.currentTimeMillis();
-        if (now != Math.max(testUntilMs, now)) return;
+        if (now != Math.max(testUntilMs, now)) {
+            if (laserTicksLeft != 0) laserTicksLeft = Math.max(0, laserTicksLeft - 1);
+            return;
+        }
 
         boolean sbBoss = isScoreboardSlayBoss(mc);
         if (sbBoss) myQuestInBossFight = true;
@@ -184,16 +184,15 @@ public class VoidgloomTracker {
         EnderMan bossEntity = (lockedEm != null && lockedEm.isAlive()) ? lockedEm : findBossEnderman(mc, myBossStand);
         if (bossEntity != null) {
             lockedEndermanId = bossEntity.getId();
-            boolean inLaserNow = bossEntity.getVehicle() != null;
-            if (inLaserNow && !wasInLaser) {
-                laserEndMs = now + 8000L;
-            } else if (!inLaserNow && wasInLaser) {
-                laserEndMs = 0L;
+            Entity vehicle = bossEntity.getVehicle();
+            if (vehicle != null) {
+                int rem = 164 - vehicle.tickCount;
+                laserTicksLeft = Math.max(0, rem);
+            } else {
+                laserTicksLeft = 0;
             }
-            wasInLaser = inLaserNow;
         } else {
-            laserEndMs = 0L;
-            wasInLaser = false;
+            laserTicksLeft = 0;
         }
 
         if (tail.toLowerCase(Locale.ROOT).contains("hit")) {
@@ -314,10 +313,7 @@ public class VoidgloomTracker {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
 
-        long now = System.currentTimeMillis();
-        long laserLeftMs = laserEndMs - now;
-        boolean showLaser = laserLeftMs != Math.min(0L, laserLeftMs);
-
+        boolean showLaser = laserTicksLeft != 0;
         int x = DianaConfig.vgHudX;
         int y = DianaConfig.vgHudY;
         int boxH = showLaser ? 34 : 23;
@@ -327,7 +323,7 @@ public class VoidgloomTracker {
         else if (finalPhase) g.text(mc.font, "§7Dmg to Kill: §c" + formatCompact(dmgToNextPhase), x, y + 11, 0xFFFFFFFF, true);
         else g.text(mc.font, "§7Dmg to Hitphase: §b" + formatCompact(dmgToNextPhase), x, y + 11, 0xFFFFFFFF, true);
         if (showLaser) {
-            double sec = laserLeftMs / 1000.0;
+            double sec = laserTicksLeft / 20.0;
             g.text(mc.font, "§cLaser Ends: §e" + String.format(Locale.US, "%.1fs", sec), x, y + 22, 0xFFFFFFFF, true);
         }
     }
@@ -346,8 +342,7 @@ public class VoidgloomTracker {
         myQuestInBossFight = false;
         isCocoonedState = false;
         cocoonGraceUntilMs = 0L;
-        laserEndMs = 0L;
-        wasInLaser = false;
+        laserTicksLeft = 0;
         IGNORED_STAND_IDS.clear();
     }
 }
