@@ -70,6 +70,9 @@ public class DianaConfig {
     public static int lsHudY = 40;
     public static int vgHudX = 10;
     public static int vgHudY = 85;
+    public static boolean moveBossBar = false;
+    public static int bossBarOffsetX = 0;
+    public static int bossBarOffsetY = 0;
 
     private static final Path CONFIG_PATH = FabricLoader.getInstance().getConfigDir().resolve("dianalite.properties");
 
@@ -142,6 +145,9 @@ public class DianaConfig {
             lsHudY = Integer.parseInt(p.getProperty("lsHudY", "40"));
             vgHudX = Integer.parseInt(p.getProperty("vgHudX", "10"));
             vgHudY = Integer.parseInt(p.getProperty("vgHudY", "85"));
+            moveBossBar = Boolean.parseBoolean(p.getProperty("moveBossBar", "false"));
+            bossBarOffsetX = Integer.parseInt(p.getProperty("bossBarOffsetX", "0"));
+            bossBarOffsetY = Integer.parseInt(p.getProperty("bossBarOffsetY", "0"));
         } catch (Exception ignored) {}
     }
 
@@ -211,6 +217,9 @@ public class DianaConfig {
             p.setProperty("lsHudY", String.valueOf(lsHudY));
             p.setProperty("vgHudX", String.valueOf(vgHudX));
             p.setProperty("vgHudY", String.valueOf(vgHudY));
+            p.setProperty("moveBossBar", String.valueOf(moveBossBar));
+            p.setProperty("bossBarOffsetX", String.valueOf(bossBarOffsetX));
+            p.setProperty("bossBarOffsetY", String.valueOf(bossBarOffsetY));
             p.store(out, "DianaLite Settings");
         } catch (Exception ignored) {}
     }

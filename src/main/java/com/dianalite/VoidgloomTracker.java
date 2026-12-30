@@ -30,7 +30,7 @@ public class VoidgloomTracker {
     private static long testUntilMs = 0L;
     private static boolean myQuestInBossFight = false;
     private static boolean isCocoonedState = false;
-    private static long cocoonGraceUntilMs = 0L;
+    private static long lockWindowUntilMs = 0L;
     private static int laserTicksLeft = 0;
     private static final Set IGNORED_STAND_IDS = new HashSet();
 
@@ -57,6 +57,7 @@ public class VoidgloomTracker {
             myQuestInBossFight = true;
             isCocoonedState = false;
             bossActive = false;
+            lockWindowUntilMs = System.currentTimeMillis() + 3500L;
         } else if (clean.contains("you cocooned your slayer boss")) {
             if (lockedStandId != -1) IGNORED_STAND_IDS.add(lockedStandId);
             lockedStandId = -1;
@@ -65,8 +66,8 @@ public class VoidgloomTracker {
             laserTicksLeft = 0;
             myQuestInBossFight = true;
             isCocoonedState = true;
-            cocoonGraceUntilMs = System.currentTimeMillis() + 12000L;
-        } else if (clean.contains("slayer quest complete") || clean.contains("slayer quest failed")) {
+            lockWindowUntilMs = System.currentTimeMillis() + 10000L;
+        } else if (clean.contains("your slayer kill gave you") || clean.contains("boss slain") || clean.contains("slayer quest complete") || clean.contains("slayer quest failed")) {
             reset();
         }
     }
@@ -127,7 +128,10 @@ public class VoidgloomTracker {
             return;
         }
 
+        String myName = mc.player.getName().getString().toLowerCase(Locale.ROOT);
         List vgStands = new ArrayList();
+        List myOwnerStands = new ArrayList();
+        List otherOwnerStands = new ArrayList();
         Entity lockedStand = null;
         EnderMan lockedEm = null;
 
@@ -137,38 +141,80 @@ public class VoidgloomTracker {
                 if (ent.getId() == lockedEndermanId) lockedEm = (EnderMan) ent;
                 continue;
             }
-            if (IGNORED_STAND_IDS.contains(ent.getId())) continue;
             String clean = readCleanName(ent);
             if (clean.isEmpty()) continue;
-            if (clean.toLowerCase(Locale.ROOT).contains("voidgloom seraph")) {
+            String lower = clean.toLowerCase(Locale.ROOT);
+            if (lower.contains("slayer boss") && !lower.contains("voidgloom seraph")) {
+                if (lower.contains(myName)) myOwnerStands.add(ent);
+                else otherOwnerStands.add(ent);
+                continue;
+            }
+            if (IGNORED_STAND_IDS.contains(ent.getId())) continue;
+            if (lower.contains("voidgloom seraph")) {
                 vgStands.add(ent);
                 if (ent.getId() == lockedStandId) lockedStand = ent;
             }
         }
 
-        Entity myBossStand = null;
-        if (lockedStand != null && lockedStand.isAlive()) {
-            myBossStand = lockedStand;
-        } else {
-            Vec3 anchor = (isCocoonedState && lastBossPos != null) ? lastBossPos : mc.player.position();
-            double maxDistSq = isCocoonedState ? 64.0 : 36.0;
-            double bestDist = maxDistSq;
+        for (int i = 0; i != otherOwnerStands.size(); i++) {
+            Entity other = (Entity) otherOwnerStands.get(i);
             for (int j = 0; j != vgStands.size(); j++) {
                 Entity vg = (Entity) vgStands.get(j);
-                String tail = extractTail(readCleanName(vg));
-                if (!isValidBossTail(tail)) continue;
-                double d = vg.distanceToSqr(anchor);
-                if (d == Math.min(bestDist, d)) {
-                    bestDist = d;
-                    myBossStand = vg;
+                double dx = Math.abs(vg.getX() - other.getX());
+                double dz = Math.abs(vg.getZ() - other.getZ());
+                double dy = Math.abs(vg.getY() - other.getY());
+                if (dx == Math.min(2.0, dx) && dz == Math.min(2.0, dz) && dy == Math.min(5.5, dy)) {
+                    IGNORED_STAND_IDS.add(vg.getId());
+                    if (lockedStand != null && lockedStand.getId() == vg.getId()) {
+                        lockedStand = null;
+                        lockedStandId = -1;
+                    }
                 }
             }
         }
+
+        Entity myBossStand = null;
+        for (int i = 0; i != myOwnerStands.size(); i++) {
+            Entity owner = (Entity) myOwnerStands.get(i);
+            double bestDist = 36.0;
+            for (int j = 0; j != vgStands.size(); j++) {
+                Entity vg = (Entity) vgStands.get(j);
+                if (IGNORED_STAND_IDS.contains(vg.getId())) continue;
+                String tail = extractTail(readCleanName(vg));
+                if (!isValidBossTail(tail)) continue;
+                double dx = Math.abs(vg.getX() - owner.getX());
+                double dz = Math.abs(vg.getZ() - owner.getZ());
+                double dy = Math.abs(vg.getY() - owner.getY());
+                if (dx == Math.min(2.0, dx) && dz == Math.min(2.0, dz) && dy == Math.min(5.5, dy)) {
+                    double d = vg.distanceToSqr(owner);
+                    if (d == Math.min(bestDist, d)) { bestDist = d; myBossStand = vg; }
+                }
+            }
+            if (myBossStand != null) break;
+        }
+
+        if (myBossStand == null && lockedStand != null && lockedStand.isAlive() && !IGNORED_STAND_IDS.contains(lockedStand.getId())) {
+            myBossStand = lockedStand;
+        }
+
+        if (myBossStand == null && now != Math.max(lockWindowUntilMs, now)) {
+            Vec3 anchor = (isCocoonedState && lastBossPos != null) ? lastBossPos : mc.player.position();
+            double maxDistSq = isCocoonedState ? 36.0 : 20.25;
+            double bestDist = maxDistSq;
+            for (int j = 0; j != vgStands.size(); j++) {
+                Entity vg = (Entity) vgStands.get(j);
+                if (IGNORED_STAND_IDS.contains(vg.getId())) continue;
+                String tail = extractTail(readCleanName(vg));
+                if (!isValidBossTail(tail)) continue;
+                double d = vg.distanceToSqr(anchor);
+                if (d == Math.min(bestDist, d)) { bestDist = d; myBossStand = vg; }
+            }
+        }
         if (myBossStand == null) {
-            if (isCocoonedState && now != Math.max(cocoonGraceUntilMs, now)) {
+            if (isCocoonedState && now != Math.max(lockWindowUntilMs, now)) {
                 return;
             }
-            if (bossActive && now - lastSeenMs == Math.max(3000L, now - lastSeenMs)) reset();
+            if (bossActive && now - lastSeenMs == Math.max(150L, now - lastSeenMs)) reset();
             return;
         }
 
@@ -341,7 +387,7 @@ public class VoidgloomTracker {
         testUntilMs = 0L;
         myQuestInBossFight = false;
         isCocoonedState = false;
-        cocoonGraceUntilMs = 0L;
+        lockWindowUntilMs = 0L;
         laserTicksLeft = 0;
         IGNORED_STAND_IDS.clear();
     }

@@ -55,6 +55,7 @@ public class DianaSettingsScreen extends Screen {
         l.add(new Entry("Safari", "Hideyho Finder", "Highlight Hideyho critters", () -> DianaConfig.hideyhoFinder, v -> DianaConfig.hideyhoFinder = v, null, 0));
         l.add(new Entry("Safari", "Hideonwall Highlight", "Highlight wall critters", () -> DianaConfig.hideonwallHighlight, v -> DianaConfig.hideonwallHighlight = v, null, 0));
         l.add(new Entry("Slayer", "Voidgloom Hitphase HUD", "Live hits left & damage until next Voidgloom hitphase", () -> DianaConfig.voidgloomOverlay, v -> DianaConfig.voidgloomOverlay = v, null, 0));
+        l.add(new Entry("Slayer", "Move Boss Bar", "Relocate vanilla Boss Bar in Move HUD", () -> DianaConfig.moveBossBar, v -> DianaConfig.moveBossBar = v, null, 0));
         l.add(new Entry("Safari", "Bloodbat Highlight", "Highlight Bloodbat critters", () -> DianaConfig.bloodbatHighlight, v -> DianaConfig.bloodbatHighlight = v, null, 0));
 
         l.add(new Entry("Warps", "/warp hub", "Hub spawn warp", () -> DianaConfig.warpHub, v -> DianaConfig.warpHub = v, null, 0));
@@ -184,17 +185,19 @@ public class DianaSettingsScreen extends Screen {
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
         if (movingHud) {
-            int hx = DianaConfig.hudX, hy = DianaConfig.hudY, lx = DianaConfig.lsHudX, ly = DianaConfig.lsHudY, vx = DianaConfig.vgHudX, vy = DianaConfig.vgHudY;
+            int hx = DianaConfig.hudX, hy = DianaConfig.hudY, lx = DianaConfig.lsHudX, ly = DianaConfig.lsHudY, vx = DianaConfig.vgHudX, vy = DianaConfig.vgHudY, bx = (this.width / 2 - 91) + DianaConfig.bossBarOffsetX, by = 12 + DianaConfig.bossBarOffsetY;
             boolean down = this.minecraft != null && GLFW.glfwGetMouseButton(this.minecraft.getWindow().handle(), GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
             if (down) {
                 if (dragTarget == 0) {
-                    if (mouseX == Math.max(vx - 4, Math.min(vx + 150, mouseX)) && mouseY == Math.max(vy - 4, Math.min(vy + 24, mouseY))) { dragTarget = 3; dragOffX = mouseX - vx; dragOffY = mouseY - vy; }
+                    if (DianaConfig.moveBossBar && mouseX >= bx - 4 && mouseX <= bx + 186 && mouseY >= by - 4 && mouseY <= by + 22) { dragTarget = 4; dragOffX = mouseX - bx; dragOffY = mouseY - by; }
+                    else if (mouseX == Math.max(vx - 4, Math.min(vx + 150, mouseX)) && mouseY == Math.max(vy - 4, Math.min(vy + 24, mouseY))) { dragTarget = 3; dragOffX = mouseX - vx; dragOffY = mouseY - vy; }
                     else if (mouseX >= lx - 4 && mouseX <= lx + 145 && mouseY >= ly - 4 && mouseY <= ly + 44) { dragTarget = 2; dragOffX = mouseX - lx; dragOffY = mouseY - ly; }
                     else if (mouseX >= hx - 4 && mouseX <= hx + 165 && mouseY >= hy - 4 && mouseY <= hy + 36) { dragTarget = 1; dragOffX = mouseX - hx; dragOffY = mouseY - hy; }
                 }
                 if (dragTarget == 1) { DianaConfig.hudX = Math.max(2, Math.min(this.width - 165, mouseX - dragOffX)); DianaConfig.hudY = Math.max(2, Math.min(this.height - 36, mouseY - dragOffY)); }
                 else if (dragTarget == 2) { DianaConfig.lsHudX = Math.max(2, Math.min(this.width - 145, mouseX - dragOffX)); DianaConfig.lsHudY = Math.max(2, Math.min(this.height - 44, mouseY - dragOffY)); }
                 else if (dragTarget == 3) { DianaConfig.vgHudX = Math.max(2, Math.min(this.width - 150, mouseX - dragOffX)); DianaConfig.vgHudY = Math.max(2, Math.min(this.height - 24, mouseY - dragOffY)); }
+                else if (dragTarget == 4) { int nbx = Math.max(2, Math.min(this.width - 182, mouseX - dragOffX)); int nby = Math.max(2, Math.min(this.height - 20, mouseY - dragOffY)); DianaConfig.bossBarOffsetX = nbx - (this.width / 2 - 91); DianaConfig.bossBarOffsetY = nby - 12; }
             } else if (dragTarget != 0) { dragTarget = 0; DianaConfig.save(); }
             hx = DianaConfig.hudX; hy = DianaConfig.hudY; lx = DianaConfig.lsHudX; ly = DianaConfig.lsHudY;
             g.fill(hx - 3, hy - 3, hx + 162, hy + 28, 0xF205070B);
@@ -209,7 +212,8 @@ public class DianaSettingsScreen extends Screen {
             g.fill(vx - 3, vy - 3, vx + 150, vy + 23, 0xF205070B);
             g.text(this.font, "§5§lVoidgloom Seraph", vx, vy, 0xFFFFFFFF, true);
             g.text(this.font, "§dHits Left: §e§l42", vx, vy + 11, 0xFFFFFFFF, true);
-            g.centeredText(this.font, "§fDrag any HUD overlay with your mouse", this.width / 2, 12, 0xFFCBD5E1);
+            if (DianaConfig.moveBossBar) { bx = (this.width / 2 - 91) + DianaConfig.bossBarOffsetX; by = 12 + DianaConfig.bossBarOffsetY; g.fill(bx - 2, by - 2, bx + 184, by + 20, 0xF205070B); g.fill(bx, by + 11, bx + 182, by + 16, 0xFFAA00AA); g.centeredText(this.font, "§d§lBoss Bar (Drag Me)", bx + 91, by, 0xFFFFFFFF); }
+            g.centeredText(this.font, "§fDrag any HUD overlay with your mouse", this.width / 2, this.height - 22, 0xFFCBD5E1);
             super.extractRenderState(g, mouseX, mouseY, delta);
             return;
         }
