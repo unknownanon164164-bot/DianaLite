@@ -17,10 +17,15 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.7.1'
-      - name: Build Mod
-        run: gradle build
-      - name: Upload JAR
-        uses: actions/upload-artifact@v4
-        with:
-          name: DianaLite-26.3
-          path: build/libs/dianalite-*.jar
+      - name: Inspect 26.3 Mappings
+        run: |
+          gradle compileJava || true
+          MC_JAR=$(find ~/.gradle/caches/fabric-loom -name "*minecraft*mapped*.jar" | head -n 1)
+          echo "=== RenderPipelines ==="
+          javap -cp "$MC_JAR" net.minecraft.client.renderer.RenderPipelines | head -n 40
+          echo "=== PoseStack ==="
+          javap -cp "$MC_JAR" com.mojang.blaze3d.vertex.PoseStack
+          echo "=== ClientboundLevelParticlesPacket ==="
+          javap -cp "$MC_JAR" net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket
+          echo "=== Screen mouse ==="
+          javap -cp "$MC_JAR" net.minecraft.client.gui.screens.Screen | grep -i "mouse"
