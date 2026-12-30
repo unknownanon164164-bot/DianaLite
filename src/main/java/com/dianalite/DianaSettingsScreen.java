@@ -169,11 +169,6 @@ public class DianaSettingsScreen extends Screen {
                 addRenderableWidget(invisibleBtn(cx + cw - 82, cy + 3, 44, 16, () -> { DianaConfig.bossBarOffsetX = 0; DianaConfig.bossBarOffsetY = 0; DianaConfig.save(); }));
                 addRenderableWidget(invisibleBtn(cx, cy, cw - 84, 22, () -> { e.set.accept(!e.get.getAsBoolean()); DianaConfig.save(); }));
                 addRenderableWidget(invisibleBtn(cx + cw - 36, cy, 36, 22, () -> { e.set.accept(!e.get.getAsBoolean()); DianaConfig.save(); }));
-            } else if ("RESET_BOSSBAR".equals(e.subTarget)) {
-                int rbx = cx + cw - 82, rby = cy + 4;
-                boolean rbHov = mouseX >= rbx && mouseX <= rbx + 44 && mouseY >= rby && mouseY <= rby + 14;
-                g.fill(rbx, rby, rbx + 44, rby + 14, rbHov ? 0x33FF6B6B : 0x1AFF6B6B);
-                g.centeredText(this.font, "§cReset", rbx + 22, rby + 3, 0xFFFF8080);
             } else if (e.subTarget != null && q.isEmpty()) {
                 String target = e.subTarget;
                 addRenderableWidget(invisibleBtn(cx + cw - 82, cy + 3, 44, 16, () -> { activeView = target; page = 0; init(); }));
