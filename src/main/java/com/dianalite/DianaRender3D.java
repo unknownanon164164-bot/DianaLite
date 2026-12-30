@@ -1,17 +1,12 @@
 package com.dianalite;
 
-import com.mojang.blaze3d.PrimitiveTopology;
-import com.mojang.blaze3d.pipeline.BlendFunction;
-import com.mojang.blaze3d.pipeline.ColorTargetState;
-import com.mojang.blaze3d.pipeline.DepthStencilState;
-import com.mojang.blaze3d.pipeline.RenderPipeline;
-import com.mojang.blaze3d.platform.CompareOp;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.renderpearl.api.pipeline.CompareOp;
+import com.mojang.renderpearl.api.pipeline.DepthStencilState;
+import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.BindGroupLayouts;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
@@ -29,14 +24,8 @@ public class DianaRender3D {
     );
 
     private static final RenderPipeline QUADS_PIPELINE = RenderPipelines.register(
-        RenderPipeline.builder()
+        RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath("dianalite", "pipeline/quads_through_walls"))
-            .withVertexShader("core/position_color")
-            .withFragmentShader("core/position_color")
-            .withBindGroupLayout(BindGroupLayouts.MATRICES_PROJECTION)
-            .withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR)
-            .withPrimitiveTopology(PrimitiveTopology.QUADS)
-            .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
             .withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, false, 0.0f, 0.0f))
             .withCull(false)
             .build()
@@ -115,7 +104,6 @@ public class DianaRender3D {
         context.submitNodeCollector().submitCustomGeometry(pose, LINES_LAYER, (p, c) -> line(p, c, (float) (from.x - cam.x), (float) (from.y - cam.y), (float) (from.z - cam.z), (float) (to.x - cam.x), (float) (to.y - cam.y), (float) (to.z - cam.z), nx, ny, nz, col, lineWidth));
         pose.popPose();
     }
-
 
     private static void fillBox(PoseStack.Pose p, VertexConsumer c, float w, float h, float d, int col) {
         for (int s = 0; s != 2; s++) {
