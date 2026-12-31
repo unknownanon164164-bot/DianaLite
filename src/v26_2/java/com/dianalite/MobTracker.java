@@ -17,7 +17,7 @@ public class MobTracker {
     private static final Set<Integer> ALERTED_IDS = new HashSet<>();
     private static String bannerText = "";
     private static int bannerRgb = 0xFF80DF;
-    private static long bannerUntil = 0L;
+    private static int bannerEntityId = -1;
     private static int scanTicks = 0;
 
     public static List<String> scanNearbyMobNames(Minecraft mc) {
@@ -47,10 +47,10 @@ public class MobTracker {
         return null;
     }
 
-    private static void triggerAlert(Minecraft mc, String mobName, int rgb) {
+    private static void triggerAlert(Minecraft mc, int entityId, String mobName, int rgb) {
+        bannerEntityId = entityId;
         bannerText = "§e§l⚠ §f" + mobName + " §aNearby!";
         bannerRgb = rgb;
-        bannerUntil = System.currentTimeMillis() + 3500L;
         if (mc.player != null) mc.player.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, 1.0f, 1.15f);
     }
 
@@ -94,10 +94,10 @@ public class MobTracker {
                 if (seen.add(best.getId())) {
                     next.add(new MatchedEntity(best.getId(), false, displayMob, hit.rgb(), hit.boxGlow, hit.tracer));
                 }
-                if (hit.alert && ALERTED_IDS.add(as.getId())) triggerAlert(mc, displayMob, hit.rgb());
+                if (hit.alert && ALERTED_IDS.add(as.getId())) triggerAlert(mc, best.getId(), displayMob, hit.rgb());
             } else if (seen.add(as.getId())) {
                 next.add(new MatchedEntity(as.getId(), true, displayMob, hit.rgb(), hit.boxGlow, hit.tracer));
-                if (hit.alert && ALERTED_IDS.add(as.getId())) triggerAlert(mc, displayMob, hit.rgb());
+                if (hit.alert && ALERTED_IDS.add(as.getId())) triggerAlert(mc, as.getId(), displayMob, hit.rgb());
             }
         }
 
@@ -107,7 +107,7 @@ public class MobTracker {
             MobTrackConfig.TrackedMob hit = matchTracked(name, tracked);
             if (hit != null && seen.add(le.getId())) {
                 next.add(new MatchedEntity(le.getId(), false, hit.name, hit.rgb(), hit.boxGlow, hit.tracer));
-                if (hit.alert && ALERTED_IDS.add(le.getId())) triggerAlert(mc, hit.name, hit.rgb());
+                if (hit.alert && ALERTED_IDS.add(le.getId())) triggerAlert(mc, le.getId(), hit.name, hit.rgb());
             }
         }
 
@@ -116,8 +116,11 @@ public class MobTracker {
     }
 
     public static void renderHud(GuiGraphicsExtractor g, DeltaTracker delta) {
-        if (!MobTrackConfig.enabled || System.currentTimeMillis() > bannerUntil || bannerText.isEmpty()) return;
+        if (!MobTrackConfig.enabled || bannerText.isEmpty() || bannerEntityId == -1) return;
         Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) { bannerText = ""; bannerEntityId = -1; return; }
+        Entity trackedEnt = mc.level.getEntity(bannerEntityId);
+        if (trackedEnt == null || !trackedEnt.isAlive()) { bannerText = ""; bannerEntityId = -1; return; }
         int tw = mc.font.width(bannerText) + 16;
         g.pose().pushMatrix();
         g.pose().translate((float) DianaConfig.alertHudX, (float) DianaConfig.alertHudY);
