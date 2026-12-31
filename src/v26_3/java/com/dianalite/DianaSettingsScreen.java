@@ -122,9 +122,7 @@ public class DianaSettingsScreen extends Screen {
         if (movingHud) {
             int hx = DianaConfig.hudX, hy = DianaConfig.hudY, lx = DianaConfig.lsHudX, ly = DianaConfig.lsHudY, vx = DianaConfig.vgHudX, vy = DianaConfig.vgHudY;
             int bx = (this.width / 2 - 91) + DianaConfig.bossBarOffsetX, by = 12 + DianaConfig.bossBarOffsetY;
-            addRenderableWidget(invisibleBtn(0, 0, this.width, this.height, () -> {
-                if (dragTarget != 0) { dragTarget = 0; DianaConfig.save(); init(); }
-            }));
+            addRenderableWidget(Button.builder(Component.literal("§aDone"), b -> { dragTarget = 0; DianaConfig.save(); movingHud = false; init(); }).bounds(this.width / 2 - 40, this.height - 26, 80, 18).build());
             addRenderableWidget(invisibleBtn(hx - 4, hy - 4, 169, 40, () -> {
                 if (dragTarget == 0) { dragTarget = 1; dragOffX = lastMx - DianaConfig.hudX; dragOffY = lastMy - DianaConfig.hudY; }
                 else { dragTarget = 0; DianaConfig.save(); init(); }
@@ -145,7 +143,9 @@ public class DianaSettingsScreen extends Screen {
                     else { dragTarget = 0; DianaConfig.save(); init(); }
                 }));
             }
-            addRenderableWidget(Button.builder(Component.literal("§aDone"), b -> { dragTarget = 0; DianaConfig.save(); movingHud = false; init(); }).bounds(this.width / 2 - 40, this.height - 26, 80, 18).build());
+            addRenderableWidget(invisibleBtn(0, 0, this.width, this.height, () -> {
+                if (dragTarget != 0) { dragTarget = 0; DianaConfig.save(); init(); }
+            }));
             return;
         }
 
