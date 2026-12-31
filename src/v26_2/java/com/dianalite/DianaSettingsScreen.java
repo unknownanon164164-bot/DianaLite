@@ -192,6 +192,14 @@ public class DianaSettingsScreen extends Screen {
         }
     }
 
+    private static void adjustHudScale(float delta) {
+        if (lastHudTarget == 1) DianaConfig.hudScale = Math.max(0.5f, Math.min(2.5f, Math.round((DianaConfig.hudScale + delta) * 10f) / 10f));
+        else if (lastHudTarget == 2) DianaConfig.lsHudScale = Math.max(0.5f, Math.min(2.5f, Math.round((DianaConfig.lsHudScale + delta) * 10f) / 10f));
+        else if (lastHudTarget == 3) DianaConfig.vgHudScale = Math.max(0.5f, Math.min(2.5f, Math.round((DianaConfig.vgHudScale + delta) * 10f) / 10f));
+        else if (lastHudTarget == 4) DianaConfig.bossBarScale = Math.max(0.5f, Math.min(2.5f, Math.round((DianaConfig.bossBarScale + delta) * 10f) / 10f));
+        DianaConfig.save();
+    }
+
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
         if (movingHud) {
