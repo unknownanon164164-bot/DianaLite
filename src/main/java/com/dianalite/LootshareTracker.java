@@ -205,9 +205,6 @@ public class LootshareTracker {
         }
     }
 
-        graphics.pose().popMatrix();
-    }
-
     public static void onChatMessage(String raw) {
         String clean = raw.replaceAll("§.", "");
         String lower = clean.toLowerCase();
@@ -395,5 +392,6 @@ public class LootshareTracker {
             graphics.text(mc.font, (ready ? " §a✔ §f" : " §c✘ §7") + member, x, y, 0xFFFFFFFF, true);
             y += lineHeight;
         }
+        graphics.pose().popMatrix();
     }
 }
