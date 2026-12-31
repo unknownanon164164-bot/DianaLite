@@ -191,6 +191,18 @@ public class DianaSettingsScreen extends Screen {
     }
 
     @Override
+    public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
+        if (event.button() == 0) hudMouseDown = true;
+        return super.mouseClicked(event, doubleClick);
+    }
+
+    @Override
+    public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent event) {
+        if (event.button() == 0) hudMouseDown = false;
+        return super.mouseReleased(event);
+    }
+
+    @Override
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
         if (movingHud) {
             int hx = DianaConfig.hudX, hy = DianaConfig.hudY, lx = DianaConfig.lsHudX, ly = DianaConfig.lsHudY, vx = DianaConfig.vgHudX, vy = DianaConfig.vgHudY, bx = (this.width / 2 - 91) + DianaConfig.bossBarOffsetX, by = 12 + DianaConfig.bossBarOffsetY;
