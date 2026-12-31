@@ -66,6 +66,7 @@ public class DianaLiteMod implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         DianaConfig.load();
+        MobTrackConfig.load();
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> { PartyCommands.saveStats(); DianaConfig.save(); });
         PartyCommands.loadStats();
         PriceTracker.refreshIfNeeded();
@@ -85,6 +86,7 @@ public class DianaLiteMod implements ClientModInitializer {
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (openSettingsNextTick) { openSettingsNextTick = false; client.gui.setScreen(new DianaSettingsScreen()); }
+            if (MobTrackScreen.openNextTick) { MobTrackScreen.openNextTick = false; client.gui.setScreen(new MobTrackScreen()); }
             if (DianaSettingsScreen.pendingSearch != null) { String q = DianaSettingsScreen.pendingSearch; DianaSettingsScreen.pendingSearch = null; client.gui.setScreen(DianaSettingsScreen.openWithSearch(q)); }
             while (openMenuKey.consumeClick()) client.gui.setScreen(new DianaSettingsScreen());
             while (clearWaypointsKey.consumeClick()) { WaypointManager.clearAll(); chatMsg("§a[DianaLite] Cleared all waypoints."); }
@@ -96,9 +98,10 @@ public class DianaLiteMod implements ClientModInitializer {
             SafariHighlighter.tick(client);
             PartyCommands.tick(client);
             VoidgloomTracker.tick(client);
+            MobTracker.tick(client);
         });
 
-        LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> { WaypointManager.render(ctx); SafariHighlighter.render(ctx); LootshareTracker.renderHitboxes(ctx); });
+        LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> { WaypointManager.render(ctx); SafariHighlighter.render(ctx); LootshareTracker.renderHitboxes(ctx); MobTracker.render(ctx); });
         HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, Identifier.fromNamespaceAndPath("dianalite", "lootshare_hud"), LootshareTracker::renderHud);
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("dianalite", "profit_hud"), PartyCommands::renderHud);
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("dianalite", "waypoint_banner"), WaypointManager::renderHud);
@@ -107,6 +110,7 @@ public class DianaLiteMod implements ClientModInitializer {
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {
             dispatcher.register(ClientCommands.literal("dianalite").executes(ctx -> { openSettingsNextTick = true; return 1; }));
             dispatcher.register(ClientCommands.literal("dl").executes(ctx -> { openSettingsNextTick = true; return 1; }));
+            dispatcher.register(ClientCommands.literal("dltrack").executes(ctx -> { MobTrackScreen.openNextTick = true; return 1; }).then(ClientCommands.argument("profile", com.mojang.brigadier.arguments.StringArgumentType.greedyString()).executes(ctx -> { String pr = com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "profile").trim(); for (String k : MobTrackConfig.PROFILES.keySet()) { if (k.equalsIgnoreCase(pr)) { MobTrackConfig.activeProfile = k; MobTrackConfig.save(); chatMsg("§a[DianaLite] Switched tracker profile to §d" + k + "§a."); return 1; } } chatMsg("§c[DianaLite] Profile not found: §f" + pr); return 1; })));
                         dispatcher.register(ClientCommands.literal("dlprofit").executes(ctx -> { PartyCommands.printLocalProfit(); return 1; }));
             dispatcher.register(ClientCommands.literal("dlstats").executes(ctx -> { PartyCommands.printLocalStats(); return 1; }));
             dispatcher.register(ClientCommands.literal("dlsetstats").then(ClientCommands.argument("burrows", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0)).then(ClientCommands.argument("mobs", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0)).executes(ctx -> { int b = com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "burrows"); int m = com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "mobs"); PartyCommands.setBurrowAndMobStats(b, m); chatMsg("§a[DianaLite] Set Burrows to §f" + b + " §aand Mobs to §f" + m + "§a."); return 1; }))));
