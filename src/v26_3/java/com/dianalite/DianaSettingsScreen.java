@@ -193,7 +193,7 @@ public class DianaSettingsScreen extends Screen {
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
         if (movingHud) {
             int hx = DianaConfig.hudX, hy = DianaConfig.hudY, lx = DianaConfig.lsHudX, ly = DianaConfig.lsHudY, vx = DianaConfig.vgHudX, vy = DianaConfig.vgHudY, bx = (this.width / 2 - 91) + DianaConfig.bossBarOffsetX, by = 12 + DianaConfig.bossBarOffsetY;
-            boolean down = this.minecraft != null && org.lwjgl.glfw.GLFW.glfwGetMouseButton(this.minecraft.getWindow().handle(), org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_LEFT) == org.lwjgl.glfw.GLFW.GLFW_PRESS;
+            boolean down = hudMouseDown;
             if (down) {
                 if (dragTarget == 0) {
                     if (DianaConfig.moveBossBar && mouseX >= bx - 2 && mouseX <= bx + 184 && mouseY >= by - 11 && mouseY <= by + 7) { dragTarget = 4; dragOffX = mouseX - bx; dragOffY = mouseY - by; }
