@@ -12,6 +12,7 @@ import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
 public class DianaSettingsScreen extends Screen {
+    private boolean hudMouseDown = false;
     private record Entry(String group, String name, String desc, BooleanSupplier get, Consumer<Boolean> set, String subTarget, int modeType) {}
     private static final String[] TABS = {"Diana", "Safari", "Slayer", "Misc"};
     private static String activeView = "Diana";
