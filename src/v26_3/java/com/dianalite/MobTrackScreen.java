@@ -121,6 +121,8 @@ public class MobTrackScreen extends Screen {
         addRenderableWidget(invisibleBtn(rx + rw - 18, py + 47, 14, 12, () -> { if (catalogScroll + catRows < catalogResults.size()) { catalogScroll++; init(); } }));
 
 
+    }
+
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
         int pw = Math.min(470, this.width - 14), ph = Math.min(276, this.height - 14);
