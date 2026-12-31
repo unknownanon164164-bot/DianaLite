@@ -137,6 +137,10 @@ public class DianaSettingsScreen extends Screen {
                 if (dragTarget == 0) { dragTarget = 3; dragOffX = lastMx - DianaConfig.vgHudX; dragOffY = lastMy - DianaConfig.vgHudY; }
                 else { dragTarget = 0; DianaConfig.save(); init(); }
             }));
+            addRenderableWidget(invisibleBtn(DianaConfig.alertHudX - 2, DianaConfig.alertHudY - 2, 160, 22, () -> {
+                if (dragTarget == 0) { dragTarget = 5; dragOffX = lastMx - DianaConfig.alertHudX; dragOffY = lastMy - DianaConfig.alertHudY; }
+                else { dragTarget = 0; DianaConfig.save(); init(); }
+            }));
             if (DianaConfig.moveBossBar) {
                 addRenderableWidget(invisibleBtn(bx - 2, by - 11, 186, 18, () -> {
                     int curBx = (this.width / 2 - 91) + DianaConfig.bossBarOffsetX;
@@ -221,6 +225,7 @@ public class DianaSettingsScreen extends Screen {
         else if (lastHudTarget == 2) DianaConfig.lsHudScale = Math.max(0.5f, Math.min(2.5f, Math.round((DianaConfig.lsHudScale + delta) * 10f) / 10f));
         else if (lastHudTarget == 3) DianaConfig.vgHudScale = Math.max(0.5f, Math.min(2.5f, Math.round((DianaConfig.vgHudScale + delta) * 10f) / 10f));
         else if (lastHudTarget == 4) DianaConfig.bossBarScale = Math.max(0.5f, Math.min(2.5f, Math.round((DianaConfig.bossBarScale + delta) * 10f) / 10f));
+        else if (lastHudTarget == 5) DianaConfig.alertHudScale = Math.max(0.5f, Math.min(2.5f, Math.round((DianaConfig.alertHudScale + delta) * 10f) / 10f));
         DianaConfig.save();
     }
 
@@ -234,6 +239,7 @@ public class DianaSettingsScreen extends Screen {
             else if (dragTarget == 2) { DianaConfig.lsHudX = Math.max(2, Math.min(this.width - 145, mouseX - dragOffX)); DianaConfig.lsHudY = Math.max(2, Math.min(this.height - 44, mouseY - dragOffY)); }
             else if (dragTarget == 3) { DianaConfig.vgHudX = Math.max(2, Math.min(this.width - 150, mouseX - dragOffX)); DianaConfig.vgHudY = Math.max(2, Math.min(this.height - 24, mouseY - dragOffY)); }
             else if (dragTarget == 4) { int nbx = Math.max(2, Math.min(this.width - 182, mouseX - dragOffX)); int nby = Math.max(11, Math.min(this.height - 8, mouseY - dragOffY)); DianaConfig.bossBarOffsetX = nbx - (this.width / 2 - 91); DianaConfig.bossBarOffsetY = nby - 12; }
+            else if (dragTarget == 5) { DianaConfig.alertHudX = Math.max(2, Math.min(this.width - 155, mouseX - dragOffX)); DianaConfig.alertHudY = Math.max(2, Math.min(this.height - 20, mouseY - dragOffY)); }
             hx = DianaConfig.hudX; hy = DianaConfig.hudY; lx = DianaConfig.lsHudX; ly = DianaConfig.lsHudY;
             g.pose().pushMatrix(); g.pose().translate((float) hx, (float) hy); g.pose().scale(DianaConfig.hudScale, DianaConfig.hudScale);
             g.fill(-3, -3, 162, 28, 0xF205070B);
@@ -255,8 +261,9 @@ public class DianaSettingsScreen extends Screen {
             g.pose().popMatrix();
             if (DianaConfig.moveBossBar) { bx = (this.width / 2 - 91) + DianaConfig.bossBarOffsetX; by = 12 + DianaConfig.bossBarOffsetY; g.pose().pushMatrix(); g.pose().translate((float) bx, (float) by); g.pose().scale(DianaConfig.bossBarScale, DianaConfig.bossBarScale); g.blitSprite(RenderPipelines.GUI_TEXTURED, Identifier.withDefaultNamespace("boss_bar/pink_background"), 0, 0, 182, 5); g.blitSprite(RenderPipelines.GUI_TEXTURED, Identifier.withDefaultNamespace("boss_bar/pink_progress"), 182, 5, 0, 0, 0, 0, 145, 5); g.centeredText(this.font, "§fBoss Bar", 91, -9, 0xFFFFFFFF); g.pose().popMatrix(); }
             g.centeredText(this.font, "§fClick any HUD overlay to move it, click again to place", this.width / 2, this.height - 22, 0xFFCBD5E1);
-            String[] tNames = {"", "Profit HUD", "Lootshare HUD", "Voidgloom HUD", "Boss Bar"};
-            float[] tScales = {1.0f, DianaConfig.hudScale, DianaConfig.lsHudScale, DianaConfig.vgHudScale, DianaConfig.bossBarScale};
+            int ax = DianaConfig.alertHudX, ay = DianaConfig.alertHudY; g.pose().pushMatrix(); g.pose().translate((float) ax, (float) ay); g.pose().scale(DianaConfig.alertHudScale, DianaConfig.alertHudScale); g.fill(0, 0, 156, 18, 0xCC0D1017); g.fill(0, 0, 2, 18, 0xFFFF80DF); g.centeredText(this.font, "§e§l⚠ §fMinos Inquisitor §aNearby!", 78, 5, 0xFFFFFFFF); g.pose().popMatrix();
+            String[] tNames = {"", "Profit HUD", "Lootshare HUD", "Voidgloom HUD", "Boss Bar", "Mob Alert"};
+            float[] tScales = {1.0f, DianaConfig.hudScale, DianaConfig.lsHudScale, DianaConfig.vgHudScale, DianaConfig.bossBarScale, DianaConfig.alertHudScale};
             g.centeredText(this.font, "§eSelected: §f" + tNames[lastHudTarget] + " §7(§b" + String.format("%.1fx", tScales[lastHudTarget]) + "§7)", this.width / 2, this.height - 38, 0xFFFFFFFF);
             super.extractRenderState(g, mouseX, mouseY, delta);
             return;

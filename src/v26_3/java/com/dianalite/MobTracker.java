@@ -1,9 +1,9 @@
 package com.dianalite;
 
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
+import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -12,13 +12,13 @@ import net.minecraft.world.phys.AABB;
 import java.util.*;
 
 public class MobTracker {
-    public record MatchedEntity(int entityId, String matchedName, int rgb, boolean boxGlow, boolean tracer) {}
+    public record MatchedEntity(int entityId, boolean isTagFallback, String matchedName, int rgb, boolean boxGlow, boolean tracer) {}
     private static final List<MatchedEntity> ACTIVE = new ArrayList<>();
-    private static int scanTicks = 0;
     private static final Set<Integer> ALERTED_IDS = new HashSet<>();
     private static String bannerText = "";
     private static int bannerRgb = 0xFF80DF;
     private static long bannerUntil = 0L;
+    private static int scanTicks = 0;
 
     public static List<String> scanNearbyMobNames(Minecraft mc) {
         Set<String> found = new LinkedHashSet<>();
@@ -47,9 +47,16 @@ public class MobTracker {
         return null;
     }
 
+    private static void triggerAlert(Minecraft mc, String mobName, int rgb) {
+        bannerText = "§e§l⚠ §f" + mobName + " §aNearby!";
+        bannerRgb = rgb;
+        bannerUntil = System.currentTimeMillis() + 3500L;
+        if (mc.player != null) mc.player.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, 1.0f, 1.15f);
+    }
+
     public static void tick(Minecraft mc) {
         if (!MobTrackConfig.enabled || mc.level == null || mc.player == null) { ACTIVE.clear(); return; }
-        if (++scanTicks < 3) return;
+        if (++scanTicks < 2) return;
         scanTicks = 0;
 
         List<MobTrackConfig.TrackedMob> tracked = MobTrackConfig.getActiveList();
@@ -67,20 +74,30 @@ public class MobTracker {
         Set<Integer> seen = new HashSet<>();
 
         for (ArmorStand as : tags) {
-            MobTrackConfig.TrackedMob hit = matchTracked(as.getCustomName().getString(), tracked);
+            String rawTag = as.getCustomName().getString();
+            MobTrackConfig.TrackedMob hit = matchTracked(rawTag, tracked);
             if (hit == null) continue;
+            String displayMob = cleanMobTag(rawTag);
+            if (displayMob.isEmpty()) displayMob = hit.name;
+
             LivingEntity best = null;
-            double bestDist = 6.0;
+            double bestDist = 6.5;
             for (LivingEntity le : livings) {
                 double dx = le.getX() - as.getX(), dz = le.getZ() - as.getZ(), dy = as.getY() - le.getY();
-                if (dy >= -1.0 && dy <= 6.5) {
+                if (dy >= -1.2 && dy <= 6.5) {
                     double d = Math.hypot(dx, dz);
                     if (d < bestDist) { bestDist = d; best = le; }
                 }
             }
-            if (best != null && seen.add(best.getId())) {
-                next.add(new MatchedEntity(best.getId(), hit.name, hit.rgb(), hit.boxGlow, hit.tracer));
-                if (hit.alert && ALERTED_IDS.add(best.getId())) triggerAlert(mc, hit.name, hit.rgb());
+
+            if (best != null) {
+                if (seen.add(best.getId())) {
+                    next.add(new MatchedEntity(best.getId(), false, displayMob, hit.rgb(), hit.boxGlow, hit.tracer));
+                }
+                if (hit.alert && ALERTED_IDS.add(as.getId())) triggerAlert(mc, displayMob, hit.rgb());
+            } else if (seen.add(as.getId())) {
+                next.add(new MatchedEntity(as.getId(), true, displayMob, hit.rgb(), hit.boxGlow, hit.tracer));
+                if (hit.alert && ALERTED_IDS.add(as.getId())) triggerAlert(mc, displayMob, hit.rgb());
             }
         }
 
@@ -89,7 +106,7 @@ public class MobTracker {
             String name = le.hasCustomName() ? le.getCustomName().getString() : le.getType().getDescription().getString();
             MobTrackConfig.TrackedMob hit = matchTracked(name, tracked);
             if (hit != null && seen.add(le.getId())) {
-                next.add(new MatchedEntity(le.getId(), hit.name, hit.rgb(), hit.boxGlow, hit.tracer));
+                next.add(new MatchedEntity(le.getId(), false, hit.name, hit.rgb(), hit.boxGlow, hit.tracer));
                 if (hit.alert && ALERTED_IDS.add(le.getId())) triggerAlert(mc, hit.name, hit.rgb());
             }
         }
@@ -98,22 +115,17 @@ public class MobTracker {
         ACTIVE.addAll(next);
     }
 
-    private static void triggerAlert(Minecraft mc, String mobName, int rgb) {
-        bannerText = "§e§l⚠ §f" + mobName + " §aNearby!";
-        bannerRgb = rgb;
-        bannerUntil = System.currentTimeMillis() + 3000L;
-        if (mc.player != null) mc.player.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, 1.0f, 1.15f);
-    }
-
     public static void renderHud(GuiGraphicsExtractor g, DeltaTracker delta) {
         if (!MobTrackConfig.enabled || System.currentTimeMillis() > bannerUntil || bannerText.isEmpty()) return;
         Minecraft mc = Minecraft.getInstance();
-        int sw = mc.getWindow().getGuiScaledWidth();
         int tw = mc.font.width(bannerText) + 16;
-        int bx = (sw - tw) / 2, by = 52;
-        g.fill(bx, by, bx + tw, by + 18, 0xCC0D1017);
-        g.fill(bx, by, bx + 2, by + 18, 0xFF000000 | bannerRgb);
-        g.centeredText(mc.font, bannerText, sw / 2, by + 5, 0xFFFFFFFF);
+        g.pose().pushMatrix();
+        g.pose().translate((float) DianaConfig.alertHudX, (float) DianaConfig.alertHudY);
+        g.pose().scale(DianaConfig.alertHudScale, DianaConfig.alertHudScale);
+        g.fill(0, 0, tw, 18, 0xCC0D1017);
+        g.fill(0, 0, 2, 18, 0xFF000000 | bannerRgb);
+        g.centeredText(mc.font, bannerText, tw / 2, 5, 0xFFFFFFFF);
+        g.pose().popMatrix();
     }
 
     public static void render(LevelRenderContext ctx) {
@@ -123,7 +135,9 @@ public class MobTracker {
         for (MatchedEntity m : ACTIVE) {
             Entity e = mc.level.getEntity(m.entityId);
             if (e == null || !e.isAlive()) continue;
-            AABB box = e.getBoundingBox().inflate(0.08);
+            AABB box = m.isTagFallback
+                ? new AABB(e.getX() - 0.55, e.getY() - 1.8, e.getZ() - 0.55, e.getX() + 0.55, e.getY() - 0.1, e.getZ() + 0.55)
+                : e.getBoundingBox().inflate(0.08);
             if (m.boxGlow) DianaRender3D.drawHitbox(ctx, box, m.rgb, 2.5f);
             if (m.tracer) DianaRender3D.drawLineFromCrosshair(ctx, box.getCenter(), m.rgb, 2.0f);
         }
