@@ -2,6 +2,9 @@ package com.dianalite;
 
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
@@ -12,6 +15,10 @@ public class MobTracker {
     public record MatchedEntity(int entityId, String matchedName, int rgb, boolean boxGlow, boolean tracer) {}
     private static final List<MatchedEntity> ACTIVE = new ArrayList<>();
     private static int scanTicks = 0;
+    private static final Set<Integer> ALERTED_IDS = new HashSet<>();
+    private static String bannerText = "";
+    private static int bannerRgb = 0xFF80DF;
+    private static long bannerUntil = 0L;
 
     public static List<String> scanNearbyMobNames(Minecraft mc) {
         Set<String> found = new LinkedHashSet<>();
@@ -35,7 +42,7 @@ public class MobTracker {
     private static MobTrackConfig.TrackedMob matchTracked(String text, List<MobTrackConfig.TrackedMob> tracked) {
         String lower = text.replaceAll("§.", "").toLowerCase(Locale.ROOT);
         for (MobTrackConfig.TrackedMob tm : tracked) {
-            if ((tm.boxGlow || tm.tracer) && lower.contains(tm.name.toLowerCase(Locale.ROOT))) return tm;
+            if ((tm.boxGlow || tm.tracer || tm.alert) && lower.contains(tm.name.toLowerCase(Locale.ROOT))) return tm;
         }
         return null;
     }
@@ -73,6 +80,7 @@ public class MobTracker {
             }
             if (best != null && seen.add(best.getId())) {
                 next.add(new MatchedEntity(best.getId(), hit.name, hit.rgb(), hit.boxGlow, hit.tracer));
+                if (hit.alert && ALERTED_IDS.add(best.getId())) triggerAlert(mc, hit.name, hit.rgb());
             }
         }
 
@@ -82,11 +90,30 @@ public class MobTracker {
             MobTrackConfig.TrackedMob hit = matchTracked(name, tracked);
             if (hit != null && seen.add(le.getId())) {
                 next.add(new MatchedEntity(le.getId(), hit.name, hit.rgb(), hit.boxGlow, hit.tracer));
+                if (hit.alert && ALERTED_IDS.add(le.getId())) triggerAlert(mc, hit.name, hit.rgb());
             }
         }
 
         ACTIVE.clear();
         ACTIVE.addAll(next);
+    }
+
+    private static void triggerAlert(Minecraft mc, String mobName, int rgb) {
+        bannerText = "§e§l⚠ §f" + mobName + " §aNearby!";
+        bannerRgb = rgb;
+        bannerUntil = System.currentTimeMillis() + 3000L;
+        if (mc.player != null) mc.player.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, 1.0f, 1.15f);
+    }
+
+    public static void renderHud(GuiGraphicsExtractor g, DeltaTracker delta) {
+        if (!MobTrackConfig.enabled || System.currentTimeMillis() > bannerUntil || bannerText.isEmpty()) return;
+        Minecraft mc = Minecraft.getInstance();
+        int sw = mc.getWindow().getGuiScaledWidth();
+        int tw = mc.font.width(bannerText) + 16;
+        int bx = (sw - tw) / 2, by = 52;
+        g.fill(bx, by, bx + tw, by + 18, 0xCC0D1017);
+        g.fill(bx, by, bx + 2, by + 18, 0xFF000000 | bannerRgb);
+        g.centeredText(mc.font, bannerText, sw / 2, by + 5, 0xFFFFFFFF);
     }
 
     public static void render(LevelRenderContext ctx) {

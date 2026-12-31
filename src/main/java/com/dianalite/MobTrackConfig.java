@@ -15,12 +15,14 @@ public class MobTrackConfig {
         public final String name;
         public boolean boxGlow;
         public boolean tracer;
+        public boolean alert;
         public int colorIdx;
 
-        public TrackedMob(String name, boolean boxGlow, boolean tracer, int colorIdx) {
+        public TrackedMob(String name, boolean boxGlow, boolean tracer, boolean alert, int colorIdx) {
             this.name = name;
             this.boxGlow = boxGlow;
             this.tracer = tracer;
+            this.alert = alert;
             this.colorIdx = Math.floorMod(colorIdx, PALETTE.length);
         }
 
@@ -55,13 +57,13 @@ public class MobTrackConfig {
     private static void initDefaults() {
         PROFILES.clear();
         List<TrackedMob> diana = new ArrayList<>();
-        diana.add(new TrackedMob("Minos Inquisitor", true, true, 0));
-        diana.add(new TrackedMob("Manticore", true, true, 2));
-        diana.add(new TrackedMob("King Minos", true, true, 4));
+        diana.add(new TrackedMob("Minos Inquisitor", true, true, true, 0));
+        diana.add(new TrackedMob("Manticore", true, true, true, 2));
+        diana.add(new TrackedMob("King Minos", true, true, true, 4));
         PROFILES.put("Diana", diana);
         List<TrackedMob> slayers = new ArrayList<>();
-        slayers.add(new TrackedMob("Voidgloom Seraph", true, true, 0));
-        slayers.add(new TrackedMob("Inferno Demonlord", true, true, 4));
+        slayers.add(new TrackedMob("Voidgloom Seraph", true, true, false, 0));
+        slayers.add(new TrackedMob("Inferno Demonlord", true, true, false, 4));
         PROFILES.put("Slayers", slayers);
         activeProfile = "Diana";
     }
@@ -82,8 +84,10 @@ public class MobTrackConfig {
                 String raw = p.getProperty("p." + pn, "");
                 for (String entry : raw.split(";")) {
                     String[] parts = entry.split(",");
-                    if (parts.length >= 4 && !parts[0].isBlank()) {
-                        list.add(new TrackedMob(parts[0], "1".equals(parts[1]), "1".equals(parts[2]), parseInt(parts[3])));
+                    if (parts.length >= 5 && !parts[0].isBlank()) {
+                        list.add(new TrackedMob(parts[0], "1".equals(parts[1]), "1".equals(parts[2]), "1".equals(parts[3]), parseInt(parts[4])));
+                    } else if (parts.length >= 4 && !parts[0].isBlank()) {
+                        list.add(new TrackedMob(parts[0], "1".equals(parts[1]), "1".equals(parts[2]), false, parseInt(parts[3])));
                     }
                 }
                 PROFILES.put(pn, list);
@@ -103,7 +107,7 @@ public class MobTrackConfig {
             for (Map.Entry<String, List<TrackedMob>> e : PROFILES.entrySet()) {
                 List<String> serialized = new ArrayList<>();
                 for (TrackedMob m : e.getValue()) {
-                    serialized.add(m.name.replace(";", "").replace(",", "") + "," + (m.boxGlow ? "1" : "0") + "," + (m.tracer ? "1" : "0") + "," + m.colorIdx);
+                    serialized.add(m.name.replace(";", "").replace(",", "") + "," + (m.boxGlow ? "1" : "0") + "," + (m.tracer ? "1" : "0") + "," + (m.alert ? "1" : "0") + "," + m.colorIdx);
                 }
                 p.setProperty("p." + e.getKey(), String.join(";", serialized));
             }

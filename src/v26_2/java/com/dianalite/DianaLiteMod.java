@@ -106,6 +106,7 @@ public class DianaLiteMod implements ClientModInitializer {
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("dianalite", "profit_hud"), PartyCommands::renderHud);
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("dianalite", "waypoint_banner"), WaypointManager::renderHud);
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("dianalite", "voidgloom_hud"), VoidgloomTracker::renderHud);
+        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("dianalite", "mobtrack_banner"), MobTracker::renderHud);
 
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {
             dispatcher.register(ClientCommands.literal("dianalite").executes(ctx -> { openSettingsNextTick = true; return 1; }));
