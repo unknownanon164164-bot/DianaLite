@@ -73,6 +73,7 @@ public class DianaConfig {
     public static boolean moveBossBar = false;
     public static int bossBarOffsetX = 0;
     public static int bossBarOffsetY = 0;
+    public static float hudScale = 1.0f, lsHudScale = 1.0f, vgHudScale = 1.0f, bossBarScale = 1.0f;
 
     private static final Path CONFIG_PATH = FabricLoader.getInstance().getConfigDir().resolve("dianalite.properties");
 
@@ -148,6 +149,10 @@ public class DianaConfig {
             moveBossBar = Boolean.parseBoolean(p.getProperty("moveBossBar", "false"));
             bossBarOffsetX = Integer.parseInt(p.getProperty("bossBarOffsetX", "0"));
             bossBarOffsetY = Integer.parseInt(p.getProperty("bossBarOffsetY", "0"));
+            hudScale = Math.max(0.5f, Math.min(2.5f, Float.parseFloat(p.getProperty("hudScale", "1.0"))));
+            lsHudScale = Math.max(0.5f, Math.min(2.5f, Float.parseFloat(p.getProperty("lsHudScale", "1.0"))));
+            vgHudScale = Math.max(0.5f, Math.min(2.5f, Float.parseFloat(p.getProperty("vgHudScale", "1.0"))));
+            bossBarScale = Math.max(0.5f, Math.min(2.5f, Float.parseFloat(p.getProperty("bossBarScale", "1.0"))));
         } catch (Exception ignored) {}
     }
 
@@ -220,6 +225,10 @@ public class DianaConfig {
             p.setProperty("moveBossBar", String.valueOf(moveBossBar));
             p.setProperty("bossBarOffsetX", String.valueOf(bossBarOffsetX));
             p.setProperty("bossBarOffsetY", String.valueOf(bossBarOffsetY));
+            p.setProperty("hudScale", String.valueOf(hudScale));
+            p.setProperty("lsHudScale", String.valueOf(lsHudScale));
+            p.setProperty("vgHudScale", String.valueOf(vgHudScale));
+            p.setProperty("bossBarScale", String.valueOf(bossBarScale));
             p.store(out, "DianaLite Settings");
         } catch (Exception ignored) {}
     }

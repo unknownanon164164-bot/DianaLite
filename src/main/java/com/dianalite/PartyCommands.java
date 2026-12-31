@@ -289,8 +289,11 @@ public class PartyCommands {
         double hrs = Math.max(1.0 / 60.0, totalMs / 3_600_000.0);
         double totalCoins = dugCoins + calcDropCoins();
         double coinsPerHr = totalCoins / hrs;
-        int x = DianaConfig.hudX;
-        int y = DianaConfig.hudY;
+        graphics.pose().pushMatrix();
+        graphics.pose().translate((float) DianaConfig.hudX, (float) DianaConfig.hudY);
+        graphics.pose().scale(DianaConfig.hudScale, DianaConfig.hudScale);
+        int x = 0;
+        int y = 0;
         graphics.text(mc.font, "§6§lProfit: §e" + PriceTracker.formatCoins(totalCoins) + " §7(§a" + PriceTracker.formatCoins(coinsPerHr) + "/hr§7)", x, y, 0xFFFFFFFF, true);
         y += 11;
 
@@ -335,6 +338,7 @@ public class PartyCommands {
             graphics.text(mc.font, e.getKey(), x, y, 0xFFFFFFFF, true);
             y += 10;
         }
+        graphics.pose().popMatrix();
     }
 
     public static void tick(Minecraft mc) {

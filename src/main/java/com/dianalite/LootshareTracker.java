@@ -205,6 +205,9 @@ public class LootshareTracker {
         }
     }
 
+        graphics.pose().popMatrix();
+    }
+
     public static void onChatMessage(String raw) {
         String clean = raw.replaceAll("§.", "");
         String lower = clean.toLowerCase();
@@ -369,7 +372,10 @@ public class LootshareTracker {
     public static void renderHud(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
         if (!DianaConfig.lootshareOverlay || !PartyCommands.isInHub() || activeMob == null) return;
         Minecraft mc = Minecraft.getInstance();
-        int x = DianaConfig.lsHudX, y = DianaConfig.lsHudY, lineHeight = 10;
+        graphics.pose().pushMatrix();
+        graphics.pose().translate((float) DianaConfig.lsHudX, (float) DianaConfig.lsHudY);
+        graphics.pose().scale(DianaConfig.lsHudScale, DianaConfig.lsHudScale);
+        int x = 0, y = 0, lineHeight = 10;
         if (mc.player != null) partyMembers.add(mc.player.getName().getString());
         Set<String> allShown = new LinkedHashSet<>(lootsharedPlayers);
         allShown.addAll(partyMembers);

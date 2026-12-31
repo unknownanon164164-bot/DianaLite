@@ -20,6 +20,7 @@ public class BossHealthOverlayMixin {
         if (DianaConfig.moveBossBar) {
             g.pose().pushMatrix();
             g.pose().translate((float) DianaConfig.bossBarOffsetX, (float) DianaConfig.bossBarOffsetY);
+            g.pose().scale(DianaConfig.bossBarScale, DianaConfig.bossBarScale);
         }
     }
 

@@ -368,8 +368,11 @@ public class VoidgloomTracker {
         if (mc.player == null) return;
 
         boolean showLaser = laserTicksLeft != 0;
-        int x = DianaConfig.vgHudX;
-        int y = DianaConfig.vgHudY;
+        g.pose().pushMatrix();
+        g.pose().translate((float) DianaConfig.vgHudX, (float) DianaConfig.vgHudY);
+        g.pose().scale(DianaConfig.vgHudScale, DianaConfig.vgHudScale);
+        int x = 0;
+        int y = 0;
         int boxH = showLaser ? 34 : 23;
         g.fill(x - 3, y - 3, x + 150, y + boxH, 0xCC05070B);
         g.text(mc.font, "§5§lVoidgloom Seraph", x, y, 0xFFFFFFFF, true);
@@ -380,6 +383,7 @@ public class VoidgloomTracker {
             double sec = laserTicksLeft / 20.0;
             g.text(mc.font, "§cLaser Ends: §e" + String.format(Locale.US, "%.1fs", sec), x, y + 22, 0xFFFFFFFF, true);
         }
+        g.pose().popMatrix();
     }
 
     public static void reset() {

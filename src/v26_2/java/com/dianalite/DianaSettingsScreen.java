@@ -19,7 +19,7 @@ public class DianaSettingsScreen extends Screen {
     private static int page = 0;
     public static String pendingSearch = null;
     private static boolean autoFocusSearch = false, movingHud = false;
-    private static int dragTarget = 0, dragOffX = 0, dragOffY = 0;
+    private static int dragTarget = 0, lastHudTarget = 1, dragOffX = 0, dragOffY = 0;
     private EditBox searchBox;
     private String lastQuery = "";
     private final List<Entry> visibleEntries = new ArrayList<>();
@@ -121,6 +121,8 @@ public class DianaSettingsScreen extends Screen {
         int px = (this.width - pw) / 2, py = (this.height - ph) / 2;
 
         if (movingHud) {
+            addRenderableWidget(Button.builder(Component.literal("§e-"), b -> { adjustHudScale(-0.1f); init(); }).bounds(this.width / 2 - 96, this.height - 26, 22, 18).build());
+            addRenderableWidget(Button.builder(Component.literal("§e+"), b -> { adjustHudScale(0.1f); init(); }).bounds(this.width / 2 - 72, this.height - 26, 22, 18).build());
             addRenderableWidget(Button.builder(Component.literal("§aDone"), b -> { movingHud = false; init(); }).bounds(this.width / 2 - 40, this.height - 26, 80, 18).build());
             return;
         }
@@ -202,26 +204,36 @@ public class DianaSettingsScreen extends Screen {
                     else if (mouseX >= lx - 4 && mouseX <= lx + 145 && mouseY >= ly - 4 && mouseY <= ly + 44) { dragTarget = 2; dragOffX = mouseX - lx; dragOffY = mouseY - ly; }
                     else if (mouseX >= hx - 4 && mouseX <= hx + 165 && mouseY >= hy - 4 && mouseY <= hy + 36) { dragTarget = 1; dragOffX = mouseX - hx; dragOffY = mouseY - hy; }
                 }
-                if (dragTarget == 1) { DianaConfig.hudX = Math.max(2, Math.min(this.width - 165, mouseX - dragOffX)); DianaConfig.hudY = Math.max(2, Math.min(this.height - 36, mouseY - dragOffY)); }
+                if (dragTarget != 0) lastHudTarget = dragTarget;
+            if (dragTarget == 1) { DianaConfig.hudX = Math.max(2, Math.min(this.width - 165, mouseX - dragOffX)); DianaConfig.hudY = Math.max(2, Math.min(this.height - 36, mouseY - dragOffY)); }
                 else if (dragTarget == 2) { DianaConfig.lsHudX = Math.max(2, Math.min(this.width - 145, mouseX - dragOffX)); DianaConfig.lsHudY = Math.max(2, Math.min(this.height - 44, mouseY - dragOffY)); }
                 else if (dragTarget == 3) { DianaConfig.vgHudX = Math.max(2, Math.min(this.width - 150, mouseX - dragOffX)); DianaConfig.vgHudY = Math.max(2, Math.min(this.height - 24, mouseY - dragOffY)); }
                 else if (dragTarget == 4) { int nbx = Math.max(2, Math.min(this.width - 182, mouseX - dragOffX)); int nby = Math.max(11, Math.min(this.height - 8, mouseY - dragOffY)); DianaConfig.bossBarOffsetX = nbx - (this.width / 2 - 91); DianaConfig.bossBarOffsetY = nby - 12; }
             } else if (dragTarget != 0) { dragTarget = 0; DianaConfig.save(); }
             hx = DianaConfig.hudX; hy = DianaConfig.hudY; lx = DianaConfig.lsHudX; ly = DianaConfig.lsHudY;
-            g.fill(hx - 3, hy - 3, hx + 162, hy + 28, 0xF205070B);
-            g.text(this.font, "§6§lProfit: §e88.5M §7(§a21.1M/hr§7)", hx, hy, 0xFFFFFFFF, true);
-            g.text(this.font, "§7Chims: §e2 §7| Looting VII: §e1", hx, hy + 11, 0xFFFFFFFF, true);
-            g.fill(lx - 3, ly - 3, lx + 142, ly + 42, 0xF205070B);
-            g.text(this.font, "§6§lLootshare: §eMinos Inquisitor", lx, ly, 0xFFFFFFFF, true);
-            g.text(this.font, "§7Spawner: §fStrok3z", lx, ly + 10, 0xFFFFFFFF, true);
-            g.text(this.font, "§aReady (§e1§7/§e2§a):", lx, ly + 20, 0xFFFFFFFF, true);
-            g.text(this.font, " §a:heavy_check_mark: §fStrok3z §c✘ §7Party2", lx, ly + 30, 0xFFFFFFFF, true);
+            g.pose().pushMatrix(); g.pose().translate((float) hx, (float) hy); g.pose().scale(DianaConfig.hudScale, DianaConfig.hudScale);
+            g.fill(-3, -3, 162, 28, 0xF205070B);
+            g.text(this.font, "§6§lProfit: §e88.5M §7(§a21.1M/hr§7)", 0, 0, 0xFFFFFFFF, true);
+            g.text(this.font, "§7Chims: §e2 §7| Looting VII: §e1", 0, 11, 0xFFFFFFFF, true);
+            g.pose().popMatrix();
+            g.pose().pushMatrix(); g.pose().translate((float) lx, (float) ly); g.pose().scale(DianaConfig.lsHudScale, DianaConfig.lsHudScale);
+            g.fill(-3, -3, 142, 42, 0xF205070B);
+            g.text(this.font, "§6§lLootshare: §eMinos Inquisitor", 0, 0, 0xFFFFFFFF, true);
+            g.text(this.font, "§7Spawner: §fStrok3z", 0, 10, 0xFFFFFFFF, true);
+            g.text(this.font, "§aReady (§e1§7/§e2§a):", 0, 20, 0xFFFFFFFF, true);
+            g.text(this.font, " §a✔ §fStrok3z §c✘ §7Party2", 0, 30, 0xFFFFFFFF, true);
+            g.pose().popMatrix();
             vx = DianaConfig.vgHudX; vy = DianaConfig.vgHudY;
-            g.fill(vx - 3, vy - 3, vx + 150, vy + 23, 0xF205070B);
-            g.text(this.font, "§5§lVoidgloom Seraph", vx, vy, 0xFFFFFFFF, true);
-            g.text(this.font, "§dHits Left: §e§l42", vx, vy + 11, 0xFFFFFFFF, true);
-            if (DianaConfig.moveBossBar) { bx = (this.width / 2 - 91) + DianaConfig.bossBarOffsetX; by = 12 + DianaConfig.bossBarOffsetY; g.blitSprite(RenderPipelines.GUI_TEXTURED, Identifier.withDefaultNamespace("boss_bar/pink_background"), bx, by, 182, 5); g.blitSprite(RenderPipelines.GUI_TEXTURED, Identifier.withDefaultNamespace("boss_bar/pink_progress"), 182, 5, 0, 0, bx, by, 145, 5); g.centeredText(this.font, "§fBoss Bar", bx + 91, by - 9, 0xFFFFFFFF); }
+            g.pose().pushMatrix(); g.pose().translate((float) vx, (float) vy); g.pose().scale(DianaConfig.vgHudScale, DianaConfig.vgHudScale);
+            g.fill(-3, -3, 150, 23, 0xF205070B);
+            g.text(this.font, "§5§lVoidgloom Seraph", 0, 0, 0xFFFFFFFF, true);
+            g.text(this.font, "§dHits Left: §e§l42", 0, 11, 0xFFFFFFFF, true);
+            g.pose().popMatrix();
+            if (DianaConfig.moveBossBar) { bx = (this.width / 2 - 91) + DianaConfig.bossBarOffsetX; by = 12 + DianaConfig.bossBarOffsetY; g.pose().pushMatrix(); g.pose().translate((float) bx, (float) by); g.pose().scale(DianaConfig.bossBarScale, DianaConfig.bossBarScale); g.blitSprite(RenderPipelines.GUI_TEXTURED, Identifier.withDefaultNamespace("boss_bar/pink_background"), 0, 0, 182, 5); g.blitSprite(RenderPipelines.GUI_TEXTURED, Identifier.withDefaultNamespace("boss_bar/pink_progress"), 182, 5, 0, 0, 0, 0, 145, 5); g.centeredText(this.font, "§fBoss Bar", 91, -9, 0xFFFFFFFF); g.pose().popMatrix(); }
             g.centeredText(this.font, "§fDrag any HUD overlay with your mouse", this.width / 2, this.height - 22, 0xFFCBD5E1);
+            String[] tNames = {"", "Profit HUD", "Lootshare HUD", "Voidgloom HUD", "Boss Bar"};
+            float[] tScales = {1.0f, DianaConfig.hudScale, DianaConfig.lsHudScale, DianaConfig.vgHudScale, DianaConfig.bossBarScale};
+            g.centeredText(this.font, "§eSelected: §f" + tNames[lastHudTarget] + " §7(§b" + String.format("%.1fx", tScales[lastHudTarget]) + "§7)", this.width / 2, this.height - 38, 0xFFFFFFFF);
             super.extractRenderState(g, mouseX, mouseY, delta);
             return;
         }
