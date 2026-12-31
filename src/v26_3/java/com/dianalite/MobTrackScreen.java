@@ -267,4 +267,3 @@ public class MobTrackScreen extends Screen {
 
     @Override
     public boolean isPauseScreen() { return false; }
-}
