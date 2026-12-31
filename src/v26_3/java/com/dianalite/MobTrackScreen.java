@@ -89,12 +89,12 @@ public class MobTrackScreen extends Screen {
         List<MobTrackConfig.TrackedMob> activeList = MobTrackConfig.getActiveList();
         int rows = Math.max(4, (ph - 72) / 22);
         if (activeScroll > Math.max(0, activeList.size() - rows)) activeScroll = Math.max(0, activeList.size() - rows);
-        int lx = px + 8, lw = (pw / 2) - 4;
+        int lx = px + 8, lw = (pw / 2) - 14;
         for (int i = 0; i < rows && activeScroll + i < activeList.size(); i++) {
             final MobTrackConfig.TrackedMob tm = activeList.get(activeScroll + i);
             int ry = py + 62 + i * 22;
-            addRenderableWidget(invisibleBtn(lx + lw - 102, ry + 3, 14, 14, () -> { tm.colorIdx = (tm.colorIdx + 1) % MobTrackConfig.PALETTE.length; MobTrackConfig.save(); }));
-            addRenderableWidget(invisibleBtn(lx + lw - 85, ry + 3, 42, 14, () -> { tm.boxGlow = !tm.boxGlow; MobTrackConfig.save(); }));
+            addRenderableWidget(invisibleBtn(lx + lw - 84, ry + 3, 14, 14, () -> { tm.colorIdx = (tm.colorIdx + 1) % MobTrackConfig.PALETTE.length; MobTrackConfig.save(); }));
+            addRenderableWidget(invisibleBtn(lx + lw - 67, ry + 3, 24, 14, () -> { tm.boxGlow = !tm.boxGlow; MobTrackConfig.save(); }));
             addRenderableWidget(invisibleBtn(lx + lw - 40, ry + 3, 24, 14, () -> { tm.tracer = !tm.tracer; MobTrackConfig.save(); }));
             addRenderableWidget(invisibleBtn(lx + lw - 14, ry + 3, 12, 14, () -> { activeList.remove(tm); MobTrackConfig.save(); init(); }));
         }
@@ -150,7 +150,7 @@ public class MobTrackScreen extends Screen {
         g.fill(px + pw - 25, py + 27, px + pw - 8, py + 42, 0x26FF5555);
         g.centeredText(this.font, "§c×", px + pw - 16, py + 31, 0xFFFFFFFF);
 
-        int lx = px + 8, lw = (pw / 2) - 4;
+        int lx = px + 8, lw = (pw / 2) - 14;
         g.text(this.font, "§f§lProfile: §d" + MobTrackConfig.activeProfile, lx, py + 49, 0xFFFFFFFF, false);
         g.fill(lx + lw - 34, py + 47, lx + lw - 20, py + 59, 0xFF181D2A); g.centeredText(this.font, "§7▲", lx + lw - 27, py + 49, 0xFFFFFFFF);
         g.fill(lx + lw - 18, py + 47, lx + lw - 4, py + 59, 0xFF181D2A); g.centeredText(this.font, "§7▼", lx + lw - 11, py + 49, 0xFFFFFFFF);
@@ -161,11 +161,11 @@ public class MobTrackScreen extends Screen {
             MobTrackConfig.TrackedMob tm = activeList.get(activeScroll + i);
             int ry = py + 62 + i * 22;
             g.fill(lx, ry, lx + lw, ry + 20, 0xFF131824);
-            String label = tm.name.length() > 16 ? tm.name.substring(0, 15) + "…" : tm.name;
+            String label = tm.name.length() > 15 ? tm.name.substring(0, 14) + "…" : tm.name;
             g.text(this.font, "§f" + label, lx + 5, ry + 6, 0xFFFFFFFF, false);
-            g.fill(lx + lw - 102, ry + 3, lx + lw - 88, ry + 17, 0xFF000000 | tm.rgb());
-            g.fill(lx + lw - 85, ry + 3, lx + lw - 43, ry + 17, tm.boxGlow ? 0xFF22C55E : 0xFF2A3244);
-            g.centeredText(this.font, tm.boxGlow ? "§fBox+Glow" : "§7Box+Glow", lx + lw - 64, ry + 6, 0xFFFFFFFF);
+            g.fill(lx + lw - 84, ry + 3, lx + lw - 70, ry + 17, 0xFF000000 | tm.rgb());
+            g.fill(lx + lw - 67, ry + 3, lx + lw - 43, ry + 17, tm.boxGlow ? 0xFF22C55E : 0xFF2A3244);
+            g.centeredText(this.font, tm.boxGlow ? "§fBox" : "§7Box", lx + lw - 55, ry + 6, 0xFFFFFFFF);
             g.fill(lx + lw - 40, ry + 3, lx + lw - 16, ry + 17, tm.tracer ? 0xFF0284C7 : 0xFF2A3244);
             g.centeredText(this.font, tm.tracer ? "§fLine" : "§7Line", lx + lw - 28, ry + 6, 0xFFFFFFFF);
             g.centeredText(this.font, "§c×", lx + lw - 8, ry + 6, 0xFFFFFFFF);

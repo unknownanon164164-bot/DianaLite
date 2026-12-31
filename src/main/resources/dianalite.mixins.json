@@ -5,8 +5,7 @@
   "client": [
     "ClientPacketListenerMixin",
     "EntityRenderDispatcherMixin",
-    "BossHealthOverlayMixin",
-    "EntityGlowMixin"
+    "BossHealthOverlayMixin"
   ],
   "injectors": {
     "defaultRequire": 1

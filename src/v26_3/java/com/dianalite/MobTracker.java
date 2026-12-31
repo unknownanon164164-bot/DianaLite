@@ -6,20 +6,12 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.Vec3;
 import java.util.*;
 
 public class MobTracker {
     public record MatchedEntity(int entityId, String matchedName, int rgb, boolean boxGlow, boolean tracer) {}
     private static final List<MatchedEntity> ACTIVE = new ArrayList<>();
-    private static final Set<Integer> GLOW_IDS = new HashSet<>();
     private static int scanTicks = 0;
-
-    public static boolean shouldGlow(Entity e) { return MobTrackConfig.enabled && GLOW_IDS.contains(e.getId()); }
-    public static int getGlowColor(Entity e) {
-        for (MatchedEntity m : ACTIVE) if (m.entityId == e.getId() && m.boxGlow) return m.rgb;
-        return -1;
-    }
 
     public static List<String> scanNearbyMobNames(Minecraft mc) {
         Set<String> found = new LinkedHashSet<>();
@@ -40,13 +32,21 @@ public class MobTracker {
         return s;
     }
 
+    private static MobTrackConfig.TrackedMob matchTracked(String text, List<MobTrackConfig.TrackedMob> tracked) {
+        String lower = text.replaceAll("§.", "").toLowerCase(Locale.ROOT);
+        for (MobTrackConfig.TrackedMob tm : tracked) {
+            if ((tm.boxGlow || tm.tracer) && lower.contains(tm.name.toLowerCase(Locale.ROOT))) return tm;
+        }
+        return null;
+    }
+
     public static void tick(Minecraft mc) {
-        if (!MobTrackConfig.enabled || mc.level == null || mc.player == null) { ACTIVE.clear(); GLOW_IDS.clear(); return; }
-        if (++scanTicks < 4) return;
+        if (!MobTrackConfig.enabled || mc.level == null || mc.player == null) { ACTIVE.clear(); return; }
+        if (++scanTicks < 3) return;
         scanTicks = 0;
 
         List<MobTrackConfig.TrackedMob> tracked = MobTrackConfig.getActiveList();
-        if (tracked.isEmpty()) { ACTIVE.clear(); GLOW_IDS.clear(); return; }
+        if (tracked.isEmpty()) { ACTIVE.clear(); return; }
 
         List<LivingEntity> livings = new ArrayList<>();
         List<ArmorStand> tags = new ArrayList<>();
@@ -57,33 +57,36 @@ public class MobTracker {
         }
 
         List<MatchedEntity> next = new ArrayList<>();
-        Set<Integer> nextGlow = new HashSet<>();
         Set<Integer> seen = new HashSet<>();
 
         for (ArmorStand as : tags) {
-            String tagLower = as.getCustomName().getString().replaceAll("§.", "").toLowerCase(Locale.ROOT);
-            MobTrackConfig.TrackedMob hit = null;
-            for (MobTrackConfig.TrackedMob tm : tracked) {
-                if ((tm.boxGlow || tm.tracer) && tagLower.contains(tm.name.toLowerCase(Locale.ROOT))) { hit = tm; break; }
-            }
+            MobTrackConfig.TrackedMob hit = matchTracked(as.getCustomName().getString(), tracked);
             if (hit == null) continue;
-
             LivingEntity best = null;
-            double bestDist = 4.5;
+            double bestDist = 6.0;
             for (LivingEntity le : livings) {
                 double dx = le.getX() - as.getX(), dz = le.getZ() - as.getZ(), dy = as.getY() - le.getY();
-                if (dy >= -0.5 && dy <= 3.8) {
+                if (dy >= -1.0 && dy <= 6.5) {
                     double d = Math.hypot(dx, dz);
                     if (d < bestDist) { bestDist = d; best = le; }
                 }
             }
             if (best != null && seen.add(best.getId())) {
                 next.add(new MatchedEntity(best.getId(), hit.name, hit.rgb(), hit.boxGlow, hit.tracer));
-                if (hit.boxGlow) nextGlow.add(best.getId());
             }
         }
-        ACTIVE.clear(); ACTIVE.addAll(next);
-        GLOW_IDS.clear(); GLOW_IDS.addAll(nextGlow);
+
+        for (LivingEntity le : livings) {
+            if (seen.contains(le.getId())) continue;
+            String name = le.hasCustomName() ? le.getCustomName().getString() : le.getType().getDescription().getString();
+            MobTrackConfig.TrackedMob hit = matchTracked(name, tracked);
+            if (hit != null && seen.add(le.getId())) {
+                next.add(new MatchedEntity(le.getId(), hit.name, hit.rgb(), hit.boxGlow, hit.tracer));
+            }
+        }
+
+        ACTIVE.clear();
+        ACTIVE.addAll(next);
     }
 
     public static void render(LevelRenderContext ctx) {
