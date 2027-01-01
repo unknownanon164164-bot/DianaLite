@@ -9,6 +9,7 @@ import java.util.*;
 
 public class WikiScreen extends Screen {
     public static boolean openNextTick = false;
+    public static void setQueryAndOpen(String q) { lastSearch = q == null ? "" : q.trim(); selectedItem = null; selectedMob = null; listScroll = 0; detailScroll = 0; openNextTick = true; }
     private static String activeTab = "Items";
     private static String lastSearch = "";
     private static int listScroll = 0, detailScroll = 0;
