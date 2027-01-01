@@ -120,7 +120,7 @@ public class WikiScreen extends Screen {
                 for (MobTrackConfig.TrackedMob tm : list) if (tm.name.equalsIgnoreCase(mName)) exists = true;
                 if (!exists) { list.add(new MobTrackConfig.TrackedMob(mName, true, true, true, list.size())); MobTrackConfig.save(); }
                 if (this.minecraft != null && this.minecraft.player != null) {
-                    this.minecraft.player.displayClientMessage(Component.literal("§a[DianaLite] Added §f" + mName + " §ato /dltrack!"), false);
+                    this.minecraft.player.sendSystemMessage(Component.literal("§a[DianaLite] Added §f" + mName + " §ato /dltrack!"));
                 }
             }));
             for (int i = 0; i < 7 && detailScroll + i < selectedMob.drops().size(); i++) {
