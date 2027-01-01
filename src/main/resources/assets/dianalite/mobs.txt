@@ -1,3 +1,4 @@
+Aatrox Mayor
 Abyssal Miner
 Agarimoo
 Alligator
@@ -7,20 +8,28 @@ Ant
 Arachne
 Arachne's Brood
 Arachne's Keeper
+Arachnes Brood
+Arachnes Keeper
 Areita
 Ashfang
 Atoll Croaker
+Atoned Champion
+Atoned Revenant
 Automaton
+Autonull
 Azure
 Backwater Bayou
+Bacte
 Bal
 Bambuleaf
 Banshee
 Barbarian Duke X
+Barry Mayor
 Bat
 Bayou Sludge
 Beeheemoth
 Beetle
+Bezal
 Billygoat
 Birries
 Bladesoul
@@ -34,21 +43,30 @@ Blue Ringed Octopus
 Blue Shark
 Bluebird
 Bogged
+Bonzo
 Boss Corleone
 Brineling
+Brood Mother
 Broodmother
 Bunbun
+Burningsoul Demon
 Butterfly
 Carrot King
 Catacombs
 Catfish
+Cave Spider
 Cavern Biome
 Cavernfish
 Cellar Spider
+Cheeky Tiki
 Chicken
+Chickzilla
 Chill
+Chillblade
+Chillshot
 Chuckwalla
 Cod
+Cole Mayor
 Coralot
 Cow
 Crazy Witch
@@ -62,10 +80,17 @@ Crypt Ghoul
 Crypt Lurker
 Crypt Souleater
 Crystal Hollows
+Dante Special Mayor
 Dasher Spider
+Deadgehog
 Deep Caverns
 Deep Sea Protector
+Deformed Revenant
+Derpy Special Mayor
 Diamond Goblin
+Diana Mayor
+Diaz Mayor
+Dive Ghast
 Doomspiral
 Dragon
 Dragonfly
@@ -83,12 +108,17 @@ Ember
 Emerald Slime
 End Stone Protector
 Enderman
+Enderman Private Island
 Endermite
 Ent
+Executive Sebastian
+Executive Viper
+Executive Wendy
 Explosive Imp
 Fels
 Field Mouse
 Fiery Scuttler
+Finnegan Mayor
 Fire Eel
 Firefly
 Firefox
@@ -98,18 +128,24 @@ Fishing Festival
 Flaming Spider
 Flaming Worm
 Flare
+Flare Demon
+Fledgling
 Flint Skeleton
 Flipflopper
 Flitter
 Fluffling
 Fly
+Follower Soul
 Forest Biome
 Foxtrot
+Foxy Mayor
 Fried Chicken
 Frog Man
 Frog Prince
 Frosty
+Frozen Adventurer
 Frozen Steve
+Frozille
 Gaia Construct
 Garden
 Gazer
@@ -124,10 +160,16 @@ Glacite Mage
 Glacite Mutt
 Glacite Walker
 Goblin
+Goblin Creeperlobber
+Goblin Fireslinger
+Goblin Flamethrower
+Goblin Knifethrower
+Goblin Murderlover
 Goblin Raiders
 Golden Ghoul
 Golden Goblin
 Golden Jerry
+Goldor
 Golem
 gorF
 Graveyard Zombie
@@ -143,6 +185,7 @@ Haggard
 Harpy
 Haunted Biome
 Headless Horseman
+Hellwisp
 Hewver
 Hideonfloor
 Hideonleaf
@@ -150,21 +193,26 @@ Hideonsun
 Hideonwall
 Hideyho
 Hivethief
+Holy Lost Adventurer
 Honeybug
 Honeybuzz
 Honeyhog
 Honeymite
+Howling Spirit
 Hub
+Hydrospear
 Icy Biome
 Inferno Demonlord
 Inferno Magma Cube
 Inkling
 Invisibug
 Jerry
+Jerry Special Mayor
 Joydive
 Jumpin' Jack
 Kada Knight
 Key Guardian
+Kindleheart Demon
 King Midas
 King Minos
 Kuudra
@@ -173,14 +221,17 @@ Kuudra Follower
 Kuudra Knocker
 Kuudra Landmine
 Kuudra Slasher
+Lagoon Leech
 Lapis Zombie
 Lava
 Lava Blaze
 Lava Flame
 Lava Leech
 Lava Pigman
+Leech Supreme
 Litterbug
 Littlefoot
+Livid
 Locust
 Lonely Spider
 Lord Jawbus
@@ -202,7 +253,10 @@ Magma Slug
 Manta Ray
 Manticore
 Mantis Shrimp
+Marina Mayor
 Matcho
+Maxor
+Millenia Aged Blaze
 Millennia-Aged Blaze
 Mimic
 Miner Skeleton
@@ -223,8 +277,12 @@ Mountain Goat
 Murkbat
 Mushroom Bull
 Mushroom Cow
+Mutant Tarantula
+Mutated Blaze
 Mythological Creatures
+Necron
 Nessie
+Nest Endermite
 Nightmare
 Nozzlenose
 Nurse Shark
@@ -232,11 +290,16 @@ Nutcracker
 Oasis Rabbit
 Oasis Sheep
 Obsidian Defender
+Old Ender Dragon
 Old Wolf
+Pack Enforcer
+Pack Spirit
 Pangolin
 Parakeet
 Parched
 Park Spirits
+Paul Mayor
+Pet Skin Sheep
 Phanflare
 Phanpyre
 Phantom Fisher
@@ -249,9 +312,15 @@ Pollendart
 Poochtergeist
 Powder Ghast
 Praying Mantis
+Primal Soul
+Primordial Jocky
+Primordial Viscount
 Private Island
+Professor
+Protector Ender Dragon
 Puck
 Puddle Jumper
+Puff
 Purple Jerry
 Pyroclastic Worm
 Queen Ant
@@ -262,27 +331,38 @@ Rat
 Redstone Piglin
 Reindrake
 Restless Spirit
+Revenant Champion
 Revenant Horror
+Revenant Sycophant
 Rider of the Deep
 Riftstalker Bloodfiend
 Rockmite
+Sadan
 Salmon
 Scarecrow
 Scared Skeleton
+Scarf
 Scary Jerry
+Scatha
+Scorpius Special Mayor
 Scrappy
+Scribe
 Sea Archer
 Sea Leech
 Sea Walker
 Sea Witch
+Seacurse
 Seashine
 Seer
 Sepialot
+Shadow
 Shadow Assassin
 Sheep
 Shellwise
 Shiny Pig
+Shrieky Tiki
 Shuddersquid
+Shy
 Shyworm
 Siamese Lynx
 Siamese Lynxes
@@ -294,22 +374,26 @@ Skeleton Lord
 Skeleton Master
 Skeleton Soldier
 Skeletor
+Skeletor Prime
 Slime
 Sludge
 Slug
 Smoldering Blaze
 Snapping Turtle
 Sneaky Creeper
+Sneaky Tiki
 Sniper
 Snoozle
 Solar
 Solsnatcher
 Soul of the Alpha
+Soul Of The Alpha
 Sphinx
 Spider
 Spider Jockey
 Spider's Den
 Spike
+Splatter
 Splitter Spider
 Spooky Festival
 Sprawl
@@ -317,16 +401,27 @@ Squid
 Stag Beetle
 Star Sentry
 Stoneworm
+Storm
 Stranded Nymph
 Stridersurfer
+Strong Ender Dragon
 Strongarm
+Sun Gecko
 Super Archer
 Super Tank Zombie
+Superior Ender Dragon
+Superior Lost Adventurer
+Superprotectron
+Sven Alpha
+Sven Follower
 Sven Packmaster
 Tadgang
 Tank Zombie
+Tarantula Beast
 Tarantula Broodfather
+Tarantula Vermin
 Taurus
+Temporal Pillar
 Tentacle
 Tepid
 Terracotta
@@ -335,6 +430,8 @@ The End
 The Farming Islands
 The Loch Emperor
 The Park
+Thorn
+Thrall
 Thunder
 Thyst
 Tidetot
@@ -345,19 +442,27 @@ Timil
 Titanoboa
 Torrhus Canyon
 Torrid
+Toxic Rain Slime
 Trash Gobbler
 Treasure Hoarder
 Treefrog
+Trick Or Treater
 Trick or Treater
 Troodon
 Undead
 Undead Skeleton
+Unstable Ender Dragon
+Unstable Lost Adventurer
 Vanquisher
 Verdant
+Voidcrazed Maniac
 Voidgloom Seraph
+Voidling Devotee
 Voidling Extremist
 Voidling Fanatic
+Voidling Radical
 Volcanic Snail
+Volt
 Voracious Spider
 Wandering Blaze
 Water Hydra
@@ -367,7 +472,9 @@ Weaver Spider
 Werewolf
 Wetwing
 Wiki Tiki
+Wild Spirit
 Winter
+Wise Ender Dragon
 Witch
 Wither Gourd
 Wither Guard
@@ -384,7 +491,11 @@ Wraith
 Wumpa
 Yeti
 Yog
+Young Ender Dragon
+Young Lost Adventurer
 Zealot
+Zealot Bruiser
+Zealot Special
 Zombie
 Zombie Commander
 Zombie Grunt
