@@ -50,7 +50,7 @@ public class WikiScreen extends Screen {
 
     private AbstractWidget invisibleBtn(int x, int y, int w, int h, Runnable action) {
         return new AbstractWidget(x, y, w, h, Component.empty()) {
-            @Override protected void renderWidget(GuiGraphicsExtractor g, int mx, int my, float d) {}
+            @Override protected void extractWidgetRenderState(GuiGraphicsExtractor g, int mx, int my, float d) {}
             @Override public void onClick(MouseButtonEvent e, boolean dbl) { action.run(); }
             @Override protected void updateWidgetNarration(NarrationElementOutput o) {}
         };
