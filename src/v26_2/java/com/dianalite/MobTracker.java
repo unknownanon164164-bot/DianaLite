@@ -35,6 +35,7 @@ public class MobTracker {
     private static String cleanMobTag(String raw) {
         String s = raw.replaceAll("§.", "").replaceAll("\\[Lv\\d+\\]\\s*", "").trim();
         s = s.replaceAll("\\s+[\\d.,]+[kKmMbB]?/[\\d.,]+[kKmMbB]?❤.*$", "").replaceAll("\\s+[\\d.,]+[kKmMbB]?❤.*$", "").trim();
+        s = s.replaceAll("[^A-Za-z0-9 '\-]", " ").replaceAll("\\s+", " ").trim();
         if (s.length() < 3 || s.startsWith("+") || s.contains("CLICK") || s.contains("Spawned by") || s.contains("Hits")) return "";
         return s;
     }
