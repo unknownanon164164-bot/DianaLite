@@ -1,21 +1,30 @@
 package com.dianalite;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.*;
 import java.util.*;
 
 public class WikiScreen extends Screen {
     public static boolean openNextTick = false;
-    public static void setQueryAndOpen(String q) { lastSearch = q == null ? "" : q.trim(); selectedItem = null; selectedMob = null; listScroll = 0; detailScroll = 0; openNextTick = true; }
-    private static String activeTab = "Items";
-    private static String lastSearch = "";
-    private static int listScroll = 0, detailScroll = 0;
+    public static void setQueryAndOpen(String q) {
+        lastSearch = q == null ? "" : q.trim();
+        selectedItem = null; selectedMob = null; page = 0; detailScroll = 0; openNextTick = true;
+    }
+
+    private static String activeTab = "Items", lastSearch = "";
+    private static int page = 0, detailScroll = 0;
     private static WikiCatalog.ItemEntry selectedItem = null;
     private static WikiCatalog.MobEntry selectedMob = null;
     private static final Deque<Object> HISTORY = new ArrayDeque<>();
+    private static final Map<String, ItemStack> ICON_CACHE = new HashMap<>();
 
     private EditBox searchBox;
     private List<WikiCatalog.ItemEntry> itemResults = List.of();
@@ -23,11 +32,29 @@ public class WikiScreen extends Screen {
 
     public WikiScreen() { super(Component.literal("DianaLite Wiki & Recipes")); }
 
-    private Button invisibleBtn(int x, int y, int w, int h, Runnable action) {
-        return Button.builder(Component.empty(), b -> action.run()).bounds(x, y, w, h)
-                .createNarration(s -> Component.empty()).build();
+    private static ItemStack getIcon(String mcId) {
+        if (mcId == null || mcId.isEmpty()) return new ItemStack(Items.PAPER);
+        return ICON_CACHE.computeIfAbsent(mcId, k -> {
+            try {
+                Identifier id = k.contains(":") ? Identifier.parse(k) : Identifier.withDefaultNamespace(k);
+                Item item = BuiltInRegistries.ITEM.getValue(id);
+                return (item != null && item != Items.AIR) ? new ItemStack(item) : new ItemStack(Items.PAPER);
+            } catch (Exception e) { return new ItemStack(Items.PAPER); }
+        });
     }
 
+    private static ItemStack getItemIconBySkyblockId(String sbId) {
+        WikiCatalog.ItemEntry ie = WikiCatalog.ITEMS_BY_ID.get(sbId);
+        return getIcon(ie != null ? ie.mcId() : "minecraft:paper");
+    }
+
+    private AbstractWidget invisibleBtn(int x, int y, int w, int h, Runnable action) {
+        return new AbstractWidget(x, y, w, h, Component.empty()) {
+            @Override protected void renderWidget(GuiGraphicsExtractor g, int mx, int my, float d) {}
+            @Override public void onClick(MouseButtonEvent e, boolean dbl) { action.run(); }
+            @Override protected void updateWidgetNarration(NarrationElementOutput o) {}
+        };
+    }
     private void refreshSearch() {
         String q = searchBox != null ? searchBox.getValue() : lastSearch;
         lastSearch = q;
@@ -57,12 +84,12 @@ public class WikiScreen extends Screen {
         super.init();
         clearWidgets();
         WikiCatalog.ensureLoaded();
-        int pw = Math.min(480, this.width - 14), ph = Math.min(280, this.height - 14);
+        int pw = Math.min(486, this.width - 12), ph = Math.min(284, this.height - 12);
         int px = (this.width - pw) / 2, py = (this.height - ph) / 2;
 
         addRenderableWidget(invisibleBtn(px + pw - 50, py + 5, 42, 15, this::onClose));
-        addRenderableWidget(invisibleBtn(px + 8, py + 27, 56, 15, () -> { activeTab = "Items"; listScroll = 0; detailScroll = 0; init(); }));
-        addRenderableWidget(invisibleBtn(px + 68, py + 27, 56, 15, () -> { activeTab = "Mobs"; listScroll = 0; detailScroll = 0; init(); }));
+        addRenderableWidget(invisibleBtn(px + 8, py + 27, 56, 15, () -> { activeTab = "Items"; page = 0; detailScroll = 0; init(); }));
+        addRenderableWidget(invisibleBtn(px + 68, py + 27, 56, 15, () -> { activeTab = "Mobs"; page = 0; detailScroll = 0; init(); }));
         if (!HISTORY.isEmpty()) {
             addRenderableWidget(invisibleBtn(px + pw - 58, py + 27, 50, 15, () -> {
                 Object prev = HISTORY.pop();
@@ -72,47 +99,58 @@ public class WikiScreen extends Screen {
             }));
         }
 
-        int lx = px + 8, lw = 158;
+        int lx = px + 8, lw = 162;
         this.searchBox = new EditBox(this.font, lx, py + 46, lw, 15, Component.literal("Search"));
         this.searchBox.setValue(lastSearch);
-        this.searchBox.setResponder(s -> { listScroll = 0; refreshSearch(); init(); });
+        this.searchBox.setResponder(s -> { page = 0; refreshSearch(); init(); });
         addRenderableWidget(this.searchBox);
         refreshSearch();
 
-        int rows = Math.max(4, (ph - 84) / 18);
-        int total = "Items".equals(activeTab) ? itemResults.size() : mobResults.size();
-        addRenderableWidget(invisibleBtn(lx + lw - 34, py + 65, 15, 12, () -> { if (listScroll > 0) { listScroll--; init(); } }));
-        addRenderableWidget(invisibleBtn(lx + lw - 17, py + 65, 15, 12, () -> { if (listScroll + rows < total) { listScroll++; init(); } }));
-        for (int i = 0; i < rows && listScroll + i < total; i++) {
-            final int idx = listScroll + i;
-            int ry = py + 80 + i * 18;
-            addRenderableWidget(invisibleBtn(lx, ry, lw, 16, () -> {
-                if ("Items".equals(activeTab)) selectedItem = itemResults.get(idx);
-                else selectedMob = mobResults.get(idx);
-                detailScroll = 0; init();
-            }));
+        boolean itTab = "Items".equals(activeTab);
+        int perPage = itTab ? 72 : 10;
+        int total = itTab ? itemResults.size() : mobResults.size();
+        int maxPage = Math.max(0, (total - 1) / perPage);
+        if (page > maxPage) page = maxPage;
+
+        addRenderableWidget(invisibleBtn(lx + lw - 34, py + 65, 15, 12, () -> { if (page > 0) { page--; init(); } }));
+        addRenderableWidget(invisibleBtn(lx + lw - 17, py + 65, 15, 12, () -> { if (page < maxPage) { page++; init(); } }));
+
+        int start = page * perPage;
+        if (itTab) {
+            for (int i = 0; i < perPage && start + i < total; i++) {
+                final int idx = start + i;
+                addRenderableWidget(invisibleBtn(lx + (i % 8) * 20, py + 80 + (i / 8) * 20, 18, 18, () -> { selectedItem = itemResults.get(idx); detailScroll = 0; init(); }));
+            }
+        } else {
+            for (int i = 0; i < perPage && start + i < total; i++) {
+                final int idx = start + i;
+                addRenderableWidget(invisibleBtn(lx, py + 80 + i * 18, lw, 16, () -> { selectedMob = mobResults.get(idx); detailScroll = 0; init(); }));
+            }
         }
-        int rx = px + 174, rw = pw - 182;
+
+        int rx = px + 178, rw = pw - 186;
         addRenderableWidget(invisibleBtn(rx + rw - 34, py + 47, 15, 12, () -> { if (detailScroll > 0) { detailScroll--; init(); } }));
         addRenderableWidget(invisibleBtn(rx + rw - 17, py + 47, 15, 12, () -> { detailScroll++; init(); }));
 
-        if ("Items".equals(activeTab) && selectedItem != null) {
-            if (selectedItem.grid().length == 9) {
+        if (itTab && selectedItem != null) {
+            List<String> gridList = Arrays.asList(selectedItem.grid());
+            if (gridList.size() == 9) {
                 for (int r = 0; r < 3; r++) {
                     for (int c = 0; c < 3; c++) {
-                        String cell = selectedItem.grid()[r * 3 + c];
+                        String cell = gridList.get(r * 3 + c);
                         if (!cell.isEmpty()) {
-                            final String targetId = cell.split(":")[0];
-                            addRenderableWidget(invisibleBtn(rx + c * 96, py + 126 + r * 16, 94, 14, () -> jumpToItem(targetId)));
+                            final String targetId = Arrays.asList(cell.split(":")).get(0);
+                            addRenderableWidget(invisibleBtn(rx + 4 + c * 20, py + 124 + r * 20, 18, 18, () -> jumpToItem(targetId)));
                         }
                     }
                 }
             }
-            for (int i = 0; i < 4 && detailScroll + i < selectedItem.usedIn().length; i++) {
-                final String targetId = selectedItem.usedIn()[detailScroll + i];
-                addRenderableWidget(invisibleBtn(rx, py + 190 + i * 16, rw, 14, () -> jumpToItem(targetId)));
+            List<String> usedList = Arrays.asList(selectedItem.usedIn());
+            for (int i = 0; i < 12 && detailScroll * 12 + i < usedList.size(); i++) {
+                final String targetId = usedList.get(detailScroll * 12 + i);
+                addRenderableWidget(invisibleBtn(rx + 4 + i * 20, py + 206, 18, 18, () -> jumpToItem(targetId)));
             }
-        } else if ("Mobs".equals(activeTab) && selectedMob != null) {
+        } else if (!itTab && selectedMob != null) {
             final String mName = selectedMob.name();
             addRenderableWidget(invisibleBtn(rx + rw - 76, py + 45, 40, 15, () -> {
                 MobTrackConfig.load();
@@ -130,14 +168,13 @@ public class WikiScreen extends Screen {
             }
         }
     }
-
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
-        int pw = Math.min(480, this.width - 14), ph = Math.min(280, this.height - 14);
+        int pw = Math.min(486, this.width - 12), ph = Math.min(284, this.height - 12);
         int px = (this.width - pw) / 2, py = (this.height - ph) / 2;
-        g.fill(px, py, px + pw, py + ph, 0xF00D1017);
+        g.fill(px, py, px + pw, py + ph, 0xF20D1017);
         g.fill(px, py + 23, px + pw, py + 24, 0x22FFFFFF);
-        g.text(this.font, "§d§lDianaLite SkyBlock Wiki & Recipes §8(/dlcraft)", px + 10, py + 8, 0xFFFFFFFF, true);
+        g.text(this.font, "§d§lDianaLite JEI & Wiki §8(/dlcraft)", px + 10, py + 8, 0xFFFFFFFF, true);
         g.fill(px + pw - 50, py + 5, px + pw - 8, py + 20, 0x26FF80DF);
         g.centeredText(this.font, "§7Close", px + pw - 29, py + 9, 0xFFFFFFFF);
 
@@ -151,70 +188,97 @@ public class WikiScreen extends Screen {
             g.centeredText(this.font, "§e← Back", px + pw - 33, py + 31, 0xFFFFFFFF);
         }
 
-        int lx = px + 8, lw = 158;
+        int lx = px + 8, lw = 162;
+        int perPage = itTab ? 72 : 10;
         int total = itTab ? itemResults.size() : mobResults.size();
-        g.text(this.font, "§7Results: §f" + total, lx, py + 67, 0xFFFFFFFF, false);
-        g.fill(lx + lw - 34, py + 65, lx + lw - 19, py + 77, 0xFF181D2A); g.centeredText(this.font, "§7▲", lx + lw - 27, py + 67, 0xFFFFFFFF);
-        g.fill(lx + lw - 17, py + 65, lx + lw - 2, py + 77, 0xFF181D2A); g.centeredText(this.font, "§7▼", lx + lw - 10, py + 67, 0xFFFFFFFF);
+        int maxPage = Math.max(0, (total - 1) / perPage);
+        g.text(this.font, "§7Page §f" + (page + 1) + "/" + (maxPage + 1) + " §8(" + total + ")", lx, py + 67, 0xFFFFFFFF, false);
+        g.fill(lx + lw - 34, py + 65, lx + lw - 19, py + 77, 0xFF181D2A); g.centeredText(this.font, "§7◀", lx + lw - 27, py + 67, 0xFFFFFFFF);
+        g.fill(lx + lw - 17, py + 65, lx + lw - 2, py + 77, 0xFF181D2A); g.centeredText(this.font, "§7▶", lx + lw - 10, py + 67, 0xFFFFFFFF);
 
-        int rows = Math.max(4, (ph - 84) / 18);
-        for (int i = 0; i < rows && listScroll + i < total; i++) {
-            int ry = py + 80 + i * 18;
-            String name = itTab ? itemResults.get(listScroll + i).name() : mobResults.get(listScroll + i).name();
-            boolean sel = itTab ? (itemResults.get(listScroll + i) == selectedItem) : (mobResults.get(listScroll + i) == selectedMob);
-            g.fill(lx, ry, lx + lw, ry + 16, sel ? 0x33FF80DF : 0xFF131824);
-            String shortN = name.length() > 23 ? name.substring(0, 22) + "…" : name;
-            g.text(this.font, (sel ? "§d" : "§f") + shortN, lx + 4, ry + 4, 0xFFFFFFFF, false);
+        String hoverTip = null;
+        int start = page * perPage;
+        if (itTab) {
+            for (int i = 0; i < perPage && start + i < total; i++) {
+                WikiCatalog.ItemEntry ie = itemResults.get(start + i);
+                int sx = lx + (i % 8) * 20, sy = py + 80 + (i / 8) * 20;
+                boolean hov = mouseX >= sx && mouseX < sx + 18 && mouseY >= sy && mouseY < sy + 18;
+                g.fill(sx, sy, sx + 18, sy + 18, ie == selectedItem ? 0x55FF80DF : (hov ? 0x33FFFFFF : 0xFF161B26));
+                g.item(getIcon(ie.mcId()), sx + 1, sy + 1);
+                if (hov) hoverTip = "§d" + ie.name();
+            }
+        } else {
+            for (int i = 0; i < perPage && start + i < total; i++) {
+                int ry = py + 80 + i * 18;
+                String name = mobResults.get(start + i).name();
+                boolean sel = mobResults.get(start + i) == selectedMob;
+                g.fill(lx, ry, lx + lw, ry + 16, sel ? 0x3322C55E : 0xFF131824);
+                String shortN = name.length() > 23 ? name.substring(0, 22) + "…" : name;
+                g.text(this.font, (sel ? "§a" : "§f") + shortN, lx + 4, ry + 4, 0xFFFFFFFF, false);
+            }
         }
 
-        int rx = px + 174, rw = pw - 182;
+        int rx = px + 178, rw = pw - 186;
         g.fill(rx + rw - 34, py + 47, rx + rw - 19, py + 59, 0xFF181D2A); g.centeredText(this.font, "§7▲", rx + rw - 27, py + 49, 0xFFFFFFFF);
         g.fill(rx + rw - 17, py + 47, rx + rw - 2, py + 59, 0xFF181D2A); g.centeredText(this.font, "§7▼", rx + rw - 10, py + 49, 0xFFFFFFFF);
+
         if (itTab && selectedItem != null) {
-            g.text(this.font, "§d§l" + selectedItem.name(), rx, py + 49, 0xFFFFFFFF, false);
-            g.text(this.font, "§eHow to Obtain / Sources:", rx, py + 62, 0xFFFFFFFF, false);
-            int sy = py + 73;
-            if (selectedItem.sources().length == 0) {
-                g.text(this.font, "§7Check Crafting Grid or Bazaar / AH", rx + 4, sy, 0xFFFFFFFF, false);
+            g.item(getIcon(selectedItem.mcId()), rx, py + 45);
+            g.text(this.font, "§d§l" + selectedItem.name(), rx + 20, py + 49, 0xFFFFFFFF, false);
+            g.text(this.font, "§eHow to Obtain / Sources:", rx, py + 65, 0xFFFFFFFF, false);
+            List<String> srcList = Arrays.asList(selectedItem.sources());
+            if (srcList.isEmpty()) {
+                g.text(this.font, "§7Crafting Table or Bazaar / AH", rx + 4, py + 76, 0xFFFFFFFF, false);
             } else {
-                for (int i = 0; i < 3 && i < selectedItem.sources().length; i++) {
-                    String src = selectedItem.sources()[i];
+                for (int i = 0; i < 3 && i < srcList.size(); i++) {
+                    String src = srcList.get(i);
                     if (src.length() > 46) src = src.substring(0, 45) + "…";
-                    g.text(this.font, "§f• " + src, rx + 2, sy + i * 11, 0xFFFFFFFF, false);
+                    g.text(this.font, "§f• " + src, rx + 2, py + 76 + i * 11, 0xFFFFFFFF, false);
                 }
             }
-            g.text(this.font, "§bCrafting Recipe (Click slot):", rx, py + 114, 0xFFFFFFFF, false);
-            if (selectedItem.grid().length == 9) {
-                for (int r = 0; r < 3; r++) {
-                    for (int c = 0; c < 3; c++) {
-                        String cell = selectedItem.grid()[r * 3 + c];
-                        int sx = rx + c * 96, cy = py + 126 + r * 16;
-                        g.fill(sx, cy, sx + 94, cy + 14, cell.isEmpty() ? 0xFF111520 : 0xFF192234);
+
+            g.text(this.font, "§bCrafting Table (Click ingredient):", rx, py + 112, 0xFFFFFFFF, false);
+            List<String> gridList = Arrays.asList(selectedItem.grid());
+            for (int r = 0; r < 3; r++) {
+                for (int c = 0; c < 3; c++) {
+                    int sx = rx + 4 + c * 20, sy = py + 124 + r * 20;
+                    g.fill(sx, sy, sx + 18, sy + 18, 0xFF1B2232);
+                    if (gridList.size() == 9) {
+                        String cell = gridList.get(r * 3 + c);
                         if (!cell.isEmpty()) {
-                            String[] cp = cell.split(":");
-                            String iname = WikiCatalog.resolveItemName(cp[0]);
-                            if (iname.length() > 11) iname = iname.substring(0, 10) + "…";
-                            g.text(this.font, "§f" + iname + " §7x" + (cp.length > 1 ? cp[1] : "1"), sx + 3, cy + 3, 0xFFFFFFFF, false);
+                            List<String> cp = Arrays.asList(cell.split(":"));
+                            String ingId = cp.get(0);
+                            String cnt = cp.size() > 1 ? cp.get(1) : "1";
+                            g.item(getItemIconBySkyblockId(ingId), sx + 1, sy + 1);
+                            if (!"1".equals(cnt)) g.text(this.font, "§f" + cnt, sx + 10, sy + 10, 0xFFFFFFFF, true);
+                            if (mouseX >= sx && mouseX < sx + 18 && mouseY >= sy && mouseY < sy + 18) {
+                                hoverTip = "§b" + WikiCatalog.resolveItemName(ingId) + " §7x" + cnt;
+                            }
                         }
                     }
                 }
-            } else {
-                g.text(this.font, "§7No 3x3 crafting grid recipe.", rx + 4, py + 130, 0xFFFFFFFF, false);
             }
-            g.text(this.font, "§aUsed In (" + selectedItem.usedIn().length + " recipes):", rx, py + 178, 0xFFFFFFFF, false);
-            for (int i = 0; i < 4 && detailScroll + i < selectedItem.usedIn().length; i++) {
-                int uy = py + 190 + i * 16;
-                g.fill(rx, uy, rx + rw, uy + 14, 0xFF131824);
-                String uname = WikiCatalog.resolveItemName(selectedItem.usedIn()[detailScroll + i]);
-                if (uname.length() > 42) uname = uname.substring(0, 41) + "…";
-                g.text(this.font, "§f→ " + uname, rx + 4, uy + 3, 0xFFFFFFFF, false);
+            g.text(this.font, "§7➡", rx + 72, py + 150, 0xFFFFFFFF, false);
+            g.fill(rx + 88, py + 144, rx + 108, py + 164, 0x33FF80DF);
+            g.item(getIcon(selectedItem.mcId()), rx + 90, py + 146);
+
+            List<String> usedList = Arrays.asList(selectedItem.usedIn());
+            g.text(this.font, "§aUsed In (" + usedList.size() + " recipes — Hover/Click):", rx, py + 194, 0xFFFFFFFF, false);
+            for (int i = 0; i < 12 && detailScroll * 12 + i < usedList.size(); i++) {
+                String uid = usedList.get(detailScroll * 12 + i);
+                int sx = rx + 4 + i * 20, sy = py + 206;
+                boolean hov = mouseX >= sx && mouseX < sx + 18 && mouseY >= sy && mouseY < sy + 18;
+                g.fill(sx, sy, sx + 18, sy + 18, hov ? 0x3322C55E : 0xFF161B26);
+                g.item(getItemIconBySkyblockId(uid), sx + 1, sy + 1);
+                if (hov) hoverTip = "§a→ " + WikiCatalog.resolveItemName(uid);
             }
         } else if (!itTab && selectedMob != null) {
             g.text(this.font, "§a§l" + selectedMob.name(), rx, py + 49, 0xFFFFFFFF, false);
             g.fill(rx + rw - 76, py + 45, rx + rw - 36, py + 60, 0x2622C55E);
             g.centeredText(this.font, "§a+ Track", rx + rw - 56, py + 49, 0xFFFFFFFF);
-            for (int i = 0; i < 3 && i < selectedMob.lore().length; i++) {
-                String l = selectedMob.lore()[i];
+            List<String> loreList = Arrays.asList(selectedMob.lore());
+            for (int i = 0; i < 3 && i < loreList.size(); i++) {
+                String l = loreList.get(i);
                 if (l.length() > 46) l = l.substring(0, 45) + "…";
                 g.text(this.font, "§7" + l, rx + 2, py + 63 + i * 11, 0xFFFFFFFF, false);
             }
@@ -223,13 +287,23 @@ public class WikiScreen extends Screen {
                 WikiCatalog.MobDrop md = selectedMob.drops().get(detailScroll + i);
                 int dy = py + 114 + i * 16;
                 g.fill(rx, dy, rx + rw, dy + 14, 0xFF131824);
+                g.item(getItemIconBySkyblockId(md.itemId()), rx + 2, dy - 1);
                 String dname = WikiCatalog.resolveItemName(md.itemId());
-                if (dname.length() > 28) dname = dname.substring(0, 27) + "…";
+                if (dname.length() > 26) dname = dname.substring(0, 25) + "…";
                 String ch = md.chance().isEmpty() ? "" : " §b(" + md.chance() + ")";
-                g.text(this.font, "§f• " + dname + " §7x" + md.count() + ch, rx + 4, dy + 3, 0xFFFFFFFF, false);
+                g.text(this.font, "§f" + dname + " §7x" + md.count() + ch, rx + 20, dy + 3, 0xFFFFFFFF, false);
             }
         }
+
         super.extractRenderState(g, mouseX, mouseY, delta);
+
+        if (hoverTip != null) {
+            int tw = this.font.width(hoverTip) + 10;
+            int tx = Math.min(this.width - tw - 4, mouseX + 8);
+            int ty = Math.max(4, mouseY - 14);
+            g.fill(tx, ty, tx + tw, ty + 14, 0xEE090B10);
+            g.text(this.font, hoverTip, tx + 5, ty + 3, 0xFFFFFFFF, false);
+        }
     }
 
     @Override

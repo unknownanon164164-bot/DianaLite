@@ -5,7 +5,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.*;
 
 public class WikiCatalog {
-    public record ItemEntry(String id, String name, String[] sources, String[] grid, String[] usedIn, String[] lore) {}
+    public record ItemEntry(String id, String name, String mcId, String[] sources, String[] grid, String[] usedIn) {}
     public record MobDrop(String itemId, int count, String chance) {}
     public record MobEntry(String id, String name, List<MobDrop> drops, String[] lore) {}
 
@@ -24,11 +24,10 @@ public class WikiCatalog {
             while ((line = br.readLine()) != null) {
                 String[] p = line.split("\t", -1);
                 if (p.length >= 7 && "ITEM".equals(p[0])) {
-                    String[] srcs = p[3].isEmpty() ? new String[0] : p[3].split(";;");
-                    String[] grid = p[4].isEmpty() ? new String[0] : p[4].split(",", -1);
-                    String[] uses = p[5].isEmpty() ? new String[0] : p[5].split(",");
-                    String[] lore = p[6].isEmpty() ? new String[0] : p[6].split(" \\| ");
-                    ItemEntry ie = new ItemEntry(p[1], p[2], srcs, grid, uses, lore);
+                    String[] srcs = p[4].isEmpty() ? new String[0] : p[4].split(";;");
+                    String[] grid = p[5].isEmpty() ? new String[0] : p[5].split(",", -1);
+                    String[] uses = p[6].isEmpty() ? new String[0] : p[6].split(",");
+                    ItemEntry ie = new ItemEntry(p[1], p[2], p[3], srcs, grid, uses);
                     ITEMS_BY_ID.put(p[1], ie);
                     ITEMS.add(ie);
                 } else if (p.length >= 5 && "MOB".equals(p[0])) {
