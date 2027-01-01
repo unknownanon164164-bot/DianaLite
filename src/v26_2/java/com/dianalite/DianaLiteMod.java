@@ -87,6 +87,7 @@ public class DianaLiteMod implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (openSettingsNextTick) { openSettingsNextTick = false; client.gui.setScreen(new DianaSettingsScreen()); }
             if (MobTrackScreen.openNextTick) { MobTrackScreen.openNextTick = false; client.gui.setScreen(new MobTrackScreen()); }
+            if (WikiScreen.openNextTick) { WikiScreen.openNextTick = false; client.gui.setScreen(new WikiScreen()); }
             if (DianaSettingsScreen.pendingSearch != null) { String q = DianaSettingsScreen.pendingSearch; DianaSettingsScreen.pendingSearch = null; client.gui.setScreen(DianaSettingsScreen.openWithSearch(q)); }
             while (openMenuKey.consumeClick()) client.gui.setScreen(new DianaSettingsScreen());
             while (clearWaypointsKey.consumeClick()) { WaypointManager.clearAll(); chatMsg("§a[DianaLite] Cleared all waypoints."); }
