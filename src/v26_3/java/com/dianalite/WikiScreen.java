@@ -60,10 +60,10 @@ public class WikiScreen extends Screen {
         lastSearch = q;
         if ("Items".equals(activeTab)) {
             itemResults = WikiCatalog.searchItems(q);
-            if (selectedItem == null && !itemResults.isEmpty()) selectedItem = itemResults.get(0);
+            selectedItem = itemResults.isEmpty() ? null : itemResults.get(0);
         } else {
             mobResults = WikiCatalog.searchMobs(q);
-            if (selectedMob == null && !mobResults.isEmpty()) selectedMob = mobResults.get(0);
+            selectedMob = mobResults.isEmpty() ? null : mobResults.get(0);
         }
     }
 
@@ -102,8 +102,10 @@ public class WikiScreen extends Screen {
         int lx = px + 8, lw = 162;
         this.searchBox = new EditBox(this.font, lx, py + 46, lw, 15, Component.literal("Search"));
         this.searchBox.setValue(lastSearch);
-        this.searchBox.setResponder(s -> { page = 0; refreshSearch(); init(); });
+        boolean wasFocused = this.getFocused() == this.searchBox;
+        this.searchBox.setResponder(s -> { page = 0; detailScroll = 0; refreshSearch(); this.setFocused(this.searchBox); init(); });
         addRenderableWidget(this.searchBox);
+        if (wasFocused) this.setFocused(this.searchBox);
         refreshSearch();
 
         boolean itTab = "Items".equals(activeTab);
@@ -304,6 +306,13 @@ public class WikiScreen extends Screen {
             g.fill(tx, ty, tx + tw, ty + 14, 0xEE090B10);
             g.text(this.font, hoverTip, tx + 5, ty + 3, 0xFFFFFFFF, false);
         }
+    }
+
+    @Override
+    public boolean mouseScrolled(double mx, double my, double sx, double sy) {
+        if (sy > 0 && page > 0) { page--; init(); return true; }
+        if (sy < 0) { page++; init(); return true; }
+        return super.mouseScrolled(mx, my, sx, sy);
     }
 
     @Override
