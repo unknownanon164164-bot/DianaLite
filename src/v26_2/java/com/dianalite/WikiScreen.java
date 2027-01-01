@@ -10,6 +10,8 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -38,9 +40,10 @@ public class WikiScreen extends Screen {
 
     public WikiScreen() { super(Component.literal("DianaLite Wiki & Recipes")); }
 
-    private static ItemStack getIcon(String spec) {
+    private static ItemStack getIcon(String spec) { return getIcon(spec, null, null); }
+    private static ItemStack getIcon(String spec, String sbId, String sbName) {
         if (spec == null || spec.isEmpty()) return new ItemStack(Items.PAPER);
-        return ICON_CACHE.computeIfAbsent(spec, k -> {
+        return ICON_CACHE.computeIfAbsent((sbId != null ? sbId + "@" : "") + spec, rawKey -> { String k = spec;
             try {
                 String baseId = k, tex = null, dye = null;
                 int pipe = k.indexOf('|'), hash = k.indexOf('#');
@@ -56,13 +59,22 @@ public class WikiScreen extends Screen {
                 } else if (dye != null) {
                     st.set(DataComponents.DYED_COLOR, new DyedItemColor(Integer.parseInt(dye)));
                 }
+                if (sbName != null && !sbName.isEmpty()) st.set(DataComponents.CUSTOM_NAME, Component.literal(sbName));
+                if (sbId != null && !sbId.isEmpty()) {
+                    CompoundTag tag = new CompoundTag();
+                    tag.putString("id", sbId);
+                    CompoundTag ea = new CompoundTag();
+                    ea.putString("id", sbId);
+                    tag.put("ExtraAttributes", ea);
+                    st.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
+                }
                 return st;
             } catch (Exception e) { return new ItemStack(Items.PAPER); }
         });
     }
     private static ItemStack getItemIconBySkyblockId(String sbId) {
         WikiCatalog.ItemEntry ie = WikiCatalog.ITEMS_BY_ID.get(sbId);
-        return getIcon(ie != null ? ie.mcId() : "minecraft:paper");
+        return ie != null ? getIcon(ie.mcId(), ie.id(), ie.name()) : getIcon("minecraft:paper", sbId, null);
     }
 
     private void refreshSearch(boolean autoSelect) {
@@ -228,7 +240,7 @@ public class WikiScreen extends Screen {
                 int sx = lx + (i % 8) * 20, sy = py + 80 + (i / 8) * 20;
                 boolean hov = hit(mouseX, mouseY, sx, sy, 18, 18);
                 g.fill(sx, sy, sx + 18, sy + 18, ie == selectedItem ? 0x55FF80DF : (hov ? 0x33FFFFFF : 0xFF161B26));
-                g.item(getIcon(ie.mcId()), sx + 1, sy + 1);
+                g.item(getIcon(ie.mcId(), ie.id(), ie.name()), sx + 1, sy + 1);
                 if (hov) hoverTip = "§d" + ie.name();
             }
         } else {
@@ -246,7 +258,7 @@ public class WikiScreen extends Screen {
         g.fill(rx + rw - 17, py + 47, rx + rw - 2, py + 59, 0xFF181D2A); g.centeredText(this.font, "§7▼", rx + rw - 10, py + 49, 0xFFFFFFFF);
 
         if (itTab && selectedItem != null) {
-            g.item(getIcon(selectedItem.mcId()), rx, py + 45);
+            g.item(getIcon(selectedItem.mcId(), selectedItem.id(), selectedItem.name()), rx, py + 45);
             g.text(this.font, "§d§l" + selectedItem.name(), rx + 20, py + 49, 0xFFFFFFFF, false);
             g.text(this.font, "§eHow to Obtain / Sources:", rx, py + 65, 0xFFFFFFFF, false);
             List<String> srcList = Arrays.asList(selectedItem.sources());
@@ -278,9 +290,10 @@ public class WikiScreen extends Screen {
                 }
                 g.text(this.font, "§7➡", rx + 72, py + 150, 0xFFFFFFFF, false);
                 g.fill(rx + 88, py + 144, rx + 108, py + 164, 0x33FF80DF);
-                g.item(getIcon(selectedItem.mcId()), rx + 90, py + 146);
+                g.item(getIcon(selectedItem.mcId(), selectedItem.id(), selectedItem.name()), rx + 90, py + 146);
             }
             List<String> usedList = Arrays.asList(selectedItem.usedIn());
+            if (!usedList.isEmpty()) {
             int usedTitleY = hasCraft ? py + 194 : py + 134;
             int usedGridY = hasCraft ? py + 206 : py + 146;
             g.text(this.font, "§aUsed In (" + usedList.size() + " recipes — Hover/Click):", rx, usedTitleY, 0xFFFFFFFF, false);
@@ -291,6 +304,7 @@ public class WikiScreen extends Screen {
                 g.fill(sx, sy, sx + 18, sy + 18, hov ? 0x3322C55E : 0xFF161B26);
                 g.item(getItemIconBySkyblockId(uid), sx + 1, sy + 1);
                 if (hov) hoverTip = "§a→ " + WikiCatalog.resolveItemName(uid);
+            }
             }
         } else if (!itTab && selectedMob != null) {
             g.text(this.font, "§a§l" + selectedMob.name(), rx, py + 49, 0xFFFFFFFF, false);
