@@ -66,10 +66,23 @@ LEGACY_MAP = {
     "minecraft:dye:10": "minecraft:lime_dye", "minecraft:dye:11": "minecraft:yellow_dye", "minecraft:dye:12": "minecraft:light_blue_dye",
     "minecraft:dye:13": "minecraft:magenta_dye", "minecraft:dye:14": "minecraft:orange_dye", "minecraft:dye:15": "minecraft:bone_meal"
 }
+COLORS_16 = ["white","orange","magenta","light_blue","yellow","lime","pink","gray","light_gray","cyan","purple","blue","brown","green","red","black"]
+BANNER_16 = ["black","red","green","brown","blue","purple","cyan","light_gray","gray","pink","lime","yellow","light_blue","magenta","orange","white"]
+
 def map_mc_id(obj):
     raw = str(obj.get("itemid", "minecraft:paper")).strip().lower()
-    dmg = obj.get("damage", 0)
-    base = LEGACY_MAP.get(f"{raw}:{dmg}", LEGACY_MAP.get(raw, "minecraft:player_head" if raw == "minecraft:skull" else ("minecraft:purple_dye" if raw == "minecraft:dye" else raw)))
+    dmg = int(obj.get("damage", 0) or 0)
+    c16 = COLORS_16[dmg] if 0 <= dmg < 16 else "white"
+    b16 = BANNER_16[dmg] if 0 <= dmg < 16 else "white"
+    if raw == "minecraft:wool": base = f"minecraft:{c16}_wool"
+    elif raw == "minecraft:carpet": base = f"minecraft:{c16}_carpet"
+    elif raw == "minecraft:stained_glass": base = f"minecraft:{c16}_stained_glass"
+    elif raw == "minecraft:stained_glass_pane": base = f"minecraft:{c16}_stained_glass_pane"
+    elif raw in ("minecraft:stained_hardened_clay", "minecraft:hardened_clay"): base = f"minecraft:{c16}_terracotta"
+    elif raw == "minecraft:banner": base = f"minecraft:{b16}_banner"
+    elif raw == "minecraft:concrete": base = f"minecraft:{c16}_concrete"
+    elif raw == "minecraft:concrete_powder": base = f"minecraft:{c16}_concrete_powder"
+    else: base = LEGACY_MAP.get(f"{raw}:{dmg}", LEGACY_MAP.get(raw, "minecraft:player_head" if raw == "minecraft:skull" else ("minecraft:purple_dye" if raw == "minecraft:dye" else raw)))
     nbt = str(obj.get("nbttag", ""))
     if base == "minecraft:player_head":
         m = re.search(r'Value:"([A-Za-z0-9+/=]+)"', nbt)
@@ -79,14 +92,16 @@ def map_mc_id(obj):
         if m: return base + "#" + m.group(1)
     if base == "minecraft:paper":
         dn = strip_c(obj.get("displayname", "")).lower()
-        if "travel scroll" in dn: return "minecraft:filled_map"
+        if "vinyl" in dn: return "minecraft:music_disc_cat"
+        if "travel scroll" in dn or "map" in dn: return "minecraft:filled_map"
         if "power scroll" in dn or "scroll" in dn: return "minecraft:globe_banner_pattern"
         if "abiphone" in dn: return "minecraft:recovery_compass"
         if "trap" in dn or "key" in dn or "pass" in dn: return "minecraft:trial_key"
         if "booster" in dn or "exp" in dn or "wisdom" in dn: return "minecraft:experience_bottle"
         if "bait" in dn: return "minecraft:cod"
         if "pet" in dn or "skin" in dn or "tag" in dn or "ticket" in dn: return "minecraft:name_tag"
-        if "book" in dn or "guide" in dn or "codex" in dn or "manual" in dn: return "minecraft:writable_book"
+        if "book" in dn or "guide" in dn or "codex" in dn or "manual" in dn or "recipe" in dn: return "minecraft:writable_book"
+        if "voucher" in dn or "note" in dn or "coupon" in dn or "certificate" in dn or "contract" in dn or "permit" in dn or "license" in dn: return "minecraft:map"
     return base
 
 def strip_c(s): return re.sub(r"§.", "", str(s)).replace("\t", " ").replace("\n", " ").strip()
@@ -174,6 +189,49 @@ for iid, obj in raw_items.items():
                 if dm:
                     mname = norm_mob_key(re.sub(r"\s+(?:in|on|at|with|during|while|from|for)$", "", dm.group(1).strip()))
                     if len(mname) >= 3: add_drop(mname.lower(), iid, 1, ""); mob_by_lower.setdefault(mname.lower(), mname)
+
+import urllib.request, urllib.parse
+item_by_lower = {item_label(i).lower(): i for i in raw_items if not is_mob[i]}
+def fetch_official_wiki_drops():
+    titles = set()
+    for cat in ("Category:Mobs", "Category:Sea_Creatures", "Category:Bosses", "Category:Minibosses", "Category:Slayer_Bosses"):
+        cm = ""
+        while True:
+            u = f"https://minecraft.wiki{cat}&cmlimit=500&format=json" + (f"&cmcontinue={urllib.parse.quote(cm)}" if cm else "")
+            try:
+                req = urllib.request.Request(u, headers={"User-Agent": "DianaLiteWikiBuilder/1.0"})
+                js = json.loads(urllib.request.urlopen(req, timeout=15).read().decode())
+                for m in js.get("query", {}).get("categorymembers", []):
+                    if m.get("ns") == 0 and not m["title"].startswith(("Category:", "Template:")): titles.add(m["title"])
+                cm = js.get("continue", {}).get("cmcontinue", "")
+                if not cm: break
+            except Exception: break
+    tlist = sorted(titles)
+    print(f"Fetching official wiki drop tables for {len(tlist)} mobs...")
+    for idx in range(0, len(tlist), 50):
+        batch = "|".join(tlist[idx:idx+50])
+        u = f"https://minecraft.wiki{urllib.parse.quote(batch)}&format=json"
+        try:
+            req = urllib.request.Request(u, headers={"User-Agent": "DianaLiteWikiBuilder/1.0"})
+            pages = json.loads(urllib.request.urlopen(req, timeout=20).read().decode()).get("query", {}).get("pages", {})
+            for pg in pages.values():
+                mn = norm_mob_key(pg.get("title", ""))
+                txt = pg.get("revisions", [{}])[0].get("slots", {}).get("main", {}).get("*", "")
+                if not mn or "{{Drops" not in txt: continue
+                mob_by_lower.setdefault(mn.lower(), mn)
+                for row in re.findall(r"\{\{Drops Table/Row\|([^}]+)\}\}", txt):
+                    cols = [c.strip() for c in row.split("|")]
+                    if not cols: continue
+                    iname = re.sub(r"\[\[([^|\]]+)(?:\|[^\]]+)?\]\]", r"\1", cols[0]).strip()
+                    did = item_by_lower.get(iname.lower())
+                    if not did: continue
+                    cnt_m = re.search(r"(\d+)", cols[1]) if len(cols) > 1 else None
+                    cnt = int(cnt_m.group(1)) if cnt_m else 1
+                    ch = re.sub(r"<[^>]+>|\{\{[^}]+\}\}", "", cols[2]).strip() if len(cols) > 2 else ""
+                    add_drop(mn.lower(), did, cnt, ch)
+                    add_src(did, f"Drop: {mn}" + (f" ({ch})" if ch else ""))
+        except Exception: pass
+fetch_official_wiki_drops()
 
 lines = [f"ITEM\t{iid}\t{item_label(iid)}\t{map_mc_id(obj)}\t{';;'.join(item_sources.get(iid, []))}\t{craft_grids.get(iid, '')}\t{','.join(sorted(used_in.get(iid, set()), key=lambda x: item_label(x).lower())[:36])}"
          for iid, obj in sorted(raw_items.items(), key=lambda kv: item_label(kv[0]).lower()) if not is_mob[iid] and not iid.endswith(("_NPC", "_BESTIARY", "_MAYOR", "_RECIPE")) and "_" not in item_label(iid) and '"' not in item_label(iid) and "(Sea Creature)" not in item_label(iid) and "(Bestiary)" not in item_label(iid)]
