@@ -12,6 +12,8 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.component.CustomData;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -41,6 +43,7 @@ public class WikiScreen extends Screen {
     public WikiScreen() { super(Component.literal("DianaLite Wiki & Recipes")); }
 
     private static ItemStack getIcon(String spec) { return getIcon(spec, null, null); }
+    private static ItemStack getIcon(String spec, String sbId, String sbName) { return getIcon(spec, null, null); }
     private static ItemStack getIcon(String spec, String sbId, String sbName) {
         if (spec == null || spec.isEmpty()) return new ItemStack(Items.PAPER);
         return ICON_CACHE.computeIfAbsent((sbId != null ? sbId + "@" : "") + spec, rawKey -> { String k = spec;
@@ -58,6 +61,15 @@ public class WikiScreen extends Screen {
                     st.set(DataComponents.PROFILE, ResolvableProfile.createResolved(new GameProfile(UUID.randomUUID(), "sb", new PropertyMap(mm))));
                 } else if (dye != null) {
                     st.set(DataComponents.DYED_COLOR, new DyedItemColor(Integer.parseInt(dye)));
+                }
+                if (sbName != null && !sbName.isEmpty()) st.set(DataComponents.CUSTOM_NAME, Component.literal(sbName));
+                if (sbId != null && !sbId.isEmpty()) {
+                    CompoundTag tag = new CompoundTag();
+                    tag.putString("id", sbId);
+                    CompoundTag ea = new CompoundTag();
+                    ea.putString("id", sbId);
+                    tag.put("ExtraAttributes", ea);
+                    st.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
                 }
                 if (sbName != null && !sbName.isEmpty()) st.set(DataComponents.CUSTOM_NAME, Component.literal(sbName));
                 if (sbId != null && !sbId.isEmpty()) {
