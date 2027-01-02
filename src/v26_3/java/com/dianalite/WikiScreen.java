@@ -277,14 +277,23 @@ public class WikiScreen extends Screen {
             List<String> gridList = Arrays.asList(selectedItem.grid());
             boolean hasCraft = gridList.size() == 9;
             int maxSrc = hasCraft ? 3 : 5;
+            List<String> wrappedSrc = new ArrayList<>();
             if (srcList.isEmpty()) {
-                g.text(this.font, hasCraft ? "§7Crafted in Crafting Table" : "§7Special / Event / Auction House", rx + 4, py + 76, 0xFFFFFFFF, false);
+                wrappedSrc.add(hasCraft ? "§7Crafted in Crafting Table" : "§7Special / Event / Auction House");
             } else {
-                for (int i = 0; i < maxSrc && i < srcList.size(); i++) {
-                    String src = srcList.get(i);
-                    if (src.length() > 46) src = src.substring(0, 45) + "…";
-                    g.text(this.font, "§f• " + src, rx + 2, py + 76 + i * 11, 0xFFFFFFFF, false);
+                for (String rawS : srcList) {
+                    String rem = "• " + rawS;
+                    while (rem.length() > 48) {
+                        int sp = rem.lastIndexOf(' ', 48);
+                        if (sp < 20) sp = 48;
+                        wrappedSrc.add("§f" + rem.substring(0, sp));
+                        rem = "  " + rem.substring(sp).trim();
+                    }
+                    wrappedSrc.add("§f" + rem);
                 }
+            }
+            for (int i = 0; i < maxSrc && detailScroll + i < wrappedSrc.size(); i++) {
+                g.text(this.font, wrappedSrc.get(detailScroll + i), rx + 2, py + 76 + i * 10, 0xFFFFFFFF, false);
             }
             if (hasCraft) {
                 g.text(this.font, "§bCrafting Table (Click ingredient):", rx, py + 112, 0xFFFFFFFF, false);
@@ -306,17 +315,21 @@ public class WikiScreen extends Screen {
             }
             List<String> usedList = Arrays.asList(selectedItem.usedIn());
             if (!usedList.isEmpty()) {
-            int usedTitleY = hasCraft ? py + 194 : py + 134;
-            int usedGridY = hasCraft ? py + 206 : py + 146;
-            g.text(this.font, "§aUsed In (" + usedList.size() + " recipes — Hover/Click):", rx, usedTitleY, 0xFFFFFFFF, false);
-            for (int i = 0; i < 24 && detailScroll * 12 + i < usedList.size(); i++) {
-                String uid = usedList.get(detailScroll * 12 + i);
-                int sx = rx + 4 + (i % 12) * 20, sy = usedGridY + (i / 12) * 20;
-                boolean hov = hit(mouseX, mouseY, sx, sy, 18, 18);
-                g.fill(sx, sy, sx + 18, sy + 18, hov ? 0x3322C55E : 0xFF161B26);
-                g.item(getItemIconBySkyblockId(uid), sx + 1, sy + 1);
-                if (hov) hoverTip = "§a→ " + WikiCatalog.resolveItemName(uid);
-            }
+                int usedTitleY = hasCraft ? py + 190 : py + 132;
+                int usedGridY = usedTitleY + 12;
+                int maxUsedPage = Math.max(0, (usedList.size() - 1) / 42);
+                if (usedPage > maxUsedPage) usedPage = maxUsedPage;
+                g.text(this.font, "§aUsed In (" + usedList.size() + " — p." + (usedPage + 1) + "/" + (maxUsedPage + 1) + "):", rx, usedTitleY, 0xFFFFFFFF, false);
+                g.fill(rx + rw - 34, usedTitleY - 2, rx + rw - 19, usedTitleY + 9, 0xFF181D2A); g.centeredText(this.font, "§7◀", rx + rw - 27, usedTitleY - 1, 0xFFFFFFFF);
+                g.fill(rx + rw - 17, usedTitleY - 2, rx + rw - 2, usedTitleY + 9, 0xFF181D2A); g.centeredText(this.font, "§7▶", rx + rw - 10, usedTitleY - 1, 0xFFFFFFFF);
+                for (int i = 0; i < 42 && usedPage * 42 + i < usedList.size(); i++) {
+                    String uid = usedList.get(usedPage * 42 + i);
+                    int sx = rx + 2 + (i % 14) * 20, sy = usedGridY + (i / 14) * 20;
+                    boolean hov = hit(mouseX, mouseY, sx, sy, 18, 18);
+                    g.fill(sx, sy, sx + 18, sy + 18, hov ? 0x3322C55E : 0xFF161B26);
+                    g.item(getItemIconBySkyblockId(uid), sx + 1, sy + 1);
+                    if (hov) hoverTip = "§a→ " + WikiCatalog.resolveItemName(uid);
+                }
             }
         } else if (!itTab && selectedMob != null) {
             g.text(this.font, "§a§l" + selectedMob.name(), rx, py + 49, 0xFFFFFFFF, false);
