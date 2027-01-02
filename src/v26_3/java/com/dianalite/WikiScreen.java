@@ -42,9 +42,41 @@ public class WikiScreen extends Screen {
 
     public WikiScreen() { super(Component.literal("DianaLite Wiki & Recipes")); }
 
-    private static ItemStack getIcon(String spec) { return buildIcon(spec, null, null); }
-    private static ItemStack getIcon(String spec, String sbId, String sbName) { return buildIcon(spec, sbId, sbName); }
-    private static ItemStack buildIcon(String spec, String sbId, String sbName) { return getIcon(spec, null, null); }
+    private static ItemStack getIcon(String spec) { return getIcon(spec, null, null); }
+
+    private static ItemStack getIcon(String spec, String sbId, String sbName) {
+        if (spec == null || spec.isEmpty()) return new ItemStack(Items.PAPER);
+        String cacheKey = (sbId != null ? sbId + "@" : "") + spec;
+        return ICON_CACHE.computeIfAbsent(cacheKey, rawKey -> {
+            try {
+                String baseId = spec, tex = null, dye = null;
+                int pipe = spec.indexOf('|'), hash = spec.indexOf('#');
+                if (pipe > 0) { baseId = spec.substring(0, pipe); tex = spec.substring(pipe + 1); }
+                else if (hash > 0) { baseId = spec.substring(0, hash); dye = spec.substring(hash + 1); }
+                Identifier id = baseId.contains(":") ? Identifier.parse(baseId) : Identifier.withDefaultNamespace(baseId);
+                Item item = BuiltInRegistries.ITEM.getValue(id);
+                ItemStack st = (item != null && item != Items.AIR) ? new ItemStack(item) : new ItemStack(Items.PAPER);
+                if (tex != null && !tex.isEmpty()) {
+                    Multimap<String, Property> mm = HashMultimap.create();
+                    mm.put("textures", new Property("textures", tex));
+                    st.set(DataComponents.PROFILE, ResolvableProfile.createResolved(new GameProfile(UUID.randomUUID(), "sb", new PropertyMap(mm))));
+                } else if (dye != null) {
+                    st.set(DataComponents.DYED_COLOR, new DyedItemColor(Integer.parseInt(dye)));
+                }
+                if (sbName != null && !sbName.isEmpty()) st.set(DataComponents.CUSTOM_NAME, Component.literal(sbName));
+                if (sbId != null && !sbId.isEmpty()) {
+                    CompoundTag tag = new CompoundTag();
+                    tag.putString("id", sbId);
+                    CompoundTag ea = new CompoundTag();
+                    ea.putString("id", sbId);
+                    tag.put("ExtraAttributes", ea);
+                    st.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
+                }
+                return st;
+            } catch (Exception e) { return new ItemStack(Items.PAPER); }
+        });
+    }
+
     private static ItemStack getItemIconBySkyblockId(String sbId) {
         WikiCatalog.ItemEntry ie = WikiCatalog.ITEMS_BY_ID.get(sbId);
         return ie != null ? getIcon(ie.mcId(), ie.id(), ie.name()) : getIcon("minecraft:paper", sbId, null);
