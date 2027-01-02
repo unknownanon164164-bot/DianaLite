@@ -102,6 +102,14 @@ def map_mc_id(obj):
         if "pet" in dn or "skin" in dn or "tag" in dn or "ticket" in dn: return "minecraft:name_tag"
         if "book" in dn or "guide" in dn or "codex" in dn or "manual" in dn or "recipe" in dn: return "minecraft:writable_book"
         if "voucher" in dn or "note" in dn or "coupon" in dn or "certificate" in dn or "contract" in dn or "permit" in dn or "license" in dn: return "minecraft:map"
+        if any(k in dn for k in ("belt", "cloak", "necklace", "bracelet", "gloves", "gauntlet")): return "minecraft:leather_chestplate"
+        if any(k in dn for k in ("talisman", "ring", "artifact", "relic")): return "minecraft:nether_star"
+        if any(k in dn for k in ("crystal", "shard", "prism", "fragment", "gem", "stone")): return "minecraft:amethyst_shard"
+        if any(k in dn for k in ("essence", "powder", "dust", "soul", "spark")): return "minecraft:blaze_powder"
+        if any(k in dn for k in ("trophy", "medal", "badge", "crown", "emblem", "prize")): return "minecraft:gold_ingot"
+    im = re.search(r'ItemModel:"(hypixel_skyblock:[^"]+)"', nbt)
+    if im and "^" not in base:
+        base = base + "^" + im.group(1)
     return base
 
 def strip_c(s): return re.sub(r"§.", "", str(s)).replace("\t", " ").replace("\n", " ").strip()
@@ -200,7 +208,7 @@ def fetch_official_wiki_drops():
             u = f"https://minecraft.wiki{cat}&cmlimit=500&format=json" + (f"&cmcontinue={urllib.parse.quote(cm)}" if cm else "")
             try:
                 req = urllib.request.Request(u, headers={"User-Agent": "DianaLiteWikiBuilder/1.0"})
-                js = json.loads(urllib.request.urlopen(req, timeout=15).read().decode())
+                js = json.loads(subprocess.check_output(["curl", "-s", "-A", "Mozilla/5.0", u], timeout=20).decode())
                 for m in js.get("query", {}).get("categorymembers", []):
                     if m.get("ns") == 0 and not m["title"].startswith(("Category:", "Template:")): titles.add(m["title"])
                 cm = js.get("continue", {}).get("cmcontinue", "")
@@ -213,7 +221,7 @@ def fetch_official_wiki_drops():
         u = f"https://minecraft.wiki{urllib.parse.quote(batch)}&format=json"
         try:
             req = urllib.request.Request(u, headers={"User-Agent": "DianaLiteWikiBuilder/1.0"})
-            pages = json.loads(urllib.request.urlopen(req, timeout=20).read().decode()).get("query", {}).get("pages", {})
+            pages = json.loads(subprocess.check_output(["curl", "-s", "-A", "Mozilla/5.0", u], timeout=25).decode()).get("query", {}).get("pages", {})
             for pg in pages.values():
                 mn = norm_mob_key(pg.get("title", ""))
                 txt = pg.get("revisions", [{}])[0].get("slots", {}).get("main", {}).get("*", "")

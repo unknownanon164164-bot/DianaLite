@@ -56,9 +56,12 @@ for line in open(tsv_path, encoding="utf-8"):
             or model_tokens.get(tuple(sorted(t_id))) or model_tokens.get(tuple(sorted(t_disp)))
             or model_joined.get("".join(sorted(t_id))) or model_joined.get("".join(sorted(t_disp)))
         )
-        base_spec = p[3].split("^")[0]
-        if hit:
-            p[3] = base_spec + "^" + hit
+        parts = p[3].split("^")
+        base_spec = parts[0]
+        existing_model = parts[1] if len(parts) > 1 else None
+        chosen = hit or existing_model
+        if chosen:
+            p[3] = base_spec + "^" + chosen
             matched += 1
         out.append("\t".join(p))
     else:
