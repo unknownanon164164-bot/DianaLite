@@ -42,8 +42,9 @@ public class WikiScreen extends Screen {
 
     public WikiScreen() { super(Component.literal("DianaLite Wiki & Recipes")); }
 
-    private static ItemStack getIcon(String spec) { return getIcon(spec, null, null); }
-    private static ItemStack getIcon(String spec, String sbId, String sbName) { return getIcon(spec, null, null); }
+    private static ItemStack getIcon(String spec) { return buildIcon(spec, null, null); }
+    private static ItemStack getIcon(String spec, String sbId, String sbName) { return buildIcon(spec, sbId, sbName); }
+    private static ItemStack buildIcon(String spec, String sbId, String sbName) { return getIcon(spec, null, null); }
     private static ItemStack getItemIconBySkyblockId(String sbId) {
         WikiCatalog.ItemEntry ie = WikiCatalog.ITEMS_BY_ID.get(sbId);
         return ie != null ? getIcon(ie.mcId(), ie.id(), ie.name()) : getIcon("minecraft:paper", sbId, null);
