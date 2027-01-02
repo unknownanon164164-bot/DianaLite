@@ -11,18 +11,17 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.component.DyedItemColor;
 import net.minecraft.world.item.component.ResolvableProfile;
 
@@ -32,6 +31,13 @@ public class WikiScreen extends Screen {
     public record MobEntry(String id, String name, String iconSpec, List<MobDrop> drops, String lore) {}
     public record PetEntry(String id, String name, String iconSpec, List<String> sources, String lore) {}
 
+    public static boolean openNextTick = false;
+    private static String lastSearch = "", activeTab = "Items";
+    private static int page = 0, detailScroll = 0;
+    private static ItemEntry selectedItem = null;
+    private static MobEntry selectedMob = null;
+    private static PetEntry selectedPet = null;
+
     private static boolean loaded = false;
     private static final List<ItemEntry> ALL_ITEMS = new ArrayList<>();
     private static final Map<String, ItemEntry> ITEM_BY_ID = new HashMap<>();
@@ -40,19 +46,17 @@ public class WikiScreen extends Screen {
     private static final Map<String, ItemStack> ICON_CACHE = new HashMap<>();
     private static final List<int[]> CLICK_SLOTS = new ArrayList<>();
     private static final List<String> CLICK_IDS = new ArrayList<>();
-    private static String pendingTrackItem = null, pendingTrackLabel = null;
+
     private EditBox searchBox;
-    private String activeTab = "Items", query = "";
     private final List<ItemEntry> itemResults = new ArrayList<>();
     private final List<MobEntry> mobResults = new ArrayList<>();
     private final List<PetEntry> petResults = new ArrayList<>();
-    private ItemEntry selectedItem = null;
-    private MobEntry selectedMob = null;
-    private PetEntry selectedPet = null;
-    private int page = 0, detailScroll = 0;
 
-    public WikiScreen(String initialQuery) { super(Component.literal("DianaLite SkyBlock Wiki")); if (initialQuery != null) this.query = initialQuery; }
-    public static void open(String q) { ensureLoaded(); Minecraft.getInstance().setScreen(new WikiScreen(q)); }
+    public WikiScreen() { super(Component.literal("DianaLite Wiki & Recipes")); ensureLoaded(); }
+    public static void setQueryAndOpen(String q) {
+        lastSearch = q == null ? "" : q.trim();
+        selectedItem = null; selectedMob = null; selectedPet = null; page = 0; detailScroll = 0; openNextTick = true;
+    }
 
     private static synchronized void ensureLoaded() {
         if (loaded) return;
@@ -114,16 +118,17 @@ public class WikiScreen extends Screen {
     }
     @Override
     protected void init() {
-        int pw = Math.min(486, this.width - 12), px = (this.width - pw) / 2, py = Math.max(8, (this.height - 236) / 2);
-        searchBox = new EditBox(this.font, px + 8, py + 24, 160, 16, Component.literal("Search"));
-        searchBox.setMaxLength(64); searchBox.setValue(query);
-        searchBox.setResponder(q -> { this.query = q; this.page = 0; refreshSearch(); });
+        int pw = Math.min(486, this.width - 12), ph = Math.min(284, this.height - 12);
+        int px = (this.width - pw) / 2, py = (this.height - ph) / 2;
+        searchBox = new EditBox(this.font, px + 8, py + 46, 162, 16, Component.literal("Search"));
+        searchBox.setMaxLength(64); searchBox.setValue(lastSearch);
+        searchBox.setResponder(q -> { lastSearch = q; page = 0; refreshSearch(); });
         this.addRenderableWidget(searchBox);
         refreshSearch();
     }
 
     private void refreshSearch() {
-        String q = query.trim().toLowerCase();
+        String q = lastSearch.trim().toLowerCase();
         itemResults.clear(); mobResults.clear(); petResults.clear();
         for (ItemEntry e : ALL_ITEMS) if (q.isEmpty() || e.name().toLowerCase().contains(q) || e.id().toLowerCase().contains(q)) itemResults.add(e);
         for (MobEntry m : ALL_MOBS) if (q.isEmpty() || m.name().toLowerCase().contains(q) || m.id().toLowerCase().contains(q)) mobResults.add(m);
@@ -133,189 +138,146 @@ public class WikiScreen extends Screen {
         if (selectedPet == null && !petResults.isEmpty()) selectedPet = petResults.get(0);
     }
 
-    private void registerSlot(int x, int y, String id) { CLICK_SLOTS.add(new int[]{x, y}); CLICK_IDS.add(id); }
+    private void regSlot(int x, int y, String id) { CLICK_SLOTS.add(new int[]{x, y}); CLICK_IDS.add(id); }
 
     @Override
-    public void render(GuiGraphics g, int mx, int my, float pt) {
+    public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
         CLICK_SLOTS.clear(); CLICK_IDS.clear();
-        int pw = Math.min(486, this.width - 12), px = (this.width - pw) / 2, py = Math.max(8, (this.height - 236) / 2);
-        g.fill(px, py, px + pw, py + 236, 0xEC101218);
-        g.fill(px, py, px + pw, py + 20, 0xFF1A1F2B);
+        int pw = Math.min(486, this.width - 12), ph = Math.min(284, this.height - 12);
+        int px = (this.width - pw) / 2, py = (this.height - ph) / 2;
+        g.fill(px, py, px + pw, py + ph, 0xF20D1017);
+        g.fill(px, py + 23, px + pw, py + 24, 0x22FFFFFF);
+        g.text(this.font, "§d§lDianaLite SkyBlock Wiki §8(/dlwiki)", px + 10, py + 8, 0xFFFFFFFF, true);
+        g.fill(px + pw - 50, py + 5, px + pw - 8, py + 20, 0x26FF80DF);
+        g.centeredText(this.font, "§7Close", px + pw - 29, py + 9, 0xFFFFFFFF);
+
         String[] tabs = {"Items", "Mobs", "Pets"};
         for (int i = 0; i < 3; i++) {
-            int tx = px + 8 + i * 44;
-            g.fill(tx, py + 3, tx + 41, py + 17, tabs[i].equals(activeTab) ? 0xFFD99B26 : 0xFF282E3D);
-            g.drawString(this.font, tabs[i], tx + 6, py + 6, tabs[i].equals(activeTab) ? 0xFF101218 : 0xFFE6E8EE, false);
+            int tx = px + 8 + i * 52;
+            boolean act = tabs[i].equals(activeTab);
+            g.fill(tx, py + 27, tx + 49, py + 42, act ? 0x33FF80DF : 0xFF181D2A);
+            g.centeredText(this.font, (act ? "§d§l" : "§7") + tabs[i], tx + 25, py + 31, 0xFFFFFFFF);
         }
-        String cntStr = "Items".equals(activeTab) ? itemResults.size() + " items" : ("Mobs".equals(activeTab) ? mobResults.size() + " mobs" : petResults.size() + " pets");
-        g.drawString(this.font, cntStr, px + pw - 96, py + 6, 0xFF9AA4B8, false);
-        g.drawString(this.font, "X", px + pw - 14, py + 6, 0xFFFF6B6B, false);
-        super.render(g, mx, my, pt);
 
-        int lx = px + 8, ly = py + 44, perPage = "Items".equals(activeTab) ? 72 : 10;
+        int lx = px + 8, lw = 162, perPage = "Items".equals(activeTab) ? 72 : 10;
         int total = "Items".equals(activeTab) ? itemResults.size() : ("Mobs".equals(activeTab) ? mobResults.size() : petResults.size());
         int maxPage = Math.max(0, (total - 1) / perPage);
         if (page > maxPage) page = maxPage;
-        ItemEntry hoveredLeftItem = null;
+        g.text(this.font, "§7Page §f" + (page + 1) + "/" + (maxPage + 1) + " §8(" + total + ")", lx, py + 67, 0xFFFFFFFF, false);
+        g.fill(lx + lw - 34, py + 65, lx + lw - 19, py + 77, 0xFF181D2A); g.centeredText(this.font, "§7◀", lx + lw - 27, py + 67, 0xFFFFFFFF);
+        g.fill(lx + lw - 17, py + 65, lx + lw - 2, py + 77, 0xFF181D2A); g.centeredText(this.font, "§7▶", lx + lw - 10, py + 67, 0xFFFFFFFF);
+        String hoverTip = null;
+        int start = page * perPage;
         if ("Items".equals(activeTab)) {
-            for (int i = 0; i < 72 && page * 72 + i < itemResults.size(); i++) {
-                ItemEntry e = itemResults.get(page * 72 + i);
-                int sx = lx + (i % 8) * 20, sy = ly + (i / 8) * 18;
+            for (int i = 0; i < 72 && start + i < total; i++) {
+                ItemEntry e = itemResults.get(start + i);
+                int sx = lx + (i % 8) * 20, sy = py + 80 + (i / 8) * 20;
                 boolean hov = mx >= sx && mx < sx + 18 && my >= sy && my < sy + 18;
-                g.fill(sx, sy, sx + 18, sy + 18, e == selectedItem ? 0x66D99B26 : (hov ? 0x44FFFFFF : 0x22FFFFFF));
-                g.renderItem(getIcon(e.iconSpec()), sx + 1, sy + 1);
-                if (hov) hoveredLeftItem = e;
+                g.fill(sx, sy, sx + 18, sy + 18, e == selectedItem ? 0x66D99B26 : (hov ? 0x44FFFFFF : 0xFF151923));
+                g.item(getIcon(e.iconSpec()), sx + 1, sy + 1);
+                if (hov) hoverTip = e.name();
             }
         } else if ("Mobs".equals(activeTab)) {
-            for (int i = 0; i < 10 && page * 10 + i < mobResults.size(); i++) {
-                MobEntry m = mobResults.get(page * 10 + i);
-                int ry = ly + i * 16;
-                g.fill(lx, ry, lx + 160, ry + 15, m == selectedMob ? 0x66D99B26 : (mx >= lx && mx < lx + 160 && my >= ry && my < ry + 15 ? 0x33FFFFFF : 0x1AFFFFFF));
-                g.renderItem(getIcon(m.iconSpec()), lx + 1, ry - 1);
-                g.drawString(this.font, this.font.plainSubstrByWidth(m.name(), 138), lx + 19, ry + 4, 0xFFE6E8EE, false);
+            for (int i = 0; i < 10 && start + i < total; i++) {
+                MobEntry m = mobResults.get(start + i);
+                int ry = py + 80 + i * 18;
+                g.fill(lx, ry, lx + lw, ry + 16, m == selectedMob ? 0x6622C55E : 0xFF151923);
+                g.item(getIcon(m.iconSpec()), lx + 1, ry);
+                g.text(this.font, this.font.plainSubstrByWidth(m.name(), lw - 22), lx + 19, ry + 4, 0xFFE6E8EE, false);
             }
         } else {
-            for (int i = 0; i < 10 && page * 10 + i < petResults.size(); i++) {
-                PetEntry p = petResults.get(page * 10 + i);
-                int ry = ly + i * 16;
-                g.fill(lx, ry, lx + 160, ry + 15, p == selectedPet ? 0x66D99B26 : (mx >= lx && mx < lx + 160 && my >= ry && my < ry + 15 ? 0x33FFFFFF : 0x1AFFFFFF));
-                g.renderItem(getIcon(p.iconSpec()), lx + 1, ry - 1);
-                g.drawString(this.font, this.font.plainSubstrByWidth(p.name(), 138), lx + 19, ry + 4, 0xFFE6E8EE, false);
+            for (int i = 0; i < 10 && start + i < total; i++) {
+                PetEntry p = petResults.get(start + i);
+                int ry = py + 80 + i * 18;
+                g.fill(lx, ry, lx + lw, ry + 16, p == selectedPet ? 0x66D99B26 : 0xFF151923);
+                g.item(getIcon(p.iconSpec()), lx + 1, ry);
+                g.text(this.font, this.font.plainSubstrByWidth(p.name(), lw - 22), lx + 19, ry + 4, 0xFFE6E8EE, false);
             }
         }
-        g.drawString(this.font, "< Prev", lx, py + 218, page > 0 ? 0xFFE6E8EE : 0xFF555E70, false);
-        g.drawString(this.font, (page + 1) + "/" + (maxPage + 1), lx + 64, py + 218, 0xFF9AA4B8, false);
-        g.drawString(this.font, "Next >", lx + 124, py + 218, page < maxPage ? 0xFFE6E8EE : 0xFF555E70, false);
-        int rx = px + 176, ry = py + 26, rw = pw - 184;
-        g.fill(rx - 4, py + 22, px + pw - 6, py + 230, 0x22FFFFFF);
-        ItemEntry hoveredDetailItem = null;
+
+        int rx = px + 178, rw = pw - 186;
+        g.fill(rx - 4, py + 44, px + pw - 6, py + ph - 8, 0x16FFFFFF);
         if ("Items".equals(activeTab) && selectedItem != null) {
-            g.renderItem(getIcon(selectedItem.iconSpec()), rx, ry);
-            g.drawString(this.font, this.font.plainSubstrByWidth(selectedItem.name(), rw - 64), rx + 20, ry + 4, 0xFFFFD166, false);
-            g.fill(rx + rw - 42, ry + 1, rx + rw, ry + 15, 0xFF2E6F40);
-            g.drawString(this.font, "+ Track", rx + rw - 39, ry + 4, 0xFFFFFFFF, false);
-            int cy = ry + 20;
+            g.item(getIcon(selectedItem.iconSpec()), rx, py + 47);
+            g.text(this.font, "§6§l" + this.font.plainSubstrByWidth(selectedItem.name(), rw - 68), rx + 20, py + 51, 0xFFFFFFFF, false);
+            g.fill(rx + rw - 42, py + 47, rx + rw, py + 61, 0x2622C55E);
+            g.centeredText(this.font, "§a+ Track", rx + rw - 21, py + 50, 0xFFFFFFFF);
+            int cy = py + 68;
             if (selectedItem.recipeGrid().length == 9) {
-                g.drawString(this.font, "Crafting Recipe:", rx, cy, 0xFF70D6FF, false); cy += 11;
+                g.text(this.font, "§bCrafting Recipe:", rx, cy, 0xFFFFFFFF, false); cy += 11;
                 for (int i = 0; i < 9; i++) {
-                    int gx = rx + (i % 3) * 20, gy = cy + (i / 3) * 18;
-                    g.fill(gx, gy, gx + 18, gy + 18, 0x33FFFFFF);
-                    String slot = selectedItem.recipeGrid()[i];
-                    if (slot != null && !slot.isEmpty()) {
-                        String[] sp = slot.split(":");
+                    int gx = rx + (i % 3) * 20, gy = cy + (i / 3) * 20;
+                    g.fill(gx, gy, gx + 18, gy + 18, 0xFF151923);
+                    String sl = selectedItem.recipeGrid()[i];
+                    if (sl != null && !sl.isEmpty()) {
+                        String[] sp = sl.split(":");
                         ItemEntry ing = ITEM_BY_ID.get(sp[0]);
-                        g.renderItem(getIcon(ing != null ? ing.iconSpec() : "minecraft:paper"), gx + 1, gy + 1);
-                        if (sp.length > 1 && !sp[1].equals("1")) g.drawString(this.font, sp[1], gx + 11, gy + 10, 0xFFFFFFFF, true);
-                        registerSlot(gx, gy, sp[0]);
-                        if (mx >= gx && mx < gx + 18 && my >= gy && my < gy + 18 && ing != null) hoveredDetailItem = ing;
+                        g.item(getIcon(ing != null ? ing.iconSpec() : "minecraft:paper"), gx + 1, gy + 1);
+                        if (sp.length > 1 && !sp[1].equals("1")) g.text(this.font, sp[1], gx + 11, gy + 10, 0xFFFFFFFF, true);
+                        regSlot(gx, gy, sp[0]);
+                        if (mx >= gx && mx < gx + 18 && my >= gy && my < gy + 18 && ing != null) hoverTip = ing.name();
                     }
                 }
-                cy += 58;
+                cy += 64;
             }
             if (!selectedItem.sources().isEmpty()) {
-                g.drawString(this.font, "How to Obtain / Sources:", rx, cy, 0xFF80ED99, false); cy += 11;
-                List<String> wrapped = new ArrayList<>();
-                for (String src : selectedItem.sources()) for (var seq : this.font.split(Component.literal("• " + src), rw - 4)) wrapped.add(seq.toString());
-                for (String src : selectedItem.sources()) {
-                    if (cy > py + 178) break;
-                    g.drawString(this.font, this.font.plainSubstrByWidth("• " + src, rw - 4), rx, cy, 0xFFE6E8EE, false); cy += 10;
-                }
-                cy += 4;
+                g.text(this.font, "§aHow to Obtain / Sources:", rx, cy, 0xFFFFFFFF, false); cy += 11;
+                for (String src : selectedItem.sources()) { if (cy > py + ph - 48) break; g.text(this.font, "§7• §f" + this.font.plainSubstrByWidth(src, rw - 10), rx, cy, 0xFFFFFFFF, false); cy += 10; }
+                cy += 3;
             }
-            if (!selectedItem.usedIn().isEmpty() && cy < py + 206) {
-                g.drawString(this.font, "Used In (" + selectedItem.usedIn().size() + "):", rx, cy, 0xFFFF9F1C, false); cy += 11;
+            if (!selectedItem.usedIn().isEmpty() && cy < py + ph - 24) {
+                g.text(this.font, "§eUsed In (" + selectedItem.usedIn().size() + "):", rx, cy, 0xFFFFFFFF, false); cy += 11;
                 int cols = Math.max(1, rw / 20);
                 for (int i = 0; i < selectedItem.usedIn().size() && i < cols * 2; i++) {
-                    String uid = selectedItem.usedIn().get(i);
-                    ItemEntry ue = ITEM_BY_ID.get(uid);
-                    int ux = rx + (i % cols) * 20, uy = cy + (i / cols) * 18;
-                    if (uy + 18 > py + 228) break;
-                    g.fill(ux, uy, ux + 18, uy + 18, 0x33FFFFFF);
-                    g.renderItem(getIcon(ue != null ? ue.iconSpec() : "minecraft:paper"), ux + 1, uy + 1);
-                    registerSlot(ux, uy, uid);
-                    if (mx >= ux && mx < ux + 18 && my >= uy && my < uy + 18 && ue != null) hoveredDetailItem = ue;
+                    String uid = selectedItem.usedIn().get(i); ItemEntry ue = ITEM_BY_ID.get(uid);
+                    int ux = rx + (i % cols) * 20, uy = cy + (i / cols) * 20; if (uy + 18 > py + ph - 10) break;
+                    g.fill(ux, uy, ux + 18, uy + 18, 0xFF151923); g.item(getIcon(ue != null ? ue.iconSpec() : "minecraft:paper"), ux + 1, uy + 1); regSlot(ux, uy, uid);
+                    if (mx >= ux && mx < ux + 18 && my >= uy && my < uy + 18 && ue != null) hoverTip = ue.name();
                 }
             }
         } else if ("Mobs".equals(activeTab) && selectedMob != null) {
-            g.renderItem(getIcon(selectedMob.iconSpec()), rx, ry);
-            g.drawString(this.font, this.font.plainSubstrByWidth(selectedMob.name(), rw - 24), rx + 20, ry + 4, 0xFFFF6B6B, false);
-            int cy = ry + 20;
-            if (!selectedMob.lore().isEmpty()) { g.drawString(this.font, this.font.plainSubstrByWidth(selectedMob.lore(), rw - 4), rx, cy, 0xFF9AA4B8, false); cy += 12; }
-            g.drawString(this.font, "Drops (" + selectedMob.drops().size() + "):", rx, cy, 0xFF80ED99, false); cy += 12;
-            int maxRows = (py + 226 - cy) / 18;
+            g.item(getIcon(selectedMob.iconSpec()), rx, py + 47); g.text(this.font, "§a§l" + this.font.plainSubstrByWidth(selectedMob.name(), rw - 24), rx + 20, py + 51, 0xFFFFFFFF, false);
+            int cy = py + 68; if (!selectedMob.lore().isEmpty()) { g.text(this.font, "§7" + this.font.plainSubstrByWidth(selectedMob.lore(), rw - 4), rx, cy, 0xFFFFFFFF, false); cy += 12; }
+            g.text(this.font, "§eDrops (" + selectedMob.drops().size() + "):", rx, cy, 0xFFFFFFFF, false); cy += 12;
+            int maxRows = Math.max(1, (py + ph - 14 - cy) / 17);
             if (detailScroll > Math.max(0, selectedMob.drops().size() - maxRows)) detailScroll = Math.max(0, selectedMob.drops().size() - maxRows);
             for (int i = 0; i < maxRows && detailScroll + i < selectedMob.drops().size(); i++) {
-                MobDrop d = selectedMob.drops().get(detailScroll + i);
-                ItemEntry di = ITEM_BY_ID.get(d.itemId());
-                g.renderItem(getIcon(di != null ? di.iconSpec() : "minecraft:paper"), rx, cy - 2);
-                String line = (di != null ? di.name() : d.itemId()) + " x" + d.count() + (d.chance().isEmpty() ? "" : " (" + d.chance() + ")");
-                g.drawString(this.font, this.font.plainSubstrByWidth(line, rw - 22), rx + 20, cy + 3, 0xFFE6E8EE, false);
-                registerSlot(rx, cy - 2, d.itemId());
-                if (mx >= rx && mx < rx + rw && my >= cy - 2 && my < cy + 16 && di != null) hoveredDetailItem = di;
-                cy += 18;
+                MobDrop md = selectedMob.drops().get(detailScroll + i); ItemEntry di = ITEM_BY_ID.get(md.itemId());
+                g.fill(rx, cy, rx + rw, cy + 15, 0xFF131824); g.item(getIcon(di != null ? di.iconSpec() : "minecraft:paper"), rx + 2, cy - 1);
+                String line = (di != null ? di.name() : md.itemId()) + " §7x" + md.count() + (md.chance().isEmpty() ? "" : " §b(" + md.chance() + ")");
+                g.text(this.font, "§f" + this.font.plainSubstrByWidth(line, rw - 22), rx + 20, cy + 3, 0xFFFFFFFF, false); regSlot(rx, cy, md.itemId());
+                if (mx >= rx && mx < rx + rw && my >= cy && my < cy + 15 && di != null) hoverTip = di.name();
+                cy += 17;
             }
         } else if ("Pets".equals(activeTab) && selectedPet != null) {
-            g.renderItem(getIcon(selectedPet.iconSpec()), rx, ry);
-            g.drawString(this.font, this.font.plainSubstrByWidth(selectedPet.name() + " Pet", rw - 24), rx + 20, ry + 4, 0xFFFFD166, false);
-            int cy = ry + 22;
-            if (!selectedPet.sources().isEmpty()) {
-                g.drawString(this.font, "How to Obtain:", rx, cy, 0xFF80ED99, false); cy += 11;
-                for (String src : selectedPet.sources()) { g.drawString(this.font, this.font.plainSubstrByWidth("• " + src, rw - 4), rx, cy, 0xFFE6E8EE, false); cy += 10; }
-                cy += 4;
-            }
-            g.drawString(this.font, "Perks & Stats (Max Tier):", rx, cy, 0xFF70D6FF, false); cy += 11;
-            for (String pl : selectedPet.lore().split(" \\| ")) {
-                if (cy > py + 220) break;
-                g.drawString(this.font, this.font.plainSubstrByWidth(pl, rw - 4), rx, cy, 0xFFCED4DA, false); cy += 10;
-            }
+            g.item(getIcon(selectedPet.iconSpec()), rx, py + 47); g.text(this.font, "§6§l" + this.font.plainSubstrByWidth(selectedPet.name() + " Pet", rw - 24), rx + 20, py + 51, 0xFFFFFFFF, false);
+            int cy = py + 68;
+            if (!selectedPet.sources().isEmpty()) { g.text(this.font, "§aHow to Obtain:", rx, cy, 0xFFFFFFFF, false); cy += 11; for (String src : selectedPet.sources()) { g.text(this.font, "§7• §f" + this.font.plainSubstrByWidth(src, rw - 10), rx, cy, 0xFFFFFFFF, false); cy += 10; } cy += 4; }
+            g.text(this.font, "§bPerks & Stats:", rx, cy, 0xFFFFFFFF, false); cy += 11;
+            for (String pl : selectedPet.lore().split(" \\| ")) { if (cy > py + ph - 14) break; g.text(this.font, "§7" + this.font.plainSubstrByWidth(pl, rw - 4), rx, cy, 0xFFFFFFFF, false); cy += 10; }
         }
-        ItemEntry hov = hoveredDetailItem != null ? hoveredDetailItem : hoveredLeftItem;
-        if (hov != null) g.setTooltipForNextRenderOverride(Component.literal(hov.name()));
+        super.extractRenderState(g, mx, my, delta);
+        if (hoverTip != null) { int tw = this.font.width(hoverTip) + 10, tx = Math.min(this.width - tw - 4, mx + 8), ty = Math.max(4, my - 14); g.fill(tx, ty, tx + tw, ty + 14, 0xEE090B10); g.text(this.font, hoverTip, tx + 5, ty + 3, 0xFFFFFFFF, false); }
     }
+
     @Override
-    public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent ev, boolean dbl) {
-        double mx = ev.x(), my = ev.y();
-        int pw = Math.min(486, this.width - 12), px = (this.width - pw) / 2, py = Math.max(8, (this.height - 236) / 2);
-        if (mx >= px + pw - 18 && mx <= px + pw - 4 && my >= py + 2 && my <= py + 18) { this.onClose(); return true; }
+    public boolean mouseClicked(MouseButtonEvent ev, boolean dbl) {
+        double mx = ev.x(), my = ev.y(); int pw = Math.min(486, this.width - 12), ph = Math.min(284, this.height - 12), px = (this.width - pw) / 2, py = (this.height - ph) / 2;
+        if (mx >= px + pw - 50 && mx <= px + pw - 8 && my >= py + 5 && my <= py + 20) { this.onClose(); return true; }
         String[] tabs = {"Items", "Mobs", "Pets"};
-        for (int i = 0; i < 3; i++) {
-            int tx = px + 8 + i * 44;
-            if (mx >= tx && mx <= tx + 41 && my >= py + 3 && my <= py + 17) { activeTab = tabs[i]; page = 0; detailScroll = 0; return true; }
-        }
-        int lx = px + 8, ly = py + 44, perPage = "Items".equals(activeTab) ? 72 : 10;
-        int total = "Items".equals(activeTab) ? itemResults.size() : ("Mobs".equals(activeTab) ? mobResults.size() : petResults.size());
-        int maxPage = Math.max(0, (total - 1) / perPage);
-        if (my >= py + 214 && my <= py + 228) {
-            if (mx >= lx && mx <= lx + 44 && page > 0) { page--; return true; }
-            if (mx >= lx + 120 && mx <= lx + 164 && page < maxPage) { page++; return true; }
-        }
+        for (int i = 0; i < 3; i++) { int tx = px + 8 + i * 52; if (mx >= tx && mx <= tx + 49 && my >= py + 27 && my <= py + 42) { activeTab = tabs[i]; page = 0; detailScroll = 0; return true; } }
+        int lx = px + 8, lw = 162, perPage = "Items".equals(activeTab) ? 72 : 10, total = "Items".equals(activeTab) ? itemResults.size() : ("Mobs".equals(activeTab) ? mobResults.size() : petResults.size()), maxPage = Math.max(0, (total - 1) / perPage);
+        if (my >= py + 65 && my <= py + 77) { if (mx >= lx + lw - 34 && mx <= lx + lw - 19 && page > 0) { page--; return true; } if (mx >= lx + lw - 17 && mx <= lx + lw - 2 && page < maxPage) { page++; return true; } }
         if ("Items".equals(activeTab)) {
-            for (int i = 0; i < 72 && page * 72 + i < itemResults.size(); i++) {
-                int sx = lx + (i % 8) * 20, sy = ly + (i / 8) * 18;
-                if (mx >= sx && mx < sx + 18 && my >= sy && my < sy + 18) { selectedItem = itemResults.get(page * 72 + i); detailScroll = 0; return true; }
-            }
-            int rx = px + 176, ry = py + 26, rw = pw - 184;
-            if (selectedItem != null && mx >= rx + rw - 42 && mx <= rx + rw && my >= ry + 1 && my <= ry + 15) {
-                pendingTrackItem = selectedItem.id(); pendingTrackLabel = selectedItem.name(); this.onClose(); return true;
-            }
+            for (int i = 0; i < 72 && page * 72 + i < itemResults.size(); i++) { int sx = lx + (i % 8) * 20, sy = py + 80 + (i / 8) * 20; if (mx >= sx && mx < sx + 18 && my >= sy && my < sy + 18) { selectedItem = itemResults.get(page * 72 + i); detailScroll = 0; return true; } }
+            int rx = px + 178, rw = pw - 186;
+            if (selectedItem != null && mx >= rx + rw - 42 && mx <= rx + rw && my >= py + 47 && my <= py + 61 && Minecraft.getInstance().player != null) { Minecraft.getInstance().player.connection.sendCommand("dltrack " + selectedItem.id() + " " + selectedItem.name()); this.onClose(); return true; }
         } else if ("Mobs".equals(activeTab)) {
-            for (int i = 0; i < 10 && page * 10 + i < mobResults.size(); i++) {
-                int ry = ly + i * 16;
-                if (mx >= lx && mx < lx + 160 && my >= ry && my < ry + 15) { selectedMob = mobResults.get(page * 10 + i); detailScroll = 0; return true; }
-            }
+            for (int i = 0; i < 10 && page * 10 + i < mobResults.size(); i++) { int ry = py + 80 + i * 18; if (mx >= lx && mx < lx + lw && my >= ry && my < ry + 16) { selectedMob = mobResults.get(page * 10 + i); detailScroll = 0; return true; } }
         } else {
-            for (int i = 0; i < 10 && page * 10 + i < petResults.size(); i++) {
-                int ry = ly + i * 16;
-                if (mx >= lx && mx < lx + 160 && my >= ry && my < ry + 15) { selectedPet = petResults.get(page * 10 + i); detailScroll = 0; return true; }
-            }
+            for (int i = 0; i < 10 && page * 10 + i < petResults.size(); i++) { int ry = py + 80 + i * 18; if (mx >= lx && mx < lx + lw && my >= ry && my < ry + 16) { selectedPet = petResults.get(page * 10 + i); detailScroll = 0; return true; } }
         }
-        for (int i = 0; i < CLICK_SLOTS.size(); i++) {
-            int[] b = CLICK_SLOTS.get(i);
-            if (mx >= b[0] && mx < b[0] + 18 && my >= b[1] && my < b[1] + 18) {
-                ItemEntry target = ITEM_BY_ID.get(CLICK_IDS.get(i));
-                if (target != null) { activeTab = "Items"; selectedItem = target; detailScroll = 0; return true; }
-            }
-        }
+        for (int i = 0; i < CLICK_SLOTS.size(); i++) { int[] b = CLICK_SLOTS.get(i); if (mx >= b[0] && mx < b[0] + 18 && my >= b[1] && my < b[1] + 18) { ItemEntry t = ITEM_BY_ID.get(CLICK_IDS.get(i)); if (t != null) { activeTab = "Items"; selectedItem = t; detailScroll = 0; return true; } } }
         return super.mouseClicked(ev, dbl);
     }
 
@@ -323,19 +285,8 @@ public class WikiScreen extends Screen {
     public boolean mouseScrolled(double mx, double my, double sx, double sy) {
         int pw = Math.min(486, this.width - 12), px = (this.width - pw) / 2;
         if (mx >= px + 174) { if (sy < 0) detailScroll++; else if (sy > 0 && detailScroll > 0) detailScroll--; return true; }
-        int perPage = "Items".equals(activeTab) ? 72 : 10;
-        int total = "Items".equals(activeTab) ? itemResults.size() : ("Mobs".equals(activeTab) ? mobResults.size() : petResults.size());
-        int maxPage = Math.max(0, (total - 1) / perPage);
-        if (sy < 0 && page < maxPage) { page++; return true; }
-        if (sy > 0 && page > 0) { page--; return true; }
+        if (sy > 0 && page > 0) { page--; return true; } if (sy < 0) { page++; return true; }
         return super.mouseScrolled(mx, my, sx, sy);
-    }
-
-    public static void tickPendingTrack(Minecraft mc) {
-        if (pendingTrackItem != null && mc.screen == null) {
-            String id = pendingTrackItem, lbl = pendingTrackLabel; pendingTrackItem = null; pendingTrackLabel = null;
-            if (mc.player != null && mc.player.connection != null) mc.player.connection.sendCommand("dltrack " + id + " " + lbl);
-        }
     }
     @Override public boolean isPauseScreen() { return false; }
 }
