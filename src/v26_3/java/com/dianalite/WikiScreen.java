@@ -215,6 +215,8 @@ public class WikiScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mx, double my, double sx, double sy) {
+        int pw = Math.min(486, this.width - 12), px = (this.width - pw) / 2;
+        if (mx >= px + 174) { if (sy < 0) detailScroll++; else if (sy > 0 && detailScroll > 0) detailScroll--; return true; }
         if (sy > 0 && page > 0) { page--; return true; }
         if (sy < 0) { page++; return true; }
         return super.mouseScrolled(mx, my, sx, sy);

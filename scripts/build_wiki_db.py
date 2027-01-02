@@ -77,6 +77,16 @@ def map_mc_id(obj):
     elif base.startswith("minecraft:leather_"):
         m = re.search(r'color:(\d+)', nbt)
         if m: return base + "#" + m.group(1)
+    if base == "minecraft:paper":
+        dn = strip_c(obj.get("displayname", "")).lower()
+        if "travel scroll" in dn: return "minecraft:filled_map"
+        if "power scroll" in dn or "scroll" in dn: return "minecraft:globe_banner_pattern"
+        if "abiphone" in dn: return "minecraft:recovery_compass"
+        if "trap" in dn or "key" in dn or "pass" in dn: return "minecraft:trial_key"
+        if "booster" in dn or "exp" in dn or "wisdom" in dn: return "minecraft:experience_bottle"
+        if "bait" in dn: return "minecraft:cod"
+        if "pet" in dn or "skin" in dn or "tag" in dn or "ticket" in dn: return "minecraft:name_tag"
+        if "book" in dn or "guide" in dn or "codex" in dn or "manual" in dn: return "minecraft:writable_book"
     return base
 
 def strip_c(s): return re.sub(r"§.", "", str(s)).replace("\t", " ").replace("\n", " ").strip()
@@ -91,9 +101,12 @@ def item_label(iid):
         return d if d else iid
     return iid.replace("_", " ").title()
 
-def clean_mob_name(iid):
-    lbl = re.sub(r"\((Sea Creature|Bestiary|Boss|Miniboss)\)$", "", item_label(iid), flags=re.I).strip()
-    return re.sub(r"\s+", " ", re.sub(r"[^A-Za-z0-9 '\-]", " ", lbl)).strip()
+def norm_mob_key(raw_name):
+    t = re.sub(r"^\[Lv\d+\]\s*", "", strip_c(raw_name)).strip()
+    t = re.sub(r"\((Sea Creature|Bestiary|Boss|Miniboss)\)$", "", t, flags=re.I).strip()
+    return re.sub(r"\s+", " ", re.sub(r"[^A-Za-z0-9 '\-]", " ", t)).strip()
+
+def clean_mob_name(iid): return norm_mob_key(item_label(iid))
 
 def parse_slot(val):
     if not val or ":" not in str(val): return None
@@ -135,7 +148,7 @@ for iid, obj in raw_items.items():
                     if isinstance(d, dict) and (ps := parse_slot(d.get("id", ""))):
                         ch = strip_c(d.get("chance", "")); add_drop(mn.lower(), ps[0], ps[1], ch); add_src(ps[0], f"Drop: {mn}" + (f" ({ch})" if ch else ""))
             else:
-                sm = re.sub(r"^\[Lv\d+\]\s*", "", strip_c(r.get("name", r.get("mob", "")))).strip()
+                sm = norm_mob_key(r.get("name", r.get("mob", "")))
                 ch = strip_c(r.get("chance", ""))
                 if sm: add_src(iid, f"Drop: {sm}" + (f" ({ch})" if ch else "")); add_drop(sm.lower(), iid, 1, ch); mob_by_lower.setdefault(sm.lower(), sm)
         elif rt in ("crafting", "") and "A1" in r and iid not in craft_grids:
@@ -159,7 +172,7 @@ for iid, obj in raw_items.items():
                 add_src(iid, cl)
                 dm = re.search(r"(?:Dropped by|dropped from)\s+(?:\[Lv\d+\]\s*)?([A-Za-z][A-Za-z0-9 '\-]{2,32})", cl)
                 if dm:
-                    mname = re.sub(r"\s+(?:in|on|at|with|during|while|from|for)$", "", dm.group(1).strip())
+                    mname = norm_mob_key(re.sub(r"\s+(?:in|on|at|with|during|while|from|for)$", "", dm.group(1).strip()))
                     if len(mname) >= 3: add_drop(mname.lower(), iid, 1, ""); mob_by_lower.setdefault(mname.lower(), mname)
 
 lines = [f"ITEM\t{iid}\t{item_label(iid)}\t{map_mc_id(obj)}\t{';;'.join(item_sources.get(iid, []))}\t{craft_grids.get(iid, '')}\t{','.join(sorted(used_in.get(iid, set()), key=lambda x: item_label(x).lower())[:36])}"
