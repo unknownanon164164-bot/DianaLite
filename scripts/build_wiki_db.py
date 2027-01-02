@@ -197,48 +197,33 @@ for iid, obj in raw_items.items():
                     mname = norm_mob_key(re.sub(r"\s+(?:in|on|at|with|during|while|from|for)$", "", dm.group(1).strip()))
                     if len(mname) >= 3: add_drop(mname.lower(), iid, 1, ""); mob_by_lower.setdefault(mname.lower(), mname)
 
-import urllib.request, urllib.parse
-item_by_lower = {item_label(i).lower(): i for i in raw_items if not is_mob[i]}
-def fetch_official_wiki_drops():
-    titles = set()
-    for cat in ("Category:Mobs", "Category:Sea_Creatures", "Category:Bosses", "Category:Minibosses", "Category:Slayer_Bosses"):
-        cm = ""
-        while True:
-            u = f"https://minecraft.wiki{cat}&cmlimit=500&format=json" + (f"&cmcontinue={urllib.parse.quote(cm)}" if cm else "")
-            try:
-                req = urllib.request.Request(u, headers={"User-Agent": "DianaLiteWikiBuilder/1.0"})
-                js = json.loads(subprocess.check_output(["curl", "-s", "-A", "Mozilla/5.0", u], timeout=20).decode())
-                for m in js.get("query", {}).get("categorymembers", []):
-                    if m.get("ns") == 0 and not m["title"].startswith(("Category:", "Template:")): titles.add(m["title"])
-                cm = js.get("continue", {}).get("cmcontinue", "")
-                if not cm: break
-            except Exception: break
-    tlist = sorted(titles)
-    print(f"Fetching official wiki drop tables for {len(tlist)} mobs...")
-    for idx in range(0, len(tlist), 50):
-        batch = "|".join(tlist[idx:idx+50])
-        u = f"https://minecraft.wiki{urllib.parse.quote(batch)}&format=json"
-        try:
-            req = urllib.request.Request(u, headers={"User-Agent": "DianaLiteWikiBuilder/1.0"})
-            pages = json.loads(subprocess.check_output(["curl", "-s", "-A", "Mozilla/5.0", u], timeout=25).decode()).get("query", {}).get("pages", {})
-            for pg in pages.values():
-                mn = norm_mob_key(pg.get("title", ""))
-                txt = pg.get("revisions", [{}])[0].get("slots", {}).get("main", {}).get("*", "")
-                if not mn or "{{Drops" not in txt: continue
-                mob_by_lower.setdefault(mn.lower(), mn)
-                for row in re.findall(r"\{\{Drops Table/Row\|([^}]+)\}\}", txt):
-                    cols = [c.strip() for c in row.split("|")]
-                    if not cols: continue
-                    iname = re.sub(r"\[\[([^|\]]+)(?:\|[^\]]+)?\]\]", r"\1", cols[0]).strip()
-                    did = item_by_lower.get(iname.lower())
-                    if not did: continue
-                    cnt_m = re.search(r"(\d+)", cols[1]) if len(cols) > 1 else None
-                    cnt = int(cnt_m.group(1)) if cnt_m else 1
-                    ch = re.sub(r"<[^>]+>|\{\{[^}]+\}\}", "", cols[2]).strip() if len(cols) > 2 else ""
-                    add_drop(mn.lower(), did, cnt, ch)
-                    add_src(did, f"Drop: {mn}" + (f" ({ch})" if ch else ""))
-        except Exception: pass
-fetch_official_wiki_drops()
+def fmt_chance(c):
+    if c is None: return ""
+    pct = float(c) * 100.0
+    if pct >= 1: return f"{pct:g}%"
+    return f"{pct:.6f}".rstrip("0").rstrip(".") + "%"
+
+mobs_min_path = "/home/stroke/.local/share/PrismLauncher/instances/Mod new/minecraft/skyblock-repo-cache/mobs.min.json"
+try:
+    mobs_data = json.load(open(mobs_min_path, encoding="utf-8"))
+    for mk, mv in mobs_data.items():
+        if not isinstance(mv, dict): continue
+        mn = norm_mob_key(mv.get("name", mk))
+        if not mn or len(mn) < 2: continue
+        mob_by_lower.setdefault(mn.lower(), mn)
+        for lt in mv.get("lootTables", []):
+            if not isinstance(lt, dict): continue
+            for dr in lt.get("drops", []):
+                if not isinstance(dr, dict) or dr.get("type") in ("currency", "attribute"): continue
+                did = str(dr.get("id", "")).strip()
+                if not did: continue
+                cnt = int(dr.get("maxAmount") or dr.get("minAmount") or 1)
+                ch = fmt_chance(dr.get("chance"))
+                add_drop(mn.lower(), did, cnt, ch)
+                add_src(did, f"Drop: {mn}" + (f" ({ch})" if ch else ""))
+    print("Merged complete lootTables from mobs.min.json!")
+except Exception as e:
+    print("mobs.min.json load note:", e)
 
 lines = [f"ITEM\t{iid}\t{item_label(iid)}\t{map_mc_id(obj)}\t{';;'.join(item_sources.get(iid, []))}\t{craft_grids.get(iid, '')}\t{','.join(sorted(used_in.get(iid, set()), key=lambda x: item_label(x).lower())[:36])}"
          for iid, obj in sorted(raw_items.items(), key=lambda kv: item_label(kv[0]).lower()) if not is_mob[iid] and not iid.endswith(("_NPC", "_BESTIARY", "_MAYOR", "_RECIPE")) and "_" not in item_label(iid) and '"' not in item_label(iid) and "(Sea Creature)" not in item_label(iid) and "(Bestiary)" not in item_label(iid)]
