@@ -49,10 +49,13 @@ public class WikiScreen extends Screen {
         String cacheKey = (sbId != null ? sbId + "@" : "") + spec;
         return ICON_CACHE.computeIfAbsent(cacheKey, rawKey -> {
             try {
-                String baseId = spec, tex = null, dye = null;
-                int pipe = spec.indexOf('|'), hash = spec.indexOf('#');
-                if (pipe > 0) { baseId = spec.substring(0, pipe); tex = spec.substring(pipe + 1); }
-                else if (hash > 0) { baseId = spec.substring(0, hash); dye = spec.substring(hash + 1); }
+                String coreSpec = spec, packModel = null;
+                int caret = spec.indexOf('^');
+                if (caret > 0) { coreSpec = spec.substring(0, caret); packModel = spec.substring(caret + 1); }
+                String baseId = coreSpec, tex = null, dye = null;
+                int pipe = coreSpec.indexOf('|'), hash = coreSpec.indexOf('#');
+                if (pipe > 0) { baseId = coreSpec.substring(0, pipe); tex = coreSpec.substring(pipe + 1); }
+                else if (hash > 0) { baseId = coreSpec.substring(0, hash); dye = coreSpec.substring(hash + 1); }
                 Identifier id = baseId.contains(":") ? Identifier.parse(baseId) : Identifier.withDefaultNamespace(baseId);
                 Item item = BuiltInRegistries.ITEM.getValue(id);
                 ItemStack st = (item != null && item != Items.AIR) ? new ItemStack(item) : new ItemStack(Items.PAPER);
@@ -62,6 +65,13 @@ public class WikiScreen extends Screen {
                     st.set(DataComponents.PROFILE, ResolvableProfile.createResolved(new GameProfile(UUID.randomUUID(), "sb", new PropertyMap(mm))));
                 } else if (dye != null) {
                     st.set(DataComponents.DYED_COLOR, new DyedItemColor(Integer.parseInt(dye)));
+                }
+                if (packModel != null && !packModel.isEmpty()) {
+                    Identifier mid = Identifier.parse(packModel);
+                    Identifier resLoc = Identifier.fromNamespaceAndPath(mid.getNamespace(), "items/" + mid.getPath() + ".json");
+                    if (net.minecraft.client.Minecraft.getInstance().getResourceManager().getResource(resLoc).isPresent()) {
+                        st.set(DataComponents.ITEM_MODEL, mid);
+                    }
                 }
                 if (sbName != null && !sbName.isEmpty()) st.set(DataComponents.CUSTOM_NAME, Component.literal(sbName));
                 if (sbId != null && !sbId.isEmpty()) {
