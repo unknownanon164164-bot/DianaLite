@@ -114,7 +114,6 @@ public class DianaLiteMod implements ClientModInitializer {
             dispatcher.register(ClientCommands.literal("dltrack").executes(ctx -> { MobTrackScreen.openNextTick = true; return 1; }).then(ClientCommands.argument("profile", com.mojang.brigadier.arguments.StringArgumentType.greedyString()).executes(ctx -> { String pr = com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "profile").trim(); for (String k : MobTrackConfig.PROFILES.keySet()) { if (k.equalsIgnoreCase(pr)) { MobTrackConfig.activeProfile = k; MobTrackConfig.save(); chatMsg("§a[DianaLite] Switched tracker profile to §d" + k + "§a."); return 1; } } chatMsg("§c[DianaLite] Profile not found: §f" + pr); return 1; })));
                         dispatcher.register(ClientCommands.literal("dlprofit").executes(ctx -> { PartyCommands.printLocalProfit(); return 1; }));
             dispatcher.register(ClientCommands.literal("dlstats").executes(ctx -> { PartyCommands.printLocalStats(); return 1; }));
-            dispatcher.register(ClientCommands.literal("dlsetstats").then(ClientCommands.argument("burrows", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0)).then(ClientCommands.argument("mobs", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0)).executes(ctx -> { int b = com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "burrows"); int m = com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "mobs"); PartyCommands.setBurrowAndMobStats(b, m); chatMsg("§a[DianaLite] Set Burrows to §f" + b + " §aand Mobs to §f" + m + "§a."); return 1; }))));
             dispatcher.register(ClientCommands.literal("dlprices")
                 .executes(ctx -> { PriceTracker.printPrices(); return 1; })
                 .then(ClientCommands.literal("refresh").executes(ctx -> { PriceTracker.forceRefresh(); ctx.getSource().sendFeedback(Component.literal("§a[DianaLite] Refreshing live Bazaar & AH prices...")); return 1; })));
@@ -124,30 +123,6 @@ public class DianaLiteMod implements ClientModInitializer {
             dispatcher.register(ClientCommands.literal("dlreset").executes(ctx -> { PartyCommands.resetSession(); ctx.getSource().sendFeedback(Component.literal("§a[DianaLite] Reset session stats & profit.")); return 1; }));
             dispatcher.register(ClientCommands.literal("dlwarp").executes(ctx -> { WaypointManager.warpToLatest(); return 1; }));
             dispatcher.register(ClientCommands.literal("dlclear").executes(ctx -> { WaypointManager.clearAll(); ctx.getSource().sendFeedback(Component.literal("§a[DianaLite] Cleared all waypoints.")); return 1; }));
-            dispatcher.register(ClientCommands.literal("dldebug").executes(ctx -> {
-                Minecraft mc = Minecraft.getInstance();
-                String pos = mc.player != null ? mc.player.blockPosition().toShortString() : "null";
-                String hand = mc.player != null ? mc.player.getMainHandItem().getHoverName().getString() : "none";
-                String snap = "[DianaLite Debug] hub=" + PartyCommands.isInHub() + " pos=" + pos + " hand=" + hand + " | cfg(rareMob=" + DianaConfig.rareMobWaypoints + ",hitbox=" + DianaConfig.elusiveMobHitbox + ",cocoon=" + DianaConfig.cocoonAlertMode + ",killTime=" + DianaConfig.killTimeMode + ")";
-                mc.keyboardHandler.setClipboard(snap);
-                chatMsg("§d§l[DianaLite] §aCopied debug snapshot to clipboard! Paste with Ctrl+V.");
-                return 1;
-            }));
-            dispatcher.register(ClientCommands.literal("dltestvg").executes(ctx -> { VoidgloomTracker.triggerTest(); chatMsg("§5[DianaLite] Testing Voidgloom HUD for 8s."); return 1; }));
-            dispatcher.register(ClientCommands.literal("dltestcocoon").executes(ctx -> { Minecraft mc = Minecraft.getInstance(); if (mc.player != null) { LootshareTracker.startTrackingMob("Manticore", "Teammate1"); LootshareTracker.setLastRareMobPos(mc.player.position()); if (DianaConfig.cocoonAlertMode == 2 && mc.getConnection() != null) mc.getConnection().sendCommand("pc Manticore got COCOONED! Hit it again!"); else chatMsg("§d§l[DianaLite] §eManticore §dgot COCOONED! Hit it again! (mode=" + DianaConfig.cocoonAlertMode + ")"); } return 1; }));
-            dispatcher.register(ClientCommands.literal("dlsphinx").executes(ctx -> { SphinxSolver.triggerAnswer(Minecraft.getInstance()); return 1; }));
-            dispatcher.register(ClientCommands.literal("dltest").executes(ctx -> {
-                Minecraft mc = Minecraft.getInstance();
-                if (mc.player != null) {
-                    int x = (int) mc.player.getX() + 12, y = (int) mc.player.getY() + 1, z = (int) mc.player.getZ() + 12;
-                    String fakeSpawn = "Party > [MVP+] TestPlayer: [SBO] x: " + x + ", y: " + y + ", z: " + z + " | Minos Inquisitor";
-                    WaypointManager.onChatMessage(fakeSpawn);
-                    LootshareTracker.onChatMessage(fakeSpawn);
-                    LootshareTracker.onChatMessage("Party > [MVP+] Teammate1: Lootshare Secured");
-                    chatMsg("§a[DianaLite] Simulated [SBO] Inquisitor waypoint + Lootshare HUD!");
-                }
-                return 1;
-            }));
         });
     }
 }
