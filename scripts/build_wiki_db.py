@@ -92,7 +92,6 @@ def map_mc_id(obj):
         if m: return base + "#" + m.group(1)
     if base == "minecraft:paper":
         dn = strip_c(obj.get("displayname", "")).lower()
-        if "vinyl" in dn: return "minecraft:music_disc_cat"
         if "travel scroll" in dn or "map" in dn: return "minecraft:filled_map"
         if "power scroll" in dn or "scroll" in dn: return "minecraft:globe_banner_pattern"
         if "abiphone" in dn: return "minecraft:recovery_compass"
