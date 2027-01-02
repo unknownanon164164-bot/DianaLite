@@ -26,11 +26,11 @@ public class WikiScreen extends Screen {
     public static boolean openNextTick = false;
     public static void setQueryAndOpen(String q) {
         lastSearch = q == null ? "" : q.trim();
-        selectedItem = null; selectedMob = null; page = 0; detailScroll = 0; openNextTick = true;
+        selectedItem = null; selectedMob = null; page = 0; detailScroll = 0; usedPage = 0; openNextTick = true;
     }
 
     private static String activeTab = "Items", lastSearch = "";
-    private static int page = 0, detailScroll = 0;
+    private static int page = 0, detailScroll = 0, usedPage = 0;
     private static WikiCatalog.ItemEntry selectedItem = null;
     private static WikiCatalog.MobEntry selectedMob = null;
     private static final Deque<Object> HISTORY = new ArrayDeque<>();
@@ -44,46 +44,6 @@ public class WikiScreen extends Screen {
 
     private static ItemStack getIcon(String spec) { return getIcon(spec, null, null); }
     private static ItemStack getIcon(String spec, String sbId, String sbName) { return getIcon(spec, null, null); }
-    private static ItemStack getIcon(String spec, String sbId, String sbName) {
-        if (spec == null || spec.isEmpty()) return new ItemStack(Items.PAPER);
-        return ICON_CACHE.computeIfAbsent((sbId != null ? sbId + "@" : "") + spec, rawKey -> { String k = spec;
-            try {
-                String baseId = k, tex = null, dye = null;
-                int pipe = k.indexOf('|'), hash = k.indexOf('#');
-                if (pipe > 0) { baseId = k.substring(0, pipe); tex = k.substring(pipe + 1); }
-                else if (hash > 0) { baseId = k.substring(0, hash); dye = k.substring(hash + 1); }
-                Identifier id = baseId.contains(":") ? Identifier.parse(baseId) : Identifier.withDefaultNamespace(baseId);
-                Item item = BuiltInRegistries.ITEM.getValue(id);
-                ItemStack st = (item != null && item != Items.AIR) ? new ItemStack(item) : new ItemStack(Items.PAPER);
-                if (tex != null && !tex.isEmpty()) {
-                    Multimap<String, Property> mm = HashMultimap.create();
-                    mm.put("textures", new Property("textures", tex));
-                    st.set(DataComponents.PROFILE, ResolvableProfile.createResolved(new GameProfile(UUID.randomUUID(), "sb", new PropertyMap(mm))));
-                } else if (dye != null) {
-                    st.set(DataComponents.DYED_COLOR, new DyedItemColor(Integer.parseInt(dye)));
-                }
-                if (sbName != null && !sbName.isEmpty()) st.set(DataComponents.CUSTOM_NAME, Component.literal(sbName));
-                if (sbId != null && !sbId.isEmpty()) {
-                    CompoundTag tag = new CompoundTag();
-                    tag.putString("id", sbId);
-                    CompoundTag ea = new CompoundTag();
-                    ea.putString("id", sbId);
-                    tag.put("ExtraAttributes", ea);
-                    st.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
-                }
-                if (sbName != null && !sbName.isEmpty()) st.set(DataComponents.CUSTOM_NAME, Component.literal(sbName));
-                if (sbId != null && !sbId.isEmpty()) {
-                    CompoundTag tag = new CompoundTag();
-                    tag.putString("id", sbId);
-                    CompoundTag ea = new CompoundTag();
-                    ea.putString("id", sbId);
-                    tag.put("ExtraAttributes", ea);
-                    st.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
-                }
-                return st;
-            } catch (Exception e) { return new ItemStack(Items.PAPER); }
-        });
-    }
     private static ItemStack getItemIconBySkyblockId(String sbId) {
         WikiCatalog.ItemEntry ie = WikiCatalog.ITEMS_BY_ID.get(sbId);
         return ie != null ? getIcon(ie.mcId(), ie.id(), ie.name()) : getIcon("minecraft:paper", sbId, null);
@@ -107,7 +67,7 @@ public class WikiScreen extends Screen {
         if (target == null) return;
         if (selectedItem != null) HISTORY.push(selectedItem);
         else if (selectedMob != null) HISTORY.push(selectedMob);
-        activeTab = "Items"; selectedItem = target; detailScroll = 0;
+        activeTab = "Items"; selectedItem = target; detailScroll = 0; usedPage = 0;
     }
 
     @Override
@@ -119,7 +79,7 @@ public class WikiScreen extends Screen {
         if (this.searchBox == null) {
             this.searchBox = new EditBox(this.font, px + 8, py + 46, 162, 15, Component.literal("Search"));
             this.searchBox.setValue(lastSearch);
-            this.searchBox.setResponder(s -> { page = 0; detailScroll = 0; refreshSearch(true); });
+            this.searchBox.setResponder(s -> { page = 0; detailScroll = 0; usedPage = 0; refreshSearch(true); });
             addRenderableWidget(this.searchBox);
             this.setFocused(this.searchBox);
         } else {
@@ -141,13 +101,13 @@ public class WikiScreen extends Screen {
         int pw = Math.min(486, this.width - 12), ph = Math.min(284, this.height - 12);
         int px = (this.width - pw) / 2, py = (this.height - ph) / 2;
         if (hit(mx, my, px + pw - 50, py + 5, 42, 15)) { onClose(); return true; }
-        if (hit(mx, my, px + 8, py + 27, 56, 15)) { activeTab = "Items"; page = 0; detailScroll = 0; refreshSearch(false); return true; }
-        if (hit(mx, my, px + 68, py + 27, 56, 15)) { activeTab = "Mobs"; page = 0; detailScroll = 0; refreshSearch(false); return true; }
+        if (hit(mx, my, px + 8, py + 27, 56, 15)) { activeTab = "Items"; page = 0; detailScroll = 0; usedPage = 0; refreshSearch(false); return true; }
+        if (hit(mx, my, px + 68, py + 27, 56, 15)) { activeTab = "Mobs"; page = 0; detailScroll = 0; usedPage = 0; refreshSearch(false); return true; }
         if (!HISTORY.isEmpty() && hit(mx, my, px + pw - 58, py + 27, 50, 15)) {
             Object prev = HISTORY.pop();
             if (prev instanceof WikiCatalog.ItemEntry ie) { activeTab = "Items"; selectedItem = ie; }
             else if (prev instanceof WikiCatalog.MobEntry me) { activeTab = "Mobs"; selectedMob = me; }
-            detailScroll = 0; return true;
+            detailScroll = 0; usedPage = 0; return true;
         }
         int lx = px + 8, lw = 162, rx = px + 178, rw = pw - 186;
         boolean itTab = "Items".equals(activeTab);
@@ -162,7 +122,7 @@ public class WikiScreen extends Screen {
         if (itTab) {
             for (int i = 0; i < perPage && start + i < total; i++) {
                 if (hit(mx, my, lx + (i % 8) * 20, py + 80 + (i / 8) * 20, 18, 18)) {
-                    selectedItem = itemResults.get(start + i); detailScroll = 0; return true;
+                    selectedItem = itemResults.get(start + i); detailScroll = 0; usedPage = 0; return true;
                 }
             }
             if (selectedItem != null) {
@@ -185,7 +145,7 @@ public class WikiScreen extends Screen {
             }
         } else {
             for (int i = 0; i < perPage && start + i < total; i++) {
-                if (hit(mx, my, lx, py + 80 + i * 18, lw, 16)) { selectedMob = mobResults.get(start + i); detailScroll = 0; return true; }
+                if (hit(mx, my, lx, py + 80 + i * 18, lw, 16)) { selectedMob = mobResults.get(start + i); detailScroll = 0; usedPage = 0; return true; }
             }
             if (selectedMob != null) {
                 if (hit(mx, my, rx + rw - 76, py + 45, 40, 15)) {
